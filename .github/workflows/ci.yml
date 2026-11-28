@@ -230,4 +230,9 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       publish: false
+      # a wave line's run (a pull request into devel, a dispatch off main) builds against staging and the wave's devel
+      # channel (vars.OMX_DEVEL_CHANNEL), as its merge to devel will; the base waves (OMX_DEVEL_BASE) come with that level
+      # (build-rpm.yml's level step). Empty elsewhere: main and a tag read the real channel
+      staging: ${{ (startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
+      channel-level: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
       arm: false  # the arm64 DEBs build at release only; no Fedora aarch64 RPM
