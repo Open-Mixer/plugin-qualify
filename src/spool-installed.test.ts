@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
+/**
+ * Every command package.json declares is a command of both packages (#221): plugin-qualify-spool, the runner that
+ * answers plugin-hostd's quick-check spool (R-112), was in the module and nowhere else, so on a packaged machine the
+ * quick check never ran. Each `bin` entry is linked into /usr/bin by packaging/build.sh (the RPM and the DEB both
+ * install through it), has its manual page installed beside it, and is listed in the spec's %files; the spool has a
+ * user unit (plugin-hostd runs as the console's user, and the spool is under that user's state directory), installed
+ * by both packages at mode 0644 (the install line sets it, the spec's %files restates it) and enabled by the user preset.
+ * packaging/check-installed.sh holds the same on the installed package.
+ */
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (path: string): string => readFileSync(join(PKG, path), "utf8");
+const BIN = Object.keys((JSON.parse(read("package.json")) as { bin: Record<string, string> }).bin);
+const UNIT = "plugin-qualify-spool.service";
+
+describe("every package.json command is a command of both packages", () => {
+  it("package.json declares the spool", () => {
+    expect(BIN).toContain("plugin-qualify-spool");
+  });
+
+  it.each(BIN)("%s: build.sh links it into /usr/bin and installs its manual page", (cmd) => {
+    const build = read("packaging/build.sh");
+    const loop = /for cmd in ([^;]+); do\n\s*ln -sfn/.exec(build)?.[1]?.split(/\s+/) ?? [];
+    expect(loop).toContain(cmd);
+    expect(build).toMatch(new RegExp(`packaging/${cmd}\\.1\\b`));
+    expect(read(`packaging/${cmd}.1`)).toMatch(new RegExp(`^\\.TH ${cmd.toUpperCase()} 1 `, "m"));
+  });
+
+  it.each(BIN)("%s: the spec's file list names the command and its page", (cmd) => {
+    const spec = read("packaging/plugin-qualify.spec");
+    expect(spec).toContain(`\n%{_bindir}/${cmd}\n`);
+    expect(spec).toContain(`\n%{_mandir}/man1/${cmd}.1*\n`);
+  });
+});
+
+describe("the spool runs as a user service", () => {
+  it("runs the installed command through node, and is restarted when it stops", () => {
+    const unit = read(`packaging/systemd/${UNIT}`);
+    expect(unit).toMatch(/^ExecStart=\/usr\/bin\/node \/usr\/bin\/plugin-qualify-spool$/m);
+    expect(unit).toMatch(/^Restart=on-failure$/m);
+    expect(unit).toMatch(/^WantedBy=default\.target$/m);
+  });
+
+  it("the RPM installs it at 0644 into the user unit directory, restates the mode, and presets it", () => {
+    const spec = read("packaging/plugin-qualify.spec");
+    expect(spec).toMatch(new RegExp(`install -D -m 0644 packaging/systemd/${UNIT} %\\{buildroot\\}%\\{_userunitdir\\}/${UNIT}`));
+    expect(spec).toContain(`\n%attr(0644,root,root) %{_userunitdir}/${UNIT}\n`);
+    expect(spec).toContain(`%systemd_user_post ${UNIT}`);
+    expect(spec).toContain(`%systemd_user_preun ${UNIT}`);
+    expect(spec).toContain("\n%attr(0644,root,root) %{_userpresetdir}/80-plugin-qualify.preset\n");
+  });
+
+  it("the DEB installs it at 0644 into /usr/lib/systemd/user and enables it for every user", () => {
+    const rules = read("debian/rules");
+    expect(rules).toContain(`install -D -m 0644 packaging/systemd/${UNIT} $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user/${UNIT}`);
+    expect(rules).toContain("$(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user-preset/80-plugin-qualify.preset");
+    expect(read("debian/plugin-qualify.postinst")).toContain(`deb-systemd-helper --user enable ${UNIT}`);
+    expect(read("debian/plugin-qualify.postrm")).toContain(`deb-systemd-helper --user purge ${UNIT}`);
+  });
+
+  it("the user preset enables it", () => {
+    expect(read("packaging/systemd/80-plugin-qualify-user.preset")).toMatch(new RegExp(`^enable ${UNIT.replace(".", "\\.")}$`, "m"));
+  });
+
+  it("check-installed.sh holds the installed command and unit", () => {
+    const check = read("packaging/check-installed.sh");
+    expect(check).toContain("plugin-qualify-spool");
+    expect(check).toContain(UNIT);
+  });
+});
