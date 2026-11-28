@@ -162,3 +162,16 @@ grep -q '"plugins":[1-9]' "$out/counts.txt" || fail "the store's user layer hold
 ! find "$out/sync" -name '*.qualification.json' -o -name '*.probe.json' -o -name '*.unmeasured.json' | grep -q . ||
   fail "the sync wrote a record file: $(find "$out/sync" -name '*.json')"
 echo "check-installed: plugin-qualify-sync qualifies a CLAP and an LV2 plugin into the store, and its units are enabled"
+
+# the quick-check runner (#221): a command of the package, with its page, and a user unit that runs it, at the modes
+# the install set (the command's target 0755, the unit 0644)
+spool=$(command -v plugin-qualify-spool || true)
+[ -n "$spool" ] || fail "the package installs no plugin-qualify-spool command"
+[ "$(stat -c %a "$(readlink -f "$spool")")" = 755 ] || fail "plugin-qualify-spool's target is mode $(stat -c %a "$(readlink -f "$spool")"), not 755"
+man -w plugin-qualify-spool >/dev/null 2>&1 || [ -e /usr/share/man/man1/plugin-qualify-spool.1.gz ] || [ -e /usr/share/man/man1/plugin-qualify-spool.1 ] ||
+  fail "the package installs no plugin-qualify-spool(1)"
+unit=$( (dpkg -L plugin-qualify 2>/dev/null || rpm -ql plugin-qualify) | grep '/systemd/user/plugin-qualify-spool\.service$' || true)
+[ -n "$unit" ] && [ -f "$unit" ] || fail "the package installs no user unit plugin-qualify-spool.service"
+[ "$(stat -c %a "$unit")" = 644 ] || fail "$unit is mode $(stat -c %a "$unit"), not 644"
+grep -qx 'ExecStart=/usr/bin/node /usr/bin/plugin-qualify-spool' "$unit" || fail "$unit does not run /usr/bin/plugin-qualify-spool"
+echo "check-installed: plugin-qualify-spool and its user unit $unit are installed"

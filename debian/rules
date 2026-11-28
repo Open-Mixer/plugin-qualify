@@ -20,6 +20,9 @@ override_dh_auto_install:
 	install -D -m 0755 packaging/trigger-scan.sh $(CURDIR)/debian/plugin-qualify/usr/lib/plugin-qualify/trigger-scan
 	install -D -m 0644 packaging/systemd/plugin-qualify.tmpfiles.conf $(CURDIR)/debian/plugin-qualify/usr/lib/tmpfiles.d/plugin-qualify.conf
 	install -D -m 0644 packaging/systemd/80-plugin-qualify.preset $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/system-preset/80-plugin-qualify.preset
+	# the quick-check runner (plugin-qualify#221), a user service: postinst enables it for every user
+	install -D -m 0644 packaging/systemd/plugin-qualify-spool.service $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user/plugin-qualify-spool.service
+	install -D -m 0644 packaging/systemd/80-plugin-qualify-user.preset $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user-preset/80-plugin-qualify.preset
 	# the catalogs are the language packs' (debian/plugin-qualify-l10n-<lang>.install takes them from debian/tmp); the
 	# installed module carries none
 	install -d $(CURDIR)/debian/tmp/usr/share/plugin-qualify/catalogs

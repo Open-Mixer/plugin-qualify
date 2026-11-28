@@ -100,6 +100,9 @@ install -m 0755 packaging/systemd/plugin-qualify-sync-generator %{buildroot}%{_s
 install -m 0644 packaging/systemd/plugin-qualify-sync.service packaging/systemd/plugin-qualify-sync.timer \
   packaging/systemd/plugin-qualify-sync.path %{buildroot}%{_unitdir}/
 install -m 0644 packaging/systemd/80-plugin-qualify.preset %{buildroot}%{_presetdir}/
+# the quick-check runner (plugin-qualify#221): a user service, since plugin-hostd runs as the console's user
+install -D -m 0644 packaging/systemd/plugin-qualify-spool.service %{buildroot}%{_userunitdir}/plugin-qualify-spool.service
+install -D -m 0644 packaging/systemd/80-plugin-qualify-user.preset %{buildroot}%{_userpresetdir}/80-plugin-qualify.preset
 install -D -m 0644 packaging/systemd/plugin-qualify.tmpfiles.conf %{buildroot}%{_tmpfilesdir}/plugin-qualify.conf
 install -m 0755 packaging/trigger-scan.sh %{buildroot}%{_libexecdir}/%{name}/trigger-scan
 # the catalogs are the language packs' (each /usr/share/plugin-qualify/catalogs/<lang>.json, where the readers look);
@@ -113,6 +116,7 @@ rm -r %{buildroot}%{_prefix}/lib/node_modules/@openmixer/plugin-qualify/catalogs
 %post
 systemd-tmpfiles --create %{_tmpfilesdir}/plugin-qualify.conf >/dev/null 2>&1 || :
 %systemd_post plugin-qualify-sync.timer plugin-qualify-sync.path
+%systemd_user_post plugin-qualify-spool.service
 
 %posttrans
 if [ -d /run/systemd/system ] && systemctl -q is-enabled plugin-qualify-sync.path 2>/dev/null; then
@@ -128,6 +132,7 @@ fi
 
 %preun
 %systemd_preun plugin-qualify-sync.timer plugin-qualify-sync.path plugin-qualify-sync.service
+%systemd_user_preun plugin-qualify-spool.service
 
 %postun
 %systemd_postun plugin-qualify-sync.timer plugin-qualify-sync.path plugin-qualify-sync.service
@@ -137,9 +142,11 @@ fi
 %doc README.md
 %{_bindir}/plugin-qualify
 %{_bindir}/plugin-qualify-sync
+%{_bindir}/plugin-qualify-spool
 %{_bindir}/plugin-qualify-records-package
 %{_mandir}/man1/plugin-qualify.1*
 %{_mandir}/man1/plugin-qualify-sync.1*
+%{_mandir}/man1/plugin-qualify-spool.1*
 %{_mandir}/man1/plugin-qualify-records-package.1*
 %dir %{_sysconfdir}/omx
 %config(noreplace) %{_sysconfdir}/omx/qualify.conf
@@ -148,6 +155,8 @@ fi
 %{_unitdir}/plugin-qualify-sync.path
 %{_systemdgeneratordir}/plugin-qualify-sync-generator
 %{_presetdir}/80-plugin-qualify.preset
+%attr(0644,root,root) %{_userunitdir}/plugin-qualify-spool.service
+%attr(0644,root,root) %{_userpresetdir}/80-plugin-qualify.preset
 %{_tmpfilesdir}/plugin-qualify.conf
 %{_prefix}/lib/node_modules/@openmixer/
 %{_libexecdir}/%{name}/
