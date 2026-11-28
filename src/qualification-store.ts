@@ -43,7 +43,7 @@ const COMMAND = { write: "plugin-qualification-db-write", read: "plugin-qualific
 
 /**
  * The commands check a record's words against a contract directory, OMX_CONTRACT_PATH else the contractdir of
- * libomx-domain.pc, which only the -devel package ships: unnamed, an installed writer has none and refuses every put. So
+ * omx-contract-domain.pc, which only the -devel package ships: unnamed, an installed writer has none and refuses every put. So
  * they are handed the installed contract directory, the one place a production program reads, unless OMX_CONTRACT_PATH
  * names one (a test, a developer).
  */

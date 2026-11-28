@@ -69,8 +69,8 @@
 
 #include <clap/clap.h>
 #include <plugin-db/pin.h>
-#include <plugin-hostd/protocol.h>
-#include <omxcontract/omx_json_write.h>
+#include <plugin-hostd-protocol/surface.h>
+#include <omx_json_write.h>
 
 #include "pool-host.h"
 #include "rt-interpose.h"
@@ -1218,7 +1218,7 @@ static int utf8_length(const unsigned char *s) {
   return 0;
 }
 
-/* a JSON string, each byte spelled by omx-contract's one writer (<omxcontract/omx_json_write.h>); a byte that is no
+/* a JSON string, each byte spelled by omx-contract's one writer (<omx_json_write.h>); a byte that is no
  * UTF-8 becomes ? */
 static void put_string(const char *s) {
   const unsigned char *p = (const unsigned char *)(s ? s : "");

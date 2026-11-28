@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The store's commands check a record's words against a contract directory. plugin-qualification-db-write takes it from
- * OMX_CONTRACT_PATH, else from the contractdir of libomx-domain.pc, which only libomx-domain-devel ships; an installed
+ * OMX_CONTRACT_PATH, else from the contractdir of omx-contract-domain.pc, which only libomx-domain-devel ships; an installed
  * plugin-qualify pulls no -devel package, so on a clean install the writer had no directory and refused every put
  * ("refused: contract.dir.absent: None: no such contract directory"), and the sync stored nothing (v0.21.0's
  * packaging/check-installed.sh in a clean fedora:45). The spawned store hands the commands the installed contract

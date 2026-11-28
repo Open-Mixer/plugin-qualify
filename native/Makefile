@@ -41,7 +41,7 @@ PLUGIN_HOSTD_PROTOCOL_REF := v0.5.9
 PLUGIN_DB_REF := v0.4.4
 # the omx-contract `make deps` fetches where no omx-contract-devel is installed: the packages' floor, so the build
 # reads the contract the packages do (3.20.0, the floor: the installer's domain mode and %{omx_contract_domain_dir};
-# 3.9.1 was the first with <omxcontract/omx_json_write.h>, the one JSON string writer every tool here spells its
+# 3.9.1 was the first with <omx_json_write.h>, the one JSON string writer every tool here spells its
 # literals through).
 OMX_CONTRACT_VERSION := 3.20.0
 # the omx-clap whose LV2 feature provider `make deps` builds where no omx-clap-lv2-devel is installed: the
@@ -66,8 +66,8 @@ PLUGIN_HOSTD_CFLAGS ?= -Ideps/plugin-db/include -Ideps/plugin-hostd-protocol/inc
 PLUGIN_HOSTD_LIBS ?= $(shell $(PKG_CONFIG) --libs libcrypto)
 endif
 
-# the measurer's rates are omx-contract's OMX_DECLARED_RATES, from <omxcontract/omx_contract_limits.h>; the JSON string
-# literals of every tool are spelled by <omxcontract/omx_json_write.h> (src/no-json-escape-loop.test.ts)
+# the measurer's rates are omx-contract's OMX_DECLARED_RATES, from <omx_contract.h>; the JSON string
+# literals of every tool are spelled by <omx_json_write.h> (src/no-json-escape-loop.test.ts)
 ifeq ($(shell $(PKG_CONFIG) --exists omx-contract && echo true),true)
 OMX_CONTRACT_CFLAGS ?= $(shell $(PKG_CONFIG) --cflags omx-contract)
 else
@@ -76,13 +76,13 @@ endif
 
 # omx-dsp's headers, the level conversions the measurers call (omx_lin_to_db_d): the installed omx-dsp-devel /
 # libomxdsp-dev, else the headers `make deps` fetches
-ifeq ($(shell $(PKG_CONFIG) --exists omxdsp && echo true),true)
-OMX_DSP_CFLAGS ?= $(shell $(PKG_CONFIG) --cflags omxdsp)
+ifeq ($(shell $(PKG_CONFIG) --exists omx-dsp && echo true),true)
+OMX_DSP_CFLAGS ?= $(shell $(PKG_CONFIG) --cflags omx-dsp)
 else
 OMX_DSP_CFLAGS ?= -Ideps/omx-dsp/include
 endif
 
-# the LV2 host features: <omx-clap-lv2/omx_lv2_features.h> and the static libomx-clap-lv2
+# the LV2 host features: <omx-clap/lv2_features.h> and the static libomx-clap-lv2
 ifeq ($(shell $(PKG_CONFIG) --exists omx-clap-lv2 && echo true),true)
 OMX_CLAP_LV2_CFLAGS ?= $(shell $(PKG_CONFIG) --cflags omx-clap-lv2)
 OMX_CLAP_LV2_LIBS ?= $(shell $(PKG_CONFIG) --libs omx-clap-lv2)

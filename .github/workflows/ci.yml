@@ -131,7 +131,7 @@ jobs:
       # contract tests use
       - name: The store commands' contract directory
         run: |
-          dir="$(pkg-config --variable=contractdir libomx-domain 2>/dev/null || true)"
+          dir="$(pkg-config --variable=contractdir omx-contract-domain 2>/dev/null || true)"
           [ -n "$dir" ] || dir=/usr/share/omx-contract/contract.d
           mkdir -p /tmp/store-contract
           cp -a "$dir"/. /tmp/store-contract/

@@ -42,7 +42,7 @@ with make. The CLAP headers come from `pkg-config clap` (Fedora
 `pkg-config lilv-0` (`lilv-devel`, `liblilv-dev` and `lv2-dev`). Where the CLAP and plugin-hostd
 headers are not installed, `make deps` fetches both at their pinned release tags into `native/deps/`.
 The measurer's sample rates are omx-contract's `OMX_DECLARED_RATES`, and every tool spells its JSON
-string literals through omx-contract's one writer, `<omxcontract/omx_json_write.h>`: the headers come
+string literals through omx-contract's one writer, `<omx_json_write.h>`: the headers come
 from `pkg-config omx-contract` (`omx-contract-devel`, `libomx-contract-dev`, 3.9.1 or later), else
 `make deps` fetches them.
 Its host features are omx-clap's LV2 feature provider, the static `libomx-clap-lv2` and its

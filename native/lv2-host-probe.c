@@ -32,7 +32,7 @@
 #include <string.h>
 
 #include <lilv/lilv.h>
-#include <omxdsp/omx_units.h> /* omx_lin_to_db_d */
+#include <omx-dsp/units.h> /* omx_lin_to_db_d */
 #include <lv2/core/lv2.h>
 #include <lv2/worker/worker.h>
 

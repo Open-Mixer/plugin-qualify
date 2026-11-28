@@ -122,7 +122,7 @@ describe("omx-clap-host's profile", () => {
   // omx-clap's own tree: the deps checkout `make -C native deps` fetches (CI), else the installed header
   const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
   const DEPS = join(PKG, "native", "deps", "omx-clap-core", "src");
-  const HEADER = [join(DEPS, "clap_host_extensions.h"), "/usr/include/omx-clap-host/clap_host_extensions.h"].find((p) => existsSync(p));
+  const HEADER = [join(DEPS, "clap_host_extensions.h"), "/usr/include/omx-clap/host_extensions.h"].find((p) => existsSync(p));
   const EFFECTS = join(DEPS, "effects.c");
 
   it("is the console's extensions plus the three omx-clap-host configures, instruments fed", () => {

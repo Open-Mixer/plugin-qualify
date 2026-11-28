@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The JSON string literals of the native tools are spelled by omx-contract's one writer,
- * `<omxcontract/omx_json_write.h>` (omx_json_escape_byte, omx_json_write_string, omx_json_string; RFC 8259:
+ * `<omx_json_write.h>` (omx_json_escape_byte, omx_json_write_string, omx_json_string; RFC 8259:
  * a quote and a backslash backslashed, a byte below 0x20 as \b \t \n \f \r or \u00XX, everything else as it
  * is). No file under `native/` carries an escape loop of its own: a `\u%04x` format, a \u00 escape written
  * byte by byte or as a literal, the writer's switch copied (a `case '"':` that writes a backslash), or a copy
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const NATIVE = join(dirname(fileURLToPath(import.meta.url)), "..", "native");
-const HEADER = "omxcontract/omx_json_write.h";
+const HEADER = "omx_json_write.h";
 
 /** What only a JSON escape loop of its own holds: the pattern and the name of what it spells. */
 const MARKS: [RegExp, string][] = [

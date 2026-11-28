@@ -13,7 +13,7 @@ BuildRequires: nodejs >= 18
 BuildRequires: npm
 # the CLAP prober, the LV2 measurer and their interposer: the CLAP headers and lilv from Fedora,
 # pin.h from plugin-db-devel, protocol.h from plugin-hostd-protocol-devel, the declared sample rates and the one JSON string
-# writer (<omxcontract/omx_json_write.h>, 3.9.1) from omx-contract-devel, the LV2 host features from omx-clap-lv2-devel (a static archive: nothing of it is needed at run time)
+# writer (<omx_json_write.h>, 3.9.1) from omx-contract-devel, the LV2 host features from omx-clap-lv2-devel (a static archive: nothing of it is needed at run time)
 BuildRequires: gcc
 BuildRequires: make
 BuildRequires: pkgconfig
@@ -26,7 +26,7 @@ BuildRequires: pkgconfig(omx-contract)
 # the omx-contract module packaging/build.sh links in place of the registry's and bundles beside the package (%{_prefix}/lib/omx-contract)
 BuildRequires: omx-contract
 BuildRequires: pkgconfig(omx-clap-lv2)
-BuildRequires: pkgconfig(omxdsp)
+BuildRequires: pkgconfig(omx-dsp)
 # src/dsp-rates.generated.ts is rendered from omx-dsp's rates file (tools/gen-dsp-rates.mjs), which its contract package ships
 BuildRequires: omx-dsp-contract
 BuildRequires: systemd-rpm-macros

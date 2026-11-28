@@ -58,7 +58,7 @@ describe("no typed version on the organisation's own packages", () => {
     });
   }
   it("positive control: each form is seen, and a third party's floor is not", () => {
-    const seen = ["BuildRequires: pkgconfig(omxdsp) >= 0.34.0", "Requires: plugin-hostd >= 0.21.0", "Depends: libomx-clap1 (>= 0.34.0~)",
+    const seen = ["BuildRequires: pkgconfig(omx-dsp) >= 0.34.0", "Requires: plugin-hostd >= 0.21.0", "Depends: libomx-clap1 (>= 0.34.0~)",
       "dnf install -y 'omx-contract >= 3.20.2'", '    "@openmixer/omx-contract": ">=3.20.2",'];
     for (const l of seen) expect(typed(l), l).toEqual([l.trim()]);
     for (const l of ["BuildRequires: pkgconfig(clap) >= 1.2.10", "Depends: nodejs (>= 18)", "Requires: omx-clap-host", "Breaks: plugin-qualify-contract (<< 0.21.0~)"]) {

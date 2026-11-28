@@ -13,8 +13,8 @@
 #include <unistd.h>
 
 #include <plugin-db/pin.h>
-#include <plugin-hostd/protocol.h>
-#include <omxcontract/omx_json_write.h>
+#include <plugin-hostd-protocol/surface.h>
+#include <omx_json_write.h>
 
 #define MANIFEST "manifest.ttl"
 #define PIN_FILES_MAX 64
@@ -24,7 +24,7 @@ struct pin_file {
   char sha256[PHD_SHA256_HEX_LEN + 1];
 };
 
-/* a JSON string literal, spelled by omx-contract's one writer (<omxcontract/omx_json_write.h>) */
+/* a JSON string literal, spelled by omx-contract's one writer (<omx_json_write.h>) */
 static void json_text(FILE *out, const char *s) {
   omx_json_write_string(out, s);
 }
