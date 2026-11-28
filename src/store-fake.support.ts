@@ -60,7 +60,7 @@ export function refusalOf(record: QualificationRecord): { code: string; path: st
  * refusals (section 3.7) are not enforced and a record with no binary is stored under the key `0...0`.
  *
  * `baseAbsent`: no base file. The reader answers from the user layer alone, exits 0, keeps standard output for records and
- * writes the one `base-absent` line on standard error, as plugin-db-qualification's reader does from 2026112001.
+ * writes the one `base-absent` line on standard error, as plugin-qualification-db's reader does from 2026112001.
  * `baseRefused`: a base that exists and cannot be used. Every read exits 1 with that code first on standard error
  * (`qualification-db.unreadable`, `qualification-db.not-a-store`, `qualification-db.schema-other`); the writer is not
  * affected, since it never opens the base.

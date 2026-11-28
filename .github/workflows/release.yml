@@ -237,7 +237,7 @@ jobs:
           # the store's commands come with the package; the store's base comes with the records package, which the sync
           # below reads: an absent base is an empty base layer (the sync says so once), and no record file stands in for it
           rpm -q plugin-qualification-db plugin-qualification-db-write
-          dnf_retry plugin-qualification-records
+          dnf_retry plugin-qualification-db-base
           rpm -q omx-clap-host
           rpm -qf /usr/share/omx-clap/ts | grep -q '^omx-clap-libs-[0-9]'
           if rpm -qa --qf '%{NAME}\n' | grep -E -- '-devel$'; then echo "plugin-qualify pulled a -devel package"; exit 1; fi
@@ -274,7 +274,7 @@ jobs:
           # the store's commands come with the package; the store's base comes with the records package, which the sync
           # below reads: an absent base is an empty base layer (the sync says so once), and no record file stands in for it
           dpkg -s plugin-qualification-db plugin-qualification-db-write >/dev/null
-          apt-get install -y plugin-qualification-records
+          apt-get install -y plugin-qualification-db-base
           dpkg -s omx-clap-host >/dev/null
           dpkg -S /usr/share/omx-clap/ts | grep -q '^libomx-clap1'
           if dpkg-query -W -f '${Package}\n' | grep -E -- '-dev$'; then echo "plugin-qualify pulled a -dev package"; exit 1; fi
@@ -293,7 +293,7 @@ jobs:
         if: steps.pkgs.outcome == 'success'
         run: |
           set -euo pipefail
-          dir=/usr/lib/node_modules/@openmixer/plugin-qualify
+          dir=/usr/lib/node_modules/@openmixer/plugin-qualification
           node --input-type=module -e "
             const { openQualificationDomainAt } = await import('$dir/dist/qualification-domain-node.js');
             await import('$dir/dist/index.js');

@@ -54,7 +54,7 @@ describe('ci.yml and publish.yml prepare the runner alike', () => {
       expect(action).toContain(`echo "${variable}=`);
     }
     // each plugin-hostd package the spec Requires is installed, as the channel serves it
-    const spec = read('packaging/plugin-qualify.spec');
+    const spec = read('packaging/plugin-qualification.spec');
     const required = [...spec.matchAll(/^Requires:\s*(plugin-hostd(?:-contract|-protocol-contract)?)$/gm)].map((m) => m[1]!);
     expect(required).toEqual(expect.arrayContaining(['plugin-hostd', 'plugin-hostd-contract', 'plugin-hostd-protocol-contract']));
     for (const name of required) expect(action).toMatch(new RegExp(`[ ]${name}(?![\\w-])`));

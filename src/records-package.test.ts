@@ -128,7 +128,7 @@ describe("plugin-qualify-records-package", () => {
   });
 });
 
-describe("a run of two cells, one package per cell (#317, plugin-db-qualification#16)", () => {
+describe("a run of two cells, one package per cell (#317, plugin-qualification-db#16)", () => {
   /** The fixture's probe output measured at `cell` alone: a run's base measures one rate and one quantum. */
   const onlyAt = (rate: number, quantum: number) => (doc: Record<string, any>): void => {
     doc["grid"] = [{ ...(doc["grid"][0] as Record<string, unknown>), rate, quantum }];

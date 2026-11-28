@@ -37,7 +37,7 @@ function modHostFields(text: string): { field: string; comment: string }[] {
 }
 
 describe("the packages only suggest mod-host, and say why", () => {
-  for (const [name, text] of [["packaging/plugin-qualify.spec", read("packaging", "plugin-qualify.spec").split("\n%changelog")[0]!], ["debian/control", read("debian", "control")]] as const) {
+  for (const [name, text] of [["packaging/plugin-qualification.spec", read("packaging", "plugin-qualify.spec").split("\n%changelog")[0]!], ["debian/control", read("debian", "control")]] as const) {
     it(`${name}: Suggests, never Requires, Depends or Recommends, with the comparison and benchmark named`, () => {
       const fields = modHostFields(text);
       expect(fields.map((f) => f.field)).toEqual(["Suggests"]);

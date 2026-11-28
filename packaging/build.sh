@@ -12,7 +12,7 @@
 # copy's declarations: the packaged omx-contract ships no .d.mts.
 #
 # The tree is compiled with the pnpm and the dependencies the lockfile names, then `npm pack` picks
-# the files that go in the package, and they land in <destdir><libdir>/node_modules/@openmixer/plugin-qualify
+# the files that go in the package, and they land in <destdir><libdir>/node_modules/@openmixer/plugin-qualification
 # with the `plugin-qualify`, `plugin-qualify-sync` and `plugin-qualify-records-package` commands linked into <destdir>/usr/bin and their manual pages
 # beside them, and the sync's settings file in <destdir>/etc/omx.
 set -euo pipefail
@@ -32,7 +32,7 @@ npm install --prefix "$work/pnpm" --no-audit --no-fund --loglevel=error "pnpm@$p
 npm pack --ignore-scripts --pack-destination "$work" >/dev/null
 make -s link-packaged PREFIX="${PREFIX:?build.sh: set PREFIX, where omx-contract is installed (/usr for a package build)}"
 
-target=$dest$libdir/node_modules/@openmixer/plugin-qualify
+target=$dest$libdir/node_modules/@openmixer/plugin-qualification
 mkdir -p "$target" "$dest/usr/bin" "$dest/usr/share/man/man1"
 tar -xzf "$work"/openmixer-plugin-qualify-*.tgz -C "$target" --strip-components=1
 # the one runtime dependency, @openmixer/omx-contract (the declared rates and quanta), beside it: Node resolves it
@@ -57,5 +57,5 @@ find "$target" "$dep" -name '*.md' -delete
 install -m 0644 packaging/plugin-qualify.1 packaging/plugin-qualify-sync.1 packaging/plugin-qualify-records-package.1 "$dest/usr/share/man/man1/"
 install -D -m 0644 packaging/qualify.conf "$dest/etc/omx/qualify.conf"
 for cmd in plugin-qualify plugin-qualify-sync plugin-qualify-records-package; do
-  ln -sfn "$libdir/node_modules/@openmixer/plugin-qualify/bin/$cmd.mjs" "$dest/usr/bin/$cmd"
+  ln -sfn "$libdir/node_modules/@openmixer/plugin-qualification/bin/$cmd.mjs" "$dest/usr/bin/$cmd"
 done

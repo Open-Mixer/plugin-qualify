@@ -15,7 +15,7 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 
 describe("no version ceiling on a dependency", () => {
   it("the spec's Requires and BuildRequires state floors only", () => {
-    const lines = read("packaging/plugin-qualify.spec").split("\n").filter((l) => /^(Build)?Requires:/.test(l));
+    const lines = read("packaging/plugin-qualification.spec").split("\n").filter((l) => /^(Build)?Requires:/.test(l));
     expect(lines.length).toBeGreaterThan(10);
     for (const l of lines) expect(l, l).not.toMatch(/ with |<=? ?[0-9]|=< /);
   });
@@ -50,7 +50,7 @@ const typed = (text: string): string[] =>
   text.split("\n").filter((l) => !/^\s*#/.test(l) && !/^(Breaks|Replaces):/.test(l) && TYPED.some((r) => r.test(l))).map((l) => l.trim());
 
 describe("no typed version on the organisation's own packages", () => {
-  for (const f of ["packaging/plugin-qualify.spec", "debian/control", "package.json", ".github/actions/install-plugin-hostd/action.yml",
+  for (const f of ["packaging/plugin-qualification.spec", "debian/control", "package.json", ".github/actions/install-plugin-hostd/action.yml",
     ".github/workflows/ci.yml", ".github/workflows/publish.yml", ".github/workflows/release.yml"]) {
     it(f, () => {
       const text = read(f).split("%changelog")[0]!;

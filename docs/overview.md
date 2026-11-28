@@ -28,9 +28,9 @@ sudo apt install plugin-qualify
 From the npm registry:
 
 ```
-pnpm add @openmixer/plugin-qualify
+pnpm add @openmixer/plugin-qualification
 # or, to install the command globally:
-npm install -g @openmixer/plugin-qualify
+npm install -g @openmixer/plugin-qualification
 ```
 
 The npm package ships the TypeScript command only, not the native tools. The CLAP prober, the LV2 measurer and
@@ -42,7 +42,7 @@ The GitHub release also carries the packed tarball, `openmixer-plugin-qualify-<v
 checkout instead (Node.js 20 or newer and pnpm 10, see `BUILDING.md`):
 
 ```
-git clone https://github.com/Open-Mixer/plugin-qualify.git
+git clone https://github.com/Open-Mixer/plugin-qualification.git
 cd plugin-qualify
 pnpm install
 pnpm exec plugin-qualify --help
@@ -512,7 +512,7 @@ real-time safe of those observed, crashes, its median CPU, and the plugins where
 others, on running clean or on a clean audio thread). A run into a directory that holds a record made under the same
 conditions keeps it (`--force` compares again), so a long run that stopped is started again where it stopped.
 
-**`--publish`** makes a summary for the records (Open-Mixer/plugin-db-qualification, and from them the site's plugin
+**`--publish`** makes a summary for the records (Open-Mixer/plugin-qualification-db, and from them the site's plugin
 pages). It needs `--host-class` and `--set`, and it is refused, before anything runs and with each missing host named,
 unless mod-host and jalv are both installed: a comparison is measured against them. Without `--publish` a run is a
 local look, and its summary says it is not publishable.
@@ -915,9 +915,9 @@ Two sets of the base may hold one plugin's record (the same bytes, offer and hos
 measured again at one cell (`zynthian-vangelis-48000-256`, 2026-11-08) beside the set measured over its whole grid
 (`zynthian-vangelis`, 2026-11-06). The record taken is the one that answers the machine's cell, the first cell the sync
 runs at (the grid's first, else the host profile's cost cell). The rule is the store's: the reference tier answers, and within
-one tier the set measured later. Its one holder is the claim plugin-db-qualification's base build writes, which its
+one tier the set measured later. Its one holder is the claim plugin-qualification-db's base build writes, which its
 reader follows. The sync asks the reader for the record that claims that cell, whole (`plugin-qualification-db query
---json --records --rate R --quantum Q`, plugin-db-qualification 2026112001), and takes that record. Neither the set's
+--json --records --rate R --quantum Q`, plugin-qualification-db 2026112001), and takes that record. Neither the set's
 name nor the order of the reader's lines picks it, and plugin-qualify holds no copy of the rule (#152). A record that
 answers the machine's cell but was not measured at every cell the sync runs at is not taken. The plugin is measured,
 and the run says `stored: <key>: set <set> claims <cell>, measured at <cells> only; measured here`.
@@ -984,7 +984,7 @@ measuring tools (`tools/lv2-measure.mjs`, the mod-host sweep). A run that would 
 
 ## The qualification store (plugin-qualify-sync)
 
-**Status:** implemented; the contract is the store spec, `qualification-sqlite.md` of Open-Mixer/plugin-db-qualification
+**Status:** implemented; the contract is the store spec, `qualification-sqlite.md` of Open-Mixer/plugin-qualification-db
 (at 13619143e: sections 3.7, 6.1, 6.2 and the cases C1 to C9 and C6b of section 8).
 
 The store replaces two things: the distributed JSON layer (`<dir>/<host class>/<set>/*.qualification.json`, read by

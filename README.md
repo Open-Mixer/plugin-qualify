@@ -22,7 +22,7 @@ sudo apt update
 sudo apt install plugin-qualify
 ```
 
-The npm package (`npm install -g @openmixer/plugin-qualify`) carries the TypeScript command only;
+The npm package (`npm install -g @openmixer/plugin-qualification`) carries the TypeScript command only;
 the native CLAP prober and LV2 measurer come with the RPM or DEB.
 
 ## Start

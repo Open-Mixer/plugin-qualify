@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const release = read('.github/workflows/release.yml');
-const spec = read('packaging/plugin-qualify.spec');
+const spec = read('packaging/plugin-qualification.spec');
 const control = read('debian/control');
 
 /** The package name a check line greps the owner of /usr/share/omx-clap/ts for: `grep -q '^<name>-[0-9]'` or `'^<name>'`. */

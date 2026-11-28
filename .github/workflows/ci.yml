@@ -191,7 +191,7 @@ jobs:
         with:
           name: plugin-qualify
           owner: plugin-qualify
-          spec: packaging/plugin-qualify.spec
+          spec: packaging/plugin-qualification.spec
           gate: tools/catalogs-gate.sh
           fill: 'false'
 
@@ -206,7 +206,7 @@ jobs:
     with:
       name: plugin-qualify
       owner: plugin-qualify
-      spec: packaging/plugin-qualify.spec
+      spec: packaging/plugin-qualification.spec
       gate: tools/catalogs-gate.sh
       # the codes are a bare item file: the gate script hands translate a vocabulary holding it, for a language too
       fill-command: tools/catalogs-gate.sh

@@ -1,4 +1,4 @@
-plugin-qualify (0.22.0) unstable; urgency=medium
+plugin-qualification (0.22.0) unstable; urgency=medium
 
   * Resource hints: a plugin's declared hints compared with what the run
     measured, per hint, in the record (#198).

@@ -85,7 +85,7 @@ The npm package, the RPM and the DEB are made from this tree; a release is a `v<
 ```
 npm pack --dry-run                                # the files npm would publish
 packaging/build.sh "$PWD/root" /usr/lib           # the same files, installed into ./root
-rpmbuild -ba packaging/plugin-qualify.spec        # needs the source tarball in ~/rpmbuild/SOURCES
+rpmbuild -ba packaging/plugin-qualification.spec        # needs the source tarball in ~/rpmbuild/SOURCES
 dpkg-buildpackage -b -uc -us                      # the DEB
 ```
 

@@ -86,7 +86,7 @@ describe("the package wiring", () => {
   });
 
   it("the rpm file triggers cover the same folders, on install and on removal, and the script ships", () => {
-    const spec = read("packaging/plugin-qualify.spec");
+    const spec = read("packaging/plugin-qualification.spec");
     for (const kind of ["transfiletriggerin", "transfiletriggerpostun"]) {
       expect(spec).toContain(`%${kind} -- ${FOLDERS.join(" ")}\n%{_libexecdir}/%{name}/trigger-scan\n`);
     }

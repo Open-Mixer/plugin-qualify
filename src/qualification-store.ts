@@ -244,7 +244,7 @@ export class QualificationStore {
   }
 
   /**
-   * The record that answers a key at one cell, whole: `query --json --records --rate --quantum` (plugin-db-qualification
+   * The record that answers a key at one cell, whole: `query --json --records --rate --quantum` (plugin-qualification-db
    * 2026112001). The store's claim decides it (its spec, section 4: the reference tier over another, then the set
    * measured later), the user layer over the base; the line names the claimant's `set`. `undefined` when no record of
    * the key claims the cell. Two lines, or a line with no `set`, are not what the reader prints, and are refused.

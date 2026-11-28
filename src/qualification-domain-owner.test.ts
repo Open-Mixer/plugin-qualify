@@ -67,7 +67,7 @@ describe("the domain is plugin-hostd's: no copy here, packaging names its packag
     expect(existsSync(join(PKG, "debian", `${OLD_PACKAGE}.install`))).toBe(false);
   });
   it("the spec and debian/control require plugin-hostd-contract and build or name no old -contract package of plugin-qualify", () => {
-    const spec = read("packaging/plugin-qualify.spec").split("%changelog")[0]!;
+    const spec = read("packaging/plugin-qualification.spec").split("%changelog")[0]!;
     const control = read("debian/control");
     const rules = read("debian/rules");
     // the old package is named once, where the release that dropped it declares it gone: Obsoletes in the spec, Breaks and

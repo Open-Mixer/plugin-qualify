@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * A RECORD NAMES ITS BINARY BELOW THE INSTALL ROOT, WHEREVER IT IS WRITTEN (#141). The store refuses a record whose
- * `binary.path` is absolute (plugin-db-qualification's records check, `path-absolute`, its spec's section 3.7), and a set
+ * `binary.path` is absolute (plugin-qualification-db's records check, `path-absolute`, its spec's section 3.7), and a set
  * is imported from a `plugin-qualify --out` directory as it is: 0.20.6's CLAP records named `/usr/lib/clap/<x>.clap`
  * and two dry-run sets were refused at import on 2026-11-20. The record `--out` writes is the store's form already:
  * its path is the entry of its file list the key names, and the list is in byte order of the paths.

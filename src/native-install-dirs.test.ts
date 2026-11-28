@@ -22,7 +22,7 @@ function libexecDirs(source: string): string[] {
 
 describe("the packages install the native tools where the CLI looks", () => {
   it("the RPM: %{_libexecdir}/%{name}", () => {
-    const spec = read("packaging/plugin-qualify.spec");
+    const spec = read("packaging/plugin-qualification.spec");
     const name = /^Name:\s*(\S+)/m.exec(spec)?.[1];
     const dirs = libexecDirs(spec).map((d) => d.replace("%{_libexecdir}", "/usr/libexec").replace("%{name}", name ?? "?"));
     expect(dirs).toEqual([NATIVE_TOOL_DIRS[0]]);

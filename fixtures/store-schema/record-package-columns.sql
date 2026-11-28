@@ -1,4 +1,4 @@
--- The package columns of table record, as schema/qualification.sql of Open-Mixer/plugin-db-qualification holds them at 213ed4971.
+-- The package columns of table record, as schema/qualification.sql of Open-Mixer/plugin-qualification-db holds them at 213ed4971.
   pkg_format  TEXT CHECK (pkg_format IS NULL OR (length(pkg_format) > 0 AND instr(pkg_format, ' ') = 0 AND instr(pkg_format, char(9)) = 0 AND instr(pkg_format, char(10)) = 0)),   -- deb, rpm
   pkg_name    TEXT,
   pkg_version TEXT,

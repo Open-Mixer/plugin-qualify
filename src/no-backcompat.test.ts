@@ -20,6 +20,6 @@ describe("no compatibility machinery", () => {
   });
   it("no package scriptlet refreshes pins on upgrade", () => {
     expect(read("debian/plugin-qualify.postinst")).not.toContain("--refresh-pins");
-    expect(read("packaging/plugin-qualify.spec").split("%changelog")[0]).not.toContain("--refresh-pins");
+    expect(read("packaging/plugin-qualification.spec").split("%changelog")[0]).not.toContain("--refresh-pins");
   });
 });

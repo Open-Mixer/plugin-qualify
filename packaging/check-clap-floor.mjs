@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 //
 // Check that the RPM spec and the Debian control file declare the same CLAP floor (floors only: neither states a ceiling).
-// Nothing ties `packaging/plugin-qualify.spec`'s `pkgconfig(clap)` constraint to `debian/control`'s
+// Nothing ties `packaging/plugin-qualification.spec`'s `pkgconfig(clap)` constraint to `debian/control`'s
 // `clap-headers` one; they drifted (openmixer/plugin-qualify#30) and this catches it again.
 //
 //   node packaging/check-clap-floor.mjs
@@ -27,19 +27,19 @@ export function controlClapRange(control) {
 /** null when the spec and `debian/control` declare the same CLAP floor; the failure message otherwise. */
 export function checkClapFloor(spec, control) {
   const fromSpec = specClapRange(spec);
-  if (!fromSpec) return "packaging/plugin-qualify.spec: no pkgconfig(clap) constraint found";
+  if (!fromSpec) return "packaging/plugin-qualification.spec: no pkgconfig(clap) constraint found";
   const fromControl = controlClapRange(control);
   if (!fromControl) return "debian/control: no clap-headers constraint found";
   if (fromSpec.floor === fromControl.floor) return null;
   return (
-    `the CLAP floor differs: packaging/plugin-qualify.spec has >= ${fromSpec.floor}; ` +
+    `the CLAP floor differs: packaging/plugin-qualification.spec has >= ${fromSpec.floor}; ` +
     `debian/control has >= ${fromControl.floor}`
   );
 }
 
 if (isMain(import.meta.url)) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const spec = readFileSync(join(root, "packaging/plugin-qualify.spec"), "utf8");
+  const spec = readFileSync(join(root, "packaging/plugin-qualification.spec"), "utf8");
   const control = readFileSync(join(root, "debian/control"), "utf8");
   const failure = checkClapFloor(spec, control);
   if (failure) {
