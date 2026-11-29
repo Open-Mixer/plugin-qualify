@@ -19,6 +19,7 @@ import { TEXT_CODE } from "./text-codes.js";
 import { searchPathOf, splitPathFlags } from "./hostd-search-path.support.js";
 import { QualificationStore } from "./qualification-store.js";
 import { fakeStore } from "./store-fake.support.js";
+import { DESCRIBE_STAND_IN } from "./describe-stand-in.support.js";
 
 /** The qualification store of the test: a stand-in that follows the commands' documented interface. */
 let fake = fakeStore();
@@ -61,7 +62,8 @@ function stands(ids: readonly string[]): { env: Record<string, string>; clap: st
   // plugin-hostd-probe run ... --out FILE <file> <id>: the fixture's probe output, for that file and that id
   const runner = script(
     "probe-runner",
-    `if [ -e ${JSON.stringify(join(root, "deny"))} ]; then echo "cannot open /dev/shm/probe: EACCES" >&2; exit 2; fi
+    `${DESCRIBE_STAND_IN}
+if [ -e ${JSON.stringify(join(root, "deny"))} ]; then echo "cannot open /dev/shm/probe: EACCES" >&2; exit 2; fi
 while [ "$1" != "--out" ]; do shift; done; o="$2"; shift 2; while [ "\${1#--}" != "$1" ]; do shift 2; done; f="$1"; id="$2"
 s=$(sha256sum "$f" | cut -d" " -f1)
 sed -e "s|\\"id\\": \\"org.example.plate\\"|\\"id\\": \\"$id\\"|" -e "s|/usr/lib64/clap/example-plate.clap|$f|" -e "s|356902794a4eec2122989e072271ef995968131145db918d9a3084ce582f244b|$s|g" -e "s|\\"example-plate.clap\\"|\\"$(basename "$f")\\"|g" ${JSON.stringify(join(root, "probe.json"))} > "$o"`,

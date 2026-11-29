@@ -8,8 +8,12 @@ binary, in `descriptor_dir`.
 
 This module is the one writer: it resolves the directory, names the file, holds the document to
 the one descriptor schema (omx-contract's) and writes it whole. `scan.py` maps an LV2 plugin into a
-descriptor through lilv and writes it here; for CLAP, `clap-qualify --json` reads the plugin and
-`descriptors.py clap` maps its scan document. A descriptor the schema refuses is never written:
+descriptor through lilv and writes it here; for CLAP, the sync lists the plugins of a file with
+`clap-qualify --json` and each plugin's descriptor is plugin-hostd's describe of it
+(`plugin-hostd-probe describe clap:<path>#<id>`, the one describe), which `descriptors.py described`
+holds to the schema and writes: describe reads what the plugin declares of its parameters (a symbol,
+a unit, a meaning), which the CLAP scan cannot see. `descriptors.py clap` maps a clap-qualify scan
+document by itself, with none of those. A descriptor the schema refuses is never written:
 it is refused with omx-contract's code, `contract.file.invalid`, and the scan goes on.
 
 A scan writes only what the plugin states. What it does not state is `unknown` (a unit, a scale,
@@ -19,6 +23,7 @@ a meaning), or absent; a fact of the format that has no descriptor word is carri
 Usage:
   clap-qualify --json <path.clap>... | descriptors.py clap [--descriptor-dir DIR | --system] [-]
   descriptors.py clap [--descriptor-dir DIR | --system] scan.json
+  plugin-hostd-probe describe clap:<path>#<id> | descriptors.py described --sha256 HEX [--descriptor-dir DIR | --system] [-]
 """
 import argparse
 import hashlib
@@ -484,9 +489,11 @@ def clap_described(scan, err=sys.stderr):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Write the scanned descriptors of a CLAP scan document.")
-    ap.add_argument("format", choices=["clap"], help="the scan document's format")
-    ap.add_argument("scan", nargs="?", default="-", help="clap-qualify --json output (default: stdin)")
+    ap = argparse.ArgumentParser(description="Write the scanned descriptors of a CLAP scan document, or one described plugin.")
+    ap.add_argument("format", choices=["clap", "described"],
+                    help="clap: a clap-qualify scan document; described: one plugin-hostd-probe describe document")
+    ap.add_argument("scan", nargs="?", default="-", help="the document (default: stdin)")
+    ap.add_argument("--sha256", help="described: the SHA-256 of the plugin's binary, which names the file")
     where = ap.add_mutually_exclusive_group()
     where.add_argument("--descriptor-dir", help="where the descriptors go (descriptor_dir)")
     where.add_argument("--system", action="store_true", help=f"a system service's directory, {DESCRIPTOR_DIR_SYSTEM}")
@@ -502,7 +509,7 @@ def main(argv=None):
         return 2
     try:
         validator = SchemaValidator()
-        described = clap_described(scan)
+        described = [(scan, args.sha256)] if args.format == "described" else clap_described(scan)
     except DescriptorRefused as e:
         sys.stderr.write(f"{e.code}: {e.problem}\n")
         return 2

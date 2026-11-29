@@ -43,7 +43,7 @@ import { POOL_RESULT, completePool, judgePoolRun, pinAfterPool, pinFromRecordWit
 import { hostdPinFiles, type PinFilesRun } from "./hostd-pin-files.js";
 import { localeOf, reasonText } from "./text-catalog.js";
 import type { Judgment } from "./probe-judge.js";
-import { qualifyTargets, type ProbeRun } from "./probe-runner.js";
+import { probeRunnerTool, qualifyTargets, type ProbeRun } from "./probe-runner.js";
 import { GRID_FULL, cellKey, hostCells, parseGridSpec, type GridCell, type GridSpec } from "./measurement-grid.js";
 import { adapterPass, type AdapterPassOptions, type AdapterPassResult } from "./qualify-adapter-pass.js";
 import { ISOLATED_RESULT, baseSteps, completeIsolated, isolatedCell, missingSteps, judgeIsolatedRun, owesIsolated, pinAfterStep, spawnedIsolatedRunner, type IsolatedRunner } from "./qualify-isolated.js";
@@ -848,27 +848,38 @@ function runPass(ctx: SyncContext, target: Parameters<typeof qualifyTargets>[0][
 }
 
 /**
- * The descriptors of a scanned `.clap`, through the one descriptor writer, one plugin to a run so that each has the
- * budget to itself and a plugin that hangs the writer costs only its own descriptor. What failed is returned by plugin
- * id, so the outcome of that plugin records it; the run goes on.
+ * The descriptors of a scanned `.clap`, one plugin to a run so that each has the budget to itself and a plugin that
+ * hangs costs only its own descriptor. Each is plugin-hostd's describe of the plugin (`plugin-hostd-probe describe
+ * clap:<path>#<id>`, the one describe: what the plugin declares of each parameter, its symbol, unit and meaning, which
+ * clap-qualify's scan does not see), held to the schema and written by the one descriptor writer (`descriptors.py
+ * described`). A plugin describe does not answer for gets no descriptor and its outcome says why: a descriptor of the
+ * scan alone would name no unit, so no panel role and no curve term could be bound from it, and plugin-hostd would
+ * take it in place of the describe its own add-time scan writes. What failed is returned by plugin id; the run goes on.
  */
 function writeClapDescriptors(ctx: SyncContext, scan: string): Map<string, string> {
   const failed = new Map<string, string>();
-  let doc: { files?: { plugins?: { id?: string }[] }[] };
+  let doc: { files?: { path?: string; sha256?: string; plugins?: { id?: string }[] }[] };
   try {
     doc = JSON.parse(scan);
   } catch (e) {
     ctx.log(`descriptors of a .clap not written (the scan is not JSON): ${(e as Error).message}`);
     return failed;
   }
+  const spawnOptions = { encoding: "utf8" as const, timeout: ctx.settings.budgetS * 1000, killSignal: "SIGKILL" as const, maxBuffer: 64 << 20 };
   for (const file of doc.files ?? []) {
     for (const p of file.plugins ?? []) {
       const id = p.id ?? "";
-      const r = spawnSync("python3", [join(toolsDir(), "descriptors.py"), "clap", "--descriptor-dir", ctx.settings.descriptorDir], {
-        input: JSON.stringify({ ...doc, files: [{ ...file, plugins: [p] }] }),
-        encoding: "utf8",
-        timeout: ctx.settings.budgetS * 1000,
-        killSignal: "SIGKILL",
+      const target = `clap:${file.path ?? ""}#${id}`;
+      const d = spawnSync(probeRunnerTool(ctx.env), ["describe", target], { ...spawnOptions, env: { ...ctx.env } });
+      if (d.error !== undefined || d.status !== 0 || d.stdout.trim() === "") {
+        const problem = `descriptor not written (plugin-hostd-probe describe ${target} ${d.error?.message ?? `exit ${String(d.status)}`}): ${(d.stderr ?? "").trim()}`;
+        failed.set(id, problem);
+        ctx.log(`${id}: ${problem}`);
+        continue;
+      }
+      const r = spawnSync("python3", [join(toolsDir(), "descriptors.py"), "described", "--sha256", file.sha256 ?? "", "--descriptor-dir", ctx.settings.descriptorDir], {
+        ...spawnOptions,
+        input: d.stdout,
         env: { ...ctx.env },
       });
       if (r.status === 0) continue;
