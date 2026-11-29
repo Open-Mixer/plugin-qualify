@@ -58,6 +58,7 @@ on:
         type: boolean
         default: false
       channel-level:
+        description: 'The wave a dry run reads (devel/<wave>), passed to the shared builds; empty on a push, which reads OMX_DEVEL_CHANNEL'
         type: string
         default: ''
 
