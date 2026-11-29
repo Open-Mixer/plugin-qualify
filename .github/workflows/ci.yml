@@ -231,3 +231,4 @@ jobs:
     with:
       publish: false
       arm: false  # the arm64 DEBs build at release only; no Fedora aarch64 RPM
+      channel-level: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
