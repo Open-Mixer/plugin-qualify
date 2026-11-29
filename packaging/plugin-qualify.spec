@@ -251,6 +251,8 @@ the English source sentence.
 
 %changelog
 * Sun Nov 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.1-1
+- sync: a CLAP's descriptor is plugin-hostd-probe describe's, so its units and
+  symbols reach omx-panel and the Pi draws curves (#228)
 - plugin-qualify: the package, moved from the openmixer console
 - The rate and quantum literal scan, and the Python side of a moved
   declaration

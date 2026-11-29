@@ -1,5 +1,7 @@
 plugin-qualify (0.23.1) unstable; urgency=medium
 
+  * sync: a CLAP's descriptor is plugin-hostd-probe describe's, so its units
+    and symbols reach omx-panel and the Pi draws curves (#228)
   * plugin-qualify: the package, moved from the openmixer console
   * The rate and quantum literal scan, and the Python side of a moved
     declaration
