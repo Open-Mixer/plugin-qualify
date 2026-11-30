@@ -242,8 +242,10 @@ reads (CLAP's, else MIDI's). An allocation, lock or syscall while it plays is **
 violation in the run (`hosting.rt-safety.violations-under-notes`); an instrument that could not be played under the
 interposer is **unknown** (`hosting.rt-safety.notes-unmeasured`). `--out` writes the qualification records and the probe outputs they judged (see
 "Judging a probe output" below), one pair per plugin binary and offered host extensions. Each plugin's pin is
-an `integrity` block in the probe output: the `.clap`'s SHA-256 by its file name and the parameter-layout
-fingerprint `omx-layout/1:<sha256>`, both computed through plugin-db's `pin.h`, which is what a console
+an `integrity` block in the probe output: the `.clap`'s digest by its file name (plugin-db's `elf-load/1`, the SHA-256 of
+the segments the loader maps, so a debug-only rebuild keeps it) and the parameter-layout fingerprint
+`omx-layout/1:<sha256>`, both computed through plugin-db's `pin.h`; the sync digests a record's files the same way, through
+the package's `pin_digest` (`OMX_PIN_DIGEST`), and never hashes a file itself. That is what a console
 hands plugin-hostd as `pin_set` before it adds the plugin. `OMX_CLAP_QUALIFY` and `OMX_RT_INTERPOSE`
 name the prober and the interposer the runner starts when they are not the installed ones or the checkout's
 own build.

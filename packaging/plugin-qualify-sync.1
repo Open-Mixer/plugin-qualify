@@ -18,7 +18,9 @@ record in the qualification store, and its descriptor are removed; the daemon re
 nothing is sent to it. Nothing is removed in a run that could not read a plugin bundle.
 .PP
 Before a plugin is measured, the qualification store is asked for its records (\fBplugin\-qualification\-db\fR). A record
-applies only when the files of the installed item are exactly the record's list, each with the SHA-256 it recorded; the
+applies only when the files of the installed item are exactly the record's list, each with the digest it recorded, the
+pin's: plugin\-db's own (its \fBpin.h\fR, through the package's \fBpin_digest\fR), the SHA\-256 of the segments the
+loader maps for an ELF binary (\fBelf\-load/1\fR) and of all the bytes of any other file (\fBfile/1\fR); the
 plugin is then not measured, the record is put in the scope's layer of the store
 (\fBplugin\-qualification\-db\-write\fR) and the run says \fBstored: \fIuri\fB: applied (\fIset\fB)\fR. A record whose
 files differ is ignored (\fBstored: \fIuri\fB: binary differs\fR) and the plugin is measured. The host class is
