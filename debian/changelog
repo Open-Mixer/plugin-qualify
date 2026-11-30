@@ -1,3 +1,10 @@
+plugin-qualify (0.23.2) unstable; urgency=medium
+
+  * rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+    layouts change, omx-clap-core#278), in the devel wave that builds it
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 11:40:11 +0100
+
 plugin-qualify (0.23.1) unstable; urgency=medium
 
   * sync: a record's files are digested as a pin holds them, plugin-db's own
