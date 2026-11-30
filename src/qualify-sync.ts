@@ -49,6 +49,7 @@ import { lv2World, rejudgeFromRows, rejudgeState, rejudgeToolName, memoryPass, t
 import { memoryBoundOf, parseMemoryLimit, type MemoryBound } from "./memory-bound.js";
 import { QUALIFICATION_RECORD_SCHEMA, buildQualificationRecord, descriptorNamePart, latencyNeverTaken, probeCopyFileName, storedForm, type NotMeasured, type QualificationRecord } from "./qualification-record.js";
 import { sha256Hex } from "./probe-output.js";
+import { pinDigests } from "./pin-digest.js";
 import { ADMIT_STEP_MS_ENV, DESCRIPTOR_DIR_STATE_SUBDIR, DESCRIPTOR_DIR_SYSTEM, MEMORY_PASS_PROBE_NOTES, QUALIFY_QUANTA, QUALIFY_RATES } from "./qualify-declarations.js";
 import { toolsDir } from "./tool-paths.js";
 import { writeFileWhole } from "./whole-file.js";
@@ -477,26 +478,18 @@ export interface FileDigest {
   readonly ino: number;
 }
 
-/** The SHA-256 of a file's bytes, read in pieces over one descriptor. */
+/** The digest a pin holds for the file, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF file, file/1 of any other. */
 export function fileSha256(path: string): string {
-  const hash = createHash("sha256");
-  const fd = openSync(path, "r");
-  try {
-    const piece = Buffer.alloc(1 << 20);
-    for (let got = readSync(fd, piece); got > 0; got = readSync(fd, piece)) hash.update(piece.subarray(0, got));
-  } finally {
-    closeSync(fd);
-  }
-  return hash.digest("hex");
+  return pinDigests([path])[0]!;
 }
 
 /**
- * The digests of the files under `root`. A file whose size, modification time and inode are the ones `known` holds
- * keeps that digest without being read again, so a run over an unchanged machine reads no binary; any other is hashed.
- * `undefined` when a file is gone or cannot be read.
+ * The digests of the files under `root`, as a pin holds them (plugin-db's, pin-digest.ts). A file whose size,
+ * modification time and inode are the ones `known` holds keeps that digest without being read again, so a run over an
+ * unchanged machine reads no binary; the others are digested in one call. `undefined` when a file is gone or cannot be read.
  */
 export function digestFiles(root: string, files: readonly string[], known: readonly FileDigest[] = []): FileDigest[] | undefined {
-  const out: FileDigest[] = [];
+  const out: (Omit<FileDigest, "sha256"> & { sha256?: string; full: string })[] = [];
   for (const path of [...new Set(files)].sort()) {
     // a name may be an IRI's word (the pin keeps `libSurge%20XT.so`); the file is the path it decodes to, and a name
     // that is a file as written (a .clap with a % in it) is read as written when the decoded one is not there
@@ -507,12 +500,20 @@ export function digestFiles(root: string, files: readonly string[], known: reado
       if (!st.isFile()) return undefined;
       const prior = known.find((k) => k.path === path);
       const same = prior !== undefined && prior.size === st.size && prior.mtimeMs === st.mtimeMs && prior.ino === st.ino;
-      out.push({ path, sha256: same ? prior.sha256 : fileSha256(full), size: st.size, mtimeMs: st.mtimeMs, ino: st.ino });
+      out.push({ path, ...(same ? { sha256: prior.sha256 } : {}), size: st.size, mtimeMs: st.mtimeMs, ino: st.ino, full });
     } catch {
       return undefined;
     }
   }
-  return out;
+  const todo = out.filter((f) => f.sha256 === undefined);
+  let digests: string[];
+  try {
+    digests = pinDigests(todo.map((f) => f.full));
+  } catch {
+    return undefined;
+  }
+  todo.forEach((f, i) => (f.sha256 = digests[i]!));
+  return out.map(({ full: _full, sha256, ...f }) => ({ ...f, sha256: sha256! }));
 }
 
 // --- the state --------------------------------------------------------------------------------------------------------

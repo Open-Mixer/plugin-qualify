@@ -251,6 +251,9 @@ the English source sentence.
 
 %changelog
 * Sun Nov 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.1-1
+- sync: a record's files are digested as a pin holds them, plugin-db's own
+  (pin_digest over pin.h: elf-load/1 of an ELF binary), so the store's writer
+  takes the record its key names (key-not-the-binary before)
 - sync: a CLAP's descriptor is plugin-hostd-probe describe's, so its units and
   symbols reach omx-panel and the Pi draws curves (#228)
 - plugin-qualify: the package, moved from the openmixer console

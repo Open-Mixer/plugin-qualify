@@ -102,7 +102,7 @@ CFLAGS ?= -O2 -g
 CFLAGS += -std=gnu11 -Wall -Wextra -Werror=implicit-function-declaration -Werror=return-type
 
 
-all: $(BUILD)/clap-qualify $(BUILD)/lv2_measure $(BUILD)/lv2_host_probe $(BUILD)/isolated_signal $(BUILD)/jack_peak $(BUILD)/rt_watch.so $(BUILD)/jack_compare $(BUILD)/lv2_measure_options_test $(BUILD)/lv2_measure_path_test $(BUILD)/rt_interpose_test $(BUILD)/no_task_dir.so $(BUILD)/rt_interpose.so $(BUILD)/fixtures/rt-safe.clap $(BUILD)/fixtures/rt-unsafe.clap $(BUILD)/fixtures/worker-allocates.clap $(BUILD)/fixtures/worker-idle.clap \
+all: $(BUILD)/clap-qualify $(BUILD)/pin_digest $(BUILD)/lv2_measure $(BUILD)/lv2_host_probe $(BUILD)/isolated_signal $(BUILD)/jack_peak $(BUILD)/rt_watch.so $(BUILD)/jack_compare $(BUILD)/lv2_measure_options_test $(BUILD)/lv2_measure_path_test $(BUILD)/rt_interpose_test $(BUILD)/no_task_dir.so $(BUILD)/rt_interpose.so $(BUILD)/fixtures/rt-safe.clap $(BUILD)/fixtures/rt-unsafe.clap $(BUILD)/fixtures/worker-allocates.clap $(BUILD)/fixtures/worker-idle.clap \
 	$(BUILD)/fixtures/controls.clap $(BUILD)/fixtures/params-2048.clap $(BUILD)/fixtures/params-2049.clap \
 	$(BUILD)/fixtures/info-fails.clap $(BUILD)/fixtures/leaky-delay.clap $(BUILD)/fixtures/undeclared-delay.clap \
 	$(BUILD)/fixtures-faulty/crashes-at-load.clap $(BUILD)/fixtures-faulty/hangs.clap $(BUILD)/fixtures-faulty/rate-pinned.clap \
@@ -159,6 +159,10 @@ $(BUILD)/no_task_dir.so: fixtures/no-task-dir.c | $(BUILD)
 # the search path's oracle, never installed
 $(BUILD)/lv2_measure_path_test: lv2_measure_path.test.c lv2-measure-path.c lv2-measure-path.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Werror -I. $(LDFLAGS) -o $@ lv2_measure_path.test.c lv2-measure-path.c
+
+# each file's digest as a pin holds it, plugin-db's own (pin.h): the key and the file list of every record the sync writes
+$(BUILD)/pin_digest: pin-digest.c | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -Werror $(PLUGIN_HOSTD_CFLAGS) $(LDFLAGS) -o $@ $< $(PLUGIN_HOSTD_LIBS)
 
 $(BUILD)/isolated_signal: isolated-signal.c | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -ldl -lm
@@ -446,7 +450,7 @@ deps:
 
 # the fixtures are the tests' own, never installed; the interposer is executable so rpm strips it (dh_fixperms clears the bit)
 # exactly src/qualify-declarations.ts's NATIVE_TOOLS (src/native-install-dirs.test.ts holds the two together)
-install: $(BUILD)/clap-qualify $(BUILD)/lv2_measure $(BUILD)/rt_interpose.so $(BUILD)/lv2_host_probe $(BUILD)/isolated_signal $(BUILD)/jack_peak $(BUILD)/rt_watch.so $(BUILD)/jack_compare
+install: $(BUILD)/clap-qualify $(BUILD)/lv2_measure $(BUILD)/rt_interpose.so $(BUILD)/lv2_host_probe $(BUILD)/isolated_signal $(BUILD)/jack_peak $(BUILD)/rt_watch.so $(BUILD)/jack_compare $(BUILD)/pin_digest
 	install -d $(DESTDIR)$(LIBEXECDIR)
 	install -m 0755 $(BUILD)/clap-qualify $(DESTDIR)$(LIBEXECDIR)/clap-qualify
 	install -m 0755 $(BUILD)/lv2_measure $(DESTDIR)$(LIBEXECDIR)/lv2_measure
@@ -456,6 +460,7 @@ install: $(BUILD)/clap-qualify $(BUILD)/lv2_measure $(BUILD)/rt_interpose.so $(B
 	install -m 0755 $(BUILD)/jack_peak $(DESTDIR)$(LIBEXECDIR)/jack_peak
 	install -m 0755 $(BUILD)/rt_watch.so $(DESTDIR)$(LIBEXECDIR)/rt_watch.so
 	install -m 0755 $(BUILD)/jack_compare $(DESTDIR)$(LIBEXECDIR)/jack_compare
+	install -m 0755 $(BUILD)/pin_digest $(DESTDIR)$(LIBEXECDIR)/pin_digest
 
 clean:
 	rm -rf $(BUILD)

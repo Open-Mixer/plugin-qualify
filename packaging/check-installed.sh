@@ -129,6 +129,18 @@ case "$(uname -m)" in
   aarch64) class=rpi5 ;;
   *) fail "no host class of the store for $(uname -m)" ;;
 esac
+# the sabotage of the digest (plugin-qualify#218, run 46370972504): a record's files are digested as a pin holds them,
+# plugin-db's own through the installed pin_digest (elf-load/1 of an ELF binary); the probe keys the record the same
+# way. A sync whose file digests are whole-file SHA-256s instead (OMX_PIN_DIGEST naming such a hasher) writes records
+# whose key is not their binary's entry, and the store's writer refuses every one of them as key-not-the-binary.
+printf '%s\n' '#!/bin/sh' 'for f; do [ -r "$f" ] || exit 1; echo "$(sha256sum < "$f" | cut -d" " -f1) file/1 $f"; done' > "$out/whole-sha256"
+chmod 0755 "$out/whole-sha256"
+bare_jack env OMX_PIN_DIGEST="$out/whole-sha256" plugin-qualify-sync --hostd-conf "$out/sync/plugin-hostd.conf" \
+  --host-class "$class" --descriptor-dir "$out/sync/d-whole" --state-file "$out/sync/state-whole.json" > "$out/sync-whole.txt" 2> "$out/sync-whole.err" || true
+grep -q "the store's writer refused its record (key-not-the-binary)" "$out/sync-whole.err" ||
+  fail "the sabotage of the digest (whole-file SHA-256s) was not refused as key-not-the-binary: $(cat "$out/sync-whole.err")"
+echo "check-installed: a sync digesting whole files is refused by the store's writer (key-not-the-binary)"
+rm -rf "$out/sync/d-whole" "$out/sync/state-whole.json" "$layer"
 bare_jack plugin-qualify-sync --hostd-conf "$out/sync/plugin-hostd.conf" \
   --host-class "$class" --descriptor-dir "$out/sync/d" --state-file "$out/sync/state.json" > "$out/sync.txt" 2> "$out/sync.err" ||
   fail "plugin-qualify-sync failed: $(cat "$out/sync.err")"
