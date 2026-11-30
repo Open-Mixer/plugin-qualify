@@ -71,6 +71,8 @@ const CONTRACT_FAMILIES: ReadonlySet<string> = new Set(
 const NOT_CODES: Readonly<Record<string, string>> = {
   "hosting.jsonl": "the hosting sweep's output file",
   "hosting.rating": "the verdict's rating field, written as a path",
+  "hosting.features.cv-ports": "the changelog's name of the code omx-contract 2.20.0 removed (its 2.20.0 entry)",
+  "hosting.rt-safety.allocations": "pin-grouping.test.ts's code that the domain's groupable list does not hold, its fixture of a refusal",
 };
 
 const SKIP_DIRS = new Set([".git", "node_modules", "dist", "build", "deps", "__pycache__", ".pytest_cache"]);

@@ -10,12 +10,13 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { pinDigests } from "./pin-digest.js";
 import { type ClapDescriptorParam, type ClapDescriptorRow, clapScanDescriptors, parseClapScan } from "./clap-loader.js";
 import {
   DESCRIPTOR_CODE_BINARY_UNHASHED,
@@ -139,7 +140,8 @@ function rowOf(d: Descriptor): Omit<ClapDescriptorRow, "binaryPath"> {
   };
 }
 
-const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+/** the digest a pin holds for the file, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF build, file/1 of the rest */
+const sha256 = (path: string): string => pinDigests([path])[0]!;
 const safe = (text: string): string => text.replace(/[^A-Za-z0-9._-]/g, "_");
 
 function scan(paths: readonly string[]): string {
@@ -220,7 +222,11 @@ describe("the CLAP fixture set through clap-qualify and descriptors.py", () => {
     const dir = join(scratch, "changed-out");
     expect(write(scan([plugin]), dir).status).toBe(0);
     const before = readdirSync(dir);
-    appendFileSync(plugin, Buffer.from([0]));
+    // a byte the loader maps (e_ident's padding, in the first PT_LOAD): the pin's digest, plugin-db's elf-load/1,
+    // changes; bytes appended past the segments would not
+    const fd = openSync(plugin, "r+");
+    writeSync(fd, Buffer.from([1]), 0, 1, 15);
+    closeSync(fd);
     expect(write(scan([plugin]), dir).status).toBe(0);
     const after = readdirSync(dir).sort();
     expect(before).toHaveLength(1);

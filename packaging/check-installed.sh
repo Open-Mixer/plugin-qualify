@@ -180,7 +180,9 @@ echo "check-installed: plugin-qualify-sync qualifies a CLAP and an LV2 plugin in
 spool=$(command -v plugin-qualify-spool || true)
 [ -n "$spool" ] || fail "the package installs no plugin-qualify-spool command"
 [ "$(stat -c %a "$(readlink -f "$spool")")" = 755 ] || fail "plugin-qualify-spool's target is mode $(stat -c %a "$(readlink -f "$spool")"), not 755"
+# (a container's dnf installs no documentation, tsflags=nodocs: the page is then in the package's list, not on the disk)
 man -w plugin-qualify-spool >/dev/null 2>&1 || [ -e /usr/share/man/man1/plugin-qualify-spool.1.gz ] || [ -e /usr/share/man/man1/plugin-qualify-spool.1 ] ||
+  { rpm -ql plugin-qualify 2>/dev/null | grep -q '/man1/plugin-qualify-spool\.1'; } ||
   fail "the package installs no plugin-qualify-spool(1)"
 unit=$( (dpkg -L plugin-qualify 2>/dev/null || rpm -ql plugin-qualify) | grep '/systemd/user/plugin-qualify-spool\.service$' || true)
 [ -n "$unit" ] && [ -f "$unit" ] || fail "the package installs no user unit plugin-qualify-spool.service"

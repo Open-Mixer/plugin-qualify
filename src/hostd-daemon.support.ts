@@ -5,7 +5,7 @@
  * connected as a controller connects them, and one command answered at a time on the NUL-framed command socket.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createConnection, createServer, type Socket } from "node:net";
 import { join } from "node:path";
 
@@ -104,4 +104,14 @@ export async function launchDaemon(
     return { proc, control: new Controller(sockets[1]!), port: cmd, feedbackPort: fb, close };
   };
   return { proc, port: cmd, feedbackPort: fb, connect, close };
+}
+
+/**
+ * A pins file as plugin-hostd 0.23 reads one: `pin_file` is refused by name (docs/pins-from-the-store.md, ruling 1), so a
+ * test's pins go in a `pins_dir` of their own, the file alone in it under a `.pins` name. The directory, for `pins_dir`.
+ */
+export function pinsDirOf(file: string): string {
+  const dir = mkdtempSync(`${file}.d-`);
+  copyFileSync(file, join(dir, "test.pins"));
+  return dir;
 }
