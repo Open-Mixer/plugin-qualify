@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Every user's plugin-hostd has its quick checks answered: the spool runner starts with the user's session.
+enable plugin-qualify-spool.service

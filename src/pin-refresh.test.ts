@@ -15,7 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { startDaemon } from "./hostd-daemon.support.js";
+import { pinDigests } from "./pin-digest.js";
+import { pinsDirOf, startDaemon } from "./hostd-daemon.support.js";
 import { hostdPinFiles, type PinFilesRun } from "./hostd-pin-files.js";
 import { pinsFile, parsePinLine, type PinEntry } from "./pins-file.js";
 import {
@@ -34,10 +35,12 @@ const FAKE_HOST = process.env["PLUGIN_HOSTD_FAKE_HOST"];
 const URI = "urn:plugin-qualify:test:refresh";
 import { QualificationStore } from "./qualification-store.js";
 import { fakeStore } from "./store-fake.support.js";
+import { statePinsText } from "./sync-pins.support.js";
 const scratch = mkdtempSync(join(tmpdir(), "pin-refresh-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+/** the digest a pin holds for the file, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF build, file/1 of the rest */
+const sha256 = (path: string): string => pinDigests([path])[0]!;
 
 /** An LV2 bundle whose manifest names a preset file beside the plugin's own TTL, as mda Piano's does. */
 function bundle(name: string, lv2 = join(scratch, "lv2")): string {
@@ -142,16 +145,16 @@ describe("refreshPins: a pin from before 0.17.3, brought up to plugin-hostd's fi
 });
 
 describe("plugin-qualify-sync --refresh-pins", () => {
-  it("writes the refreshed pins into the pin file and the state, and measures nothing", async () => {
+  it("writes the refreshed pins into the state, and measures nothing and writes no pin file", async () => {
     const dir = bundle("refresh-d");
     const ctx = ctxOf(dir, []);
-    const settings = { ...ctx.settings, stateFile: join(scratch, "d.json"), pinFile: join(scratch, "d.pins"), hostdPort: 0 };
+    const settings = { ...ctx.settings, stateFile: join(scratch, "d.json") };
     writeFileSync(settings.stateFile, `${JSON.stringify(stateOf(dir, oldPin(dir)))}\n`);
-    writeFileSync(settings.pinFile, pinsFile([oldPin(dir)]).text);
     const logs: string[] = [];
     const summary = await runSync(settings, { refreshOnly: true, pinFilesRun: standIn(dir), log: (l) => logs.push(l) });
     expect(summary).toMatchObject({ qualified: 0, skipped: 0, refreshed: 1 });
-    const line = readFileSync(settings.pinFile, "utf8").split("\n").find((l) => l.includes(URI))!;
+    expect(readdirSync(scratch).filter((f) => f.endsWith(".pins"))).toEqual([]);
+    const line = statePinsText(settings.stateFile).split("\n").find((l) => l.includes(URI))!;
     expect(parsePinLine(line)!.files.map((f) => f.path)).toContain("presets.ttl");
     expect(JSON.stringify(JSON.parse(readFileSync(settings.stateFile, "utf8")))).toContain("presets.ttl");
     expect(logs).not.toContain("sync run begins");
@@ -202,13 +205,13 @@ describe("plugin-hostd on a pin from before 0.17.3, and on the same pin refreshe
     writeFileSync(oldFile, pinsFile([oldPin(dir, layout)]).text);
     writeFileSync(newFile, pinsFile([pinOf(refreshed)]).text);
     const base = { mod_host: FAKE_HOST!, clap_host: FAKE_HOST!, state_root: scratch, lv2_path: lv2, require_pins: 1, pin_mode: "strict", pin_store: join(scratch, "no-store") };
-    const withOld = await startDaemon(HOSTD!, scratch, { ...base, pin_file: oldFile });
+    const withOld = await startDaemon(HOSTD!, scratch, { ...base, pins_dir: pinsDirOf(oldFile) });
     try {
       expect(await withOld.control.send(`add ${URI} 0`)).toBe("resp -509");
     } finally {
       withOld.close();
     }
-    const withNew = await startDaemon(HOSTD!, scratch, { ...base, pin_file: newFile });
+    const withNew = await startDaemon(HOSTD!, scratch, { ...base, pins_dir: pinsDirOf(newFile) });
     try {
       expect(await withNew.control.send(`add ${URI} 0`)).toBe("resp 0");
     } finally {

@@ -129,8 +129,20 @@ case "$(uname -m)" in
   aarch64) class=rpi5 ;;
   *) fail "no host class of the store for $(uname -m)" ;;
 esac
-bare_jack plugin-qualify-sync --hostd-conf "$out/sync/plugin-hostd.conf" --pin-file "$out/sync/qualified.pins" \
-  --host-class "$class" --descriptor-dir "$out/sync/d" --state-file "$out/sync/state.json" --hostd-port 0 > "$out/sync.txt" 2> "$out/sync.err" ||
+# the sabotage of the digest (plugin-qualify#218, run 46370972504): a record's files are digested as a pin holds them,
+# plugin-db's own through the installed pin_digest (elf-load/1 of an ELF binary); the probe keys the record the same
+# way. A sync whose file digests are whole-file SHA-256s instead (OMX_PIN_DIGEST naming such a hasher) writes records
+# whose key is not their binary's entry, and the store's writer refuses every one of them as key-not-the-binary.
+printf '%s\n' '#!/bin/sh' 'for f; do [ -r "$f" ] || exit 1; echo "$(sha256sum < "$f" | cut -d" " -f1) file/1 $f"; done' > "$out/whole-sha256"
+chmod 0755 "$out/whole-sha256"
+bare_jack env OMX_PIN_DIGEST="$out/whole-sha256" plugin-qualify-sync --hostd-conf "$out/sync/plugin-hostd.conf" \
+  --host-class "$class" --descriptor-dir "$out/sync/d-whole" --state-file "$out/sync/state-whole.json" > "$out/sync-whole.txt" 2> "$out/sync-whole.err" || true
+grep -q "the store's writer refused its record (key-not-the-binary)" "$out/sync-whole.err" ||
+  fail "the sabotage of the digest (whole-file SHA-256s) was not refused as key-not-the-binary: $(cat "$out/sync-whole.err")"
+echo "check-installed: a sync digesting whole files is refused by the store's writer (key-not-the-binary)"
+rm -rf "$out/sync/d-whole" "$out/sync/state-whole.json" "$layer"
+bare_jack plugin-qualify-sync --hostd-conf "$out/sync/plugin-hostd.conf" \
+  --host-class "$class" --descriptor-dir "$out/sync/d" --state-file "$out/sync/state.json" > "$out/sync.txt" 2> "$out/sync.err" ||
   fail "plugin-qualify-sync failed: $(cat "$out/sync.err")"
 cat "$out/sync.err"
 # with no base file the run says once that the base layer is empty; with one, it says nothing of it
@@ -144,11 +156,15 @@ fi
 ! grep -q 'cannot open shared object' "$out/sync.err" || fail "the sync could not load a library the package depends on"
 if [ -n "$jack" ]; then
   grep -q '^qualified 2, skipped 0, refused 0, crashed 0, hung 0, unmeasured 0, ' "$out/sync.txt" || fail "plugin-qualify-sync: $(cat "$out/sync.txt")"
-  [ "$(grep -c ' verdict=in-process$' "$out/sync/qualified.pins")" -eq 2 ] || fail "the sync's pin file does not pin both fixtures in-process"
+  [ "$(grep -o '"verdict": *"in-process"' "$out/sync/state.json" | wc -l)" -eq 2 ] || fail "the sync's state does not pin both fixtures in-process"
 else
   grep -q '^qualified 1, skipped 0, refused 0, crashed 0, hung 0, unmeasured 1, ' "$out/sync.txt" || fail "plugin-qualify-sync: $(cat "$out/sync.txt")"
   grep -q 'no JACK server' "$out/sync.err" || fail "the sync did not name the missing JACK server: $(cat "$out/sync.err")"
-  [ "$(grep -c ' verdict=in-process$' "$out/sync/qualified.pins")" -eq 1 ] || fail "the sync's pin file does not pin the CLAP fixture in-process"
+  [ "$(grep -o '"verdict": *"in-process"' "$out/sync/state.json" | wc -l)" -eq 1 ] || fail "the sync's state does not pin the CLAP fixture in-process"
+fi
+# plugin-hostd reads the pins from the store: the sync writes no pin file
+if find "$out/sync" -name '*.pins' | grep -q .; then
+  fail "the sync wrote a pin file: $(find "$out/sync" -name '*.pins')"
 fi
 # the records are in the store's user layer, and no record file was written anywhere the sync used
 [ -f "$layer" ] || fail "the sync wrote no user layer of the store at $layer"
@@ -158,3 +174,18 @@ grep -q '"plugins":[1-9]' "$out/counts.txt" || fail "the store's user layer hold
 ! find "$out/sync" -name '*.qualification.json' -o -name '*.probe.json' -o -name '*.unmeasured.json' | grep -q . ||
   fail "the sync wrote a record file: $(find "$out/sync" -name '*.json')"
 echo "check-installed: plugin-qualify-sync qualifies a CLAP and an LV2 plugin into the store, and its units are enabled"
+
+# the quick-check runner (#221): a command of the package, with its page, and a user unit that runs it, at the modes
+# the install set (the command's target 0755, the unit 0644)
+spool=$(command -v plugin-qualify-spool || true)
+[ -n "$spool" ] || fail "the package installs no plugin-qualify-spool command"
+[ "$(stat -c %a "$(readlink -f "$spool")")" = 755 ] || fail "plugin-qualify-spool's target is mode $(stat -c %a "$(readlink -f "$spool")"), not 755"
+# (a container's dnf installs no documentation, tsflags=nodocs: the page is then in the package's list, not on the disk)
+man -w plugin-qualify-spool >/dev/null 2>&1 || [ -e /usr/share/man/man1/plugin-qualify-spool.1.gz ] || [ -e /usr/share/man/man1/plugin-qualify-spool.1 ] ||
+  { rpm -ql plugin-qualify 2>/dev/null | grep -q '/man1/plugin-qualify-spool\.1'; } ||
+  fail "the package installs no plugin-qualify-spool(1)"
+unit=$( (dpkg -L plugin-qualify 2>/dev/null || rpm -ql plugin-qualify) | grep '/systemd/user/plugin-qualify-spool\.service$' || true)
+[ -n "$unit" ] && [ -f "$unit" ] || fail "the package installs no user unit plugin-qualify-spool.service"
+[ "$(stat -c %a "$unit")" = 644 ] || fail "$unit is mode $(stat -c %a "$unit"), not 644"
+grep -qx 'ExecStart=/usr/bin/node /usr/bin/plugin-qualify-spool' "$unit" || fail "$unit does not run /usr/bin/plugin-qualify-spool"
+echo "check-installed: plugin-qualify-spool and its user unit $unit are installed"

@@ -26,6 +26,7 @@ import {
   rtSafetyDocumentName,
   rtSafetyVerdict,
 } from "./clap-qualify.js";
+import { pinDigests } from "./pin-digest.js";
 import { qualifyClap } from "./direct-prober.support.js";
 import { HOSTING_CODE } from "./hosting-codes.js";
 import { clapPinUri, pinLine, pinVerdictOf, pinWord, pinWords } from "./pins-file.js";
@@ -103,7 +104,8 @@ function live(name: string, body: () => void): void {
   });
 }
 
-const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+/** the digest a pin holds for the file, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF build, file/1 of the rest */
+const sha256 = (path: string): string => pinDigests([path])[0]!;
 
 /** A `plugin-hostd-probe` for the command-line tests: the real prober behind the runner's arguments (src/fake-probe-runner.support.mjs). */
 function standInRunner(): string {

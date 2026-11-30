@@ -16,6 +16,7 @@ import { QualificationStore, type StoredRecord } from "./qualification-store.js"
 import { parseSyncArgs, queueText, requalifyQueue, resolveSyncSettings, runSync, type SyncSettings } from "./qualify-sync.js";
 import { splitPathFlags } from "./hostd-search-path.support.js";
 import { fakeStore, type FakeStore } from "./store-fake.support.js";
+import { statePins } from "./sync-pins.support.js";
 import type { StoreRun } from "./qualification-store.js";
 
 const scratch = mkdtempSync(join(tmpdir(), "queue-"));
@@ -34,7 +35,7 @@ function machine(name: string, flags: readonly string[] = []): { root: string; p
   const sp = splitPathFlags([
     "--clap-path", join(root, "clap"), "--lv2-path", join(root, "lv2"), "--lv2-extra", "",
     "--descriptor-dir", join(root, "state", "descriptors"), "--state-file", join(root, "state", "sync.json"),
-    "--pin-file", join(root, "state", "qualified.pins"), "--hostd-port", "0", "--budget-s", "5", "--host-class", CLASS,
+    "--budget-s", "5", "--host-class", CLASS,
     ...flags,
   ]);
   const args = parseSyncArgs(sp.argv);
@@ -136,7 +137,8 @@ describe("a record the store's writer refuses (#205)", () => {
     expect(lines.some((l) => /the store's writer refused its record \(word-unknown\).*skipped, the run goes on/.test(l))).toBe(true);
     expect(summary!.distributed).toBe(2);
     expect(fake.user().map((u) => u.record.binary.path)).toEqual(["plate.clap"]);
-    const pins = readFileSync(m.settings.pinFile, "utf8").split("\n").filter((l) => l.startsWith("pin_set"));
+    // no pin file since the pins come from the store: the state holds each plugin's pin (sync-pins.support.ts)
+    const pins = statePins(m.settings.stateFile).map((p) => p.uri);
     expect(pins.map((l) => (/hall\.clap/.test(l) ? "hall" : /plate\.clap/.test(l) ? "plate" : l)).sort()).toEqual(["hall", "plate"]);
   });
 });

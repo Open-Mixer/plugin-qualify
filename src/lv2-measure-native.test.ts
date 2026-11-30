@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { pinDigests } from "./pin-digest.js";
 import { HOSTING_CODE } from "./hosting-codes.js";
 import { noteSweepReasons } from "./hosting-suitability.js";
 import { readNoteSweep } from "./measurement/format.js";
@@ -176,7 +177,7 @@ describe("lv2-measure, live — the LV2 fixtures", () => {
     expect(pin.status).toBe(0);
     const files = (pin.line["integrity"] as { files: { path: string; sha256: string }[] }).files;
     expect(files.map((f) => f.path)).toEqual(["gain%20plugin.so", "gain.ttl", "manifest.ttl"]);
-    expect(files[0]!.sha256).toBe(createHash("sha256").update(readFileSync(join(LV2_FIXTURES, "spaced.lv2", "gain plugin.so"))).digest("hex"));
+    expect(files[0]!.sha256).toBe(pinDigests([join(LV2_FIXTURES, "spaced.lv2", "gain plugin.so")])[0]); // the pin's digest, plugin-db's
   });
 
   // lilv refuses a relative segment ("attempt to map invalid URI") and left the measurer a null world to

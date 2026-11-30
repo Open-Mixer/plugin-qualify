@@ -129,6 +129,8 @@ export const JACK_PEAK_TOOL_ENV = "OMX_JACK_PEAK";
 export const RT_WATCH_ENV = "OMX_RT_WATCH";
 /** `native/jack-compare.c`, the host comparison's ports, latency and stimulus on the JACK graph. */
 export const JACK_COMPARE_TOOL_ENV = "OMX_JACK_COMPARE";
+/** `native/pin-digest.c`, each file's digest as a pin holds it, plugin-db's own (`pin.h`): a record's key and its file list. */
+export const PIN_DIGEST_TOOL_ENV = "OMX_PIN_DIGEST";
 
 /** The file names of the native tools, in every place they are looked for. */
 export const CLAP_QUALIFY_TOOL_NAME = "clap-qualify";
@@ -139,6 +141,7 @@ export const LV2_HOST_PROBE_TOOL_NAME = "lv2_host_probe";
 export const JACK_PEAK_TOOL_NAME = "jack_peak";
 export const RT_WATCH_NAME = "rt_watch.so";
 export const JACK_COMPARE_TOOL_NAME = "jack_compare";
+export const PIN_DIGEST_TOOL_NAME = "pin_digest";
 
 /**
  * The ONE list of the native tools the packages install, each with the setting that names it.
@@ -153,6 +156,7 @@ export const NATIVE_TOOLS: readonly { readonly name: string; readonly env: strin
   { name: JACK_PEAK_TOOL_NAME, env: JACK_PEAK_TOOL_ENV },
   { name: RT_WATCH_NAME, env: RT_WATCH_ENV },
   { name: JACK_COMPARE_TOOL_NAME, env: JACK_COMPARE_TOOL_ENV },
+  { name: PIN_DIGEST_TOOL_NAME, env: PIN_DIGEST_TOOL_ENV },
 ];
 
 /**

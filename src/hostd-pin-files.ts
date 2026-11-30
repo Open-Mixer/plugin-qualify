@@ -7,11 +7,11 @@
  * directories, reads `root <dir>` and the `file <name>` lines, and hashes exactly those files.
  */
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { pinDigests } from "./pin-digest.js";
 import { TEXT_CODE, type ReasonText } from "./text-codes.js";
 
 /** The daemon binary, else `plugin-hostd` on the PATH. */
@@ -54,7 +54,7 @@ export function hostdPinFiles(
   lv2Dirs: readonly string[],
   env: Readonly<Record<string, string | undefined>> = process.env,
   run: PinFilesRun = SPAWNED_PIN_FILES,
-  read: (path: string) => Buffer = (p) => readFileSync(p),
+  digest: (paths: readonly string[]) => string[] = (paths) => pinDigests(paths),
 ): PinFiles {
   const r = run(uri, lv2Dirs, env);
   if (r.missing) return { ok: false, detail: { code: TEXT_CODE.pinHostdNotInstalled } };
@@ -74,7 +74,9 @@ export function hostdPinFiles(
   try {
     // a name is the word of a pin, percent-encoded when the file's name needs it (Surge XT's libSurge%20XT.so): the pin
     // keeps it as written, the file is the name it decodes to, as the daemon opens it
-    const files = names.map((path) => ({ path, sha256: createHash("sha256").update(read(join(root!, decodeURIComponent(path)))).digest("hex") }));
+    // each digested as the pin holds it, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF file, file/1 of the rest
+    const digests = digest(names.map((path) => join(root!, decodeURIComponent(path))));
+    const files = names.map((path, i) => ({ path, sha256: digests[i]! }));
     return { ok: true, root, files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)) };
   } catch (e) {
     return { ok: false, detail: { code: TEXT_CODE.pinFileUnreadable, args: { error: e instanceof Error ? e.message : String(e) } } };

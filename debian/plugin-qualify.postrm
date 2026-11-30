@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+# the quick-check runner's per-user enablement goes with the package
+if [ "$1" = "purge" ] && command -v deb-systemd-helper >/dev/null; then
+	deb-systemd-helper --user purge plugin-qualify-spool.service >/dev/null || true
+fi
+
+exit 0
