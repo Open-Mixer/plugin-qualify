@@ -31,7 +31,7 @@
  "QUALIFICATION_MEMORY_LIMIT_MECHANISMS": [["rlimitData","rlimit-data"]],
  "QUALIFICATION_NOTE_SWEEP_DIALECTS": [["midi","midi"],["clap","clap"]],
  "QUALIFICATION_RUN_STEPS": [["scan","scan"],["describe","describe"],["probe","probe"],["rtSafety","rt-safety"],["isolated","isolated"],["pool","pool"]],
- "QUALIFICATION_STEP_RESULTS": [["ok","ok"],["safe","safe"],["unsafe","unsafe"],["refused","refused"],["notAsked","not-asked"],["isolated","isolated"],["notRun","not-run"],["off","off"]],
+ "QUALIFICATION_STEP_RESULTS": [["ok","ok"],["safe","safe"],["unsafe","unsafe"],["refused","refused"],["notAsked","not-asked"],["isolated","isolated"],["notRun","not-run"],["off","off"],["cores","cores"]],
  "QUALIFICATION_STEP_CODES": [["isolatedNotAdded","isolated.not-added"],["isolatedSilentOutput","isolated.silent-output"],["poolNotWatched","pool.not-watched"],["isolatedCrashed","isolated.crashed"],["isolatedNonFiniteOutput","isolated.non-finite-output"],["poolNotRtSafe","pool.not-rt-safe"],["isolatedNoWorker","isolated.no-worker"],["isolatedNotAlone","isolated.not-alone"],["isolatedNoPrivateServer","isolated.no-private-server"],["isolatedNoHost","isolated.no-host"],["poolNoHost","pool.no-host"],["poolNoPrivateServer","pool.no-private-server"],["poolNotAdded","pool.not-added"],["poolWindowFailed","pool.window-failed"],["poolNotApplied","pool.not-applied"],["poolCrashedWithPool","pool.crashed-with-pool"],["poolUnsafeOutput","pool.unsafe-output"],["poolMoreXruns","pool.more-xruns"],["poolNotFaster","pool.not-faster"],["poolHelpersIdle","pool.helpers-idle"]],
  "QUALIFICATION_REJUDGE_OWES": [["qualifySyncIsolatedStepOwed","qualify.sync.isolated-step-owed"]],
  "QUALIFICATION_REJUDGE_MEASUREMENTS": [["isolatedStep","isolated-step"]],
@@ -42,5 +42,7 @@
  "QUALIFICATION_HISTORY_BLOCKERS": [["unknown","unknown"],["refused","refused"],["noDecidingReason","no-deciding-reason"]],
  "QUALIFICATION_ADAPTER_CODE_KINDS": [["resp","resp"],["signal","signal"],["diedOnAdd","died-on-add"],["died","died"],["noAnswer","no-answer"],["noJackClient","no-jack-client"],["notStarted","not-started"],["notInstalled","not-installed"],["silentUnderNote","silent-under-note"],["levelUnmeasured","level-unmeasured"],["silentNeedsContent","silent-needs-content"],["admissionFailed","admission-failed"],["unknownPortType","unknown-port-type"],["exit","exit"],["noPrivateServer","no-private-server"]],
  "QUALIFICATION_MEMORY_BOUND_OUTCOMES": [["probeOom","probe.oom"]],
- "QUALIFICATION_UNIT_PROVENANCES": [["declared","declared"],["inferred","inferred"]]
+ "QUALIFICATION_UNIT_PROVENANCES": [["declared","declared"],["inferred","inferred"]],
+ "QUALIFICATION_GROUPABLE_CONDITIONAL_CODES": [["hostingRtSafetyOwnThreads","hosting.rt-safety.own-threads"]],
+ "QUALIFICATION_NO_FIGURES_REASONS": [["probeCrashed","probe.crashed"],["probeMemoryLimit","probe.memory-limit"],["probeTimeout","probe.timeout"]]
 }
