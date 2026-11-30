@@ -778,6 +778,38 @@ itself. A packaged plugin is still caught at once, by the distribution's install
 folders. An unpackaged bundle replaced in place in an extra folder is caught at the next run of
 plugin-qualify-sync.timer, at most about 15 minutes after the change.
 
+### The quick check of a plugin the host has never seen (plugin-qualify-spool)
+
+plugin-hostd loads no plugin that has no verdict. When it is asked to add one, its insert passes audio through
+untouched, and the daemon writes one request for a quick check into its spool, `qualify/` beside its pin store
+(`$XDG_STATE_HOME/plugin-hostd/qualify/<name>.request`: the plugin's uri and the SHA-256 of every file it hashed).
+
+`plugin-qualify-spool` answers those requests, one at a time, every 5 seconds (`--once` for a single pass):
+
+- It asks the console which cpus its audio threads hold (`GET /console/rt-split`, at `PLUGIN_QUALIFY_CONSOLE`,
+  default `http://127.0.0.1:8800/api`) and runs the check on the other cpus, at idle cpu and io priority, never in a
+  worker. When the console does not answer, the check is not run and the request waits for the next pass.
+- The check is `plugin-qualify-sync --plugin <uri>` with one cell of the grid, under `PLUGIN_QUALIFY_BUDGET_S`
+  (600 s by default). It puts the plugin's record into the qualification store, `--system` when the runner is root.
+  plugin-hostd reads the verdict there at its next idle tick, and the insert goes live with no restart, or stays
+  bypassed if it was refused.
+- A check that ran and ended with no figures is a refusal of those files: the store keeps a record of the files the
+  daemon hashed and the reason, `probe.crashed` (killed by a signal), `probe.memory-limit` (it reached its memory
+  limit) or `probe.timeout` (past its budget). plugin-hostd answers that plugin's `add` with `-516`, and says why in
+  its log, until the operator chooses to run it anyway with `pin_accept`. A later run that takes figures for the
+  plugin replaces the refusal.
+- A check that failed in any other way (the plugin refused to instantiate) leaves the store as it was, and the plugin
+  stays bypassed.
+
+Every answer is kept beside its request as `<name>.verdict`, so a request is never checked twice. The runner writes
+nothing the daemon owns: the operator's `pin_accept` choices are plugin-hostd's alone. What the operator sees of all
+this is plugin-hostd's page on verdicts (`docs/verdicts.md` in plugin-hostd).
+
+The packages do not install `plugin-qualify-spool` as a command or run it as a service yet (plugin-qualify#221); the
+runner is `bin/plugin-qualify-spool.mjs` of the installed module. Until it runs, a plugin with no verdict waits for the
+next plugin-qualify-sync pass, or for the operator's `pin_accept`. A full sync run that crashes on a plugin records it
+differently, as below: `unknown` with `probe.crashed`, and no refusal.
+
 ### Keeping the records through an upgrade
 
 An upgrade of plugin-qualify, of the plugins' libraries or of the judge's rules does not call for measuring every plugin
