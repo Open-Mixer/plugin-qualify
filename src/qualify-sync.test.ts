@@ -10,7 +10,7 @@
  * CI their absence fails the test.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { appendFileSync, chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -429,10 +429,12 @@ describe("a sweep over a good CLAP, one that crashes at load, one that hangs and
     // bytes past the segments the loader maps leave the pin's digest (plugin-db's elf-load/1) as it was: no change
     appendFileSync(good, "\0");
     expect(sync(m.flags()).summary).toMatchObject({ qualified: 0, skipped: 4 });
-    // a byte the loader maps (e_ident's padding, inside the first PT_LOAD and no field the digest reads as zero) is one
-    const fd = openSync(good, "r+");
-    writeSync(fd, Buffer.from([1]), 0, 1, 15);
-    closeSync(fd);
+    // a byte the loader maps is one: a letter of the plugin's description, in .rodata (a loaded segment)
+    const bytes = readFileSync(good);
+    const at = bytes.indexOf("plugin-qualify fixture");
+    expect(at).toBeGreaterThan(0);
+    bytes[at + "plugin-qualify ".length] = 0x46; // "Fixture"
+    writeFileSync(good, bytes);
     const r = sync(m.flags());
     expect(r.summary).toEqual({ qualified: 1, skipped: 3, refused: 0, crashed: 0, hung: 0, unmeasured: 0 });
     expect(pinsOf(m.out)[0]!.files[0]!.sha256).toBe(fileSha256(good));

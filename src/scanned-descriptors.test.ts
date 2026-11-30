@@ -10,7 +10,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -222,11 +222,13 @@ describe("the CLAP fixture set through clap-qualify and descriptors.py", () => {
     const dir = join(scratch, "changed-out");
     expect(write(scan([plugin]), dir).status).toBe(0);
     const before = readdirSync(dir);
-    // a byte the loader maps (e_ident's padding, in the first PT_LOAD): the pin's digest, plugin-db's elf-load/1,
+    // a byte the loader maps (a letter of the description, in .rodata): the pin's digest, plugin-db's elf-load/1,
     // changes; bytes appended past the segments would not
-    const fd = openSync(plugin, "r+");
-    writeSync(fd, Buffer.from([1]), 0, 1, 15);
-    closeSync(fd);
+    const bytes = readFileSync(plugin);
+    const at = bytes.indexOf("plugin-qualify fixture");
+    expect(at).toBeGreaterThan(0);
+    bytes[at + "plugin-qualify ".length] = 0x46; // "Fixture"
+    writeFileSync(plugin, bytes);
     expect(write(scan([plugin]), dir).status).toBe(0);
     const after = readdirSync(dir).sort();
     expect(before).toHaveLength(1);
