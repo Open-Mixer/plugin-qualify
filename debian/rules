@@ -23,6 +23,8 @@ override_dh_auto_install:
 	# the quick-check runner (plugin-qualify#221), a user service: postinst enables it for every user
 	install -D -m 0644 packaging/systemd/plugin-qualify-spool.service $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user/plugin-qualify-spool.service
 	install -D -m 0644 packaging/systemd/80-plugin-qualify-user.preset $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user-preset/80-plugin-qualify.preset
+	# the same runner as a system service (#241): installed, not enabled, for a host whose audio runs as a system service
+	install -D -m 0644 packaging/systemd/plugin-qualify-spool-system.service $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/system/plugin-qualify-spool-system.service
 	# the catalogs are the language packs' (debian/plugin-qualify-l10n-<lang>.install takes them from debian/tmp); the
 	# installed module carries none
 	install -d $(CURDIR)/debian/tmp/usr/share/plugin-qualify/catalogs

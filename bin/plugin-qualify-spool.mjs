@@ -13,7 +13,7 @@
 import { cpus } from "node:os";
 import { join } from "node:path";
 
-import { defaultProbe, learnAudioCpus, readSpoolConf, runSpoolOnce } from "../dist/index.js";
+import { acquireSpoolLock, defaultProbe, learnAudioCpus, readSpoolConf, runSpoolOnce, SPOOL_HELD_EXIT } from "../dist/index.js";
 
 const state = join(process.env.XDG_STATE_HOME ?? join(process.env.HOME ?? "", ".local/state"), "plugin-hostd");
 const cfg = {
@@ -23,6 +23,14 @@ const cfg = {
   budgetMs: Number(process.env.PLUGIN_QUALIFY_BUDGET_S ?? 600) * 1000,
   quick: ["plugin-qualify-sync", "--cells-per-plugin-budget", "1", ...(process.getuid?.() === 0 ? ["--system"] : [])],
 };
+// one runner per spool: the user unit and the system unit name the same spool (#241)
+const lock = acquireSpoolLock(cfg.spoolDir);
+if (!lock.held) {
+  process.stderr.write(`plugin-qualify-spool: the spool ${cfg.spoolDir} is served by process ${lock.holder}; not running a second runner\n`);
+  process.exit(SPOOL_HELD_EXIT);
+}
+process.on("exit", lock.release);
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => process.exit(0));
 const base = process.env.PLUGIN_QUALIFY_CONSOLE ?? "http://127.0.0.1:8800/api";
 const once = process.argv.includes("--once");
 const online = cpus().map((_, i) => i);

@@ -9,6 +9,7 @@
  * by both packages at mode 0644 (the install line sets it, the spec's %files restates it) and enabled by the user preset.
  * packaging/check-installed.sh holds the same on the installed package.
  */
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,5 +73,53 @@ describe("the spool runs as a user service", () => {
     const check = read("packaging/check-installed.sh");
     expect(check).toContain("plugin-qualify-spool");
     expect(check).toContain(UNIT);
+  });
+});
+
+describe("the spool also has a system unit, installed and not enabled (#241)", () => {
+  const SYS = "plugin-qualify-spool-system.service";
+  const sys = (): string => read(`packaging/systemd/${SYS}`);
+
+  it("runs the same command as root's system service, wanted by multi-user.target", () => {
+    expect(sys()).toMatch(/^ExecStart=\/usr\/bin\/node \/usr\/bin\/plugin-qualify-spool$/m);
+    expect(sys()).toMatch(/^WantedBy=multi-user\.target$/m);
+  });
+
+  it("the RPM installs and lists it in the system unit directory, at 0644", () => {
+    const spec = read("packaging/plugin-qualify.spec");
+    expect(spec).toMatch(new RegExp(`install -m 0644 packaging/systemd/${SYS} %\\{buildroot\\}%\\{_unitdir\\}/`));
+    expect(spec).toContain(`\n%attr(0644,root,root) %{_unitdir}/${SYS}\n`);
+  });
+
+  it("the DEB installs it at 0644 into /usr/lib/systemd/system", () => {
+    expect(read("debian/rules")).toContain(`install -D -m 0644 packaging/systemd/${SYS} $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/system/${SYS}`);
+  });
+
+  it("neither package enables it: no preset enables it, the system preset disables it, no scriptlet enables it", () => {
+    expect(read("packaging/systemd/80-plugin-qualify.preset")).toMatch(new RegExp(`^disable ${SYS.replace(/\./g, "\\.")}$`, "m"));
+    expect(read("packaging/systemd/80-plugin-qualify-user.preset")).not.toContain("system");
+    for (const f of ["debian/plugin-qualify.postinst", "packaging/plugin-qualify.spec"]) {
+      expect(read(f).split("\n").filter((l) => /enable|systemd_post|systemd_preun/.test(l) && l.includes(SYS))).toEqual([]);
+    }
+  });
+
+  it("the two units are not both able to hold the spool: both accept the held exit, the runner takes the lock", () => {
+    for (const f of [UNIT, SYS]) {
+      expect(read(`packaging/systemd/${f}`)).toMatch(/^SuccessExitStatus=75$/m);
+      expect(read(`packaging/systemd/${f}`)).toMatch(/^RestartPreventExitStatus=75$/m);
+    }
+    expect(read("bin/plugin-qualify-spool.mjs")).toContain("acquireSpoolLock(cfg.spoolDir)");
+  });
+
+  it("systemd-analyze accepts it", () => {
+    const r = spawnSync("systemd-analyze", ["verify", join(PKG, `packaging/systemd/${SYS}`)], { encoding: "utf8" });
+    if (r.error) return; // no systemd-analyze on this machine
+    // the unit's own ExecStart lives in the installed package, not here: only a missing executable or an uninstalled man page is tolerated
+    const bad = `${r.stdout}${r.stderr}`.split("\n").filter((l) => l.trim() && !/Command \/usr\/bin\/(node|plugin-qualify-spool) is not executable|Failed to prepare filename|Unit .* not found|Cannot find|Can't show plugin-qualify-spool|'\(man\)' failed/.test(l));
+    expect(bad).toEqual([]);
+  });
+
+  it("the man page says the integrator enables it", () => {
+    expect(read("packaging/plugin-qualify-spool.1")).toContain("plugin\\-qualify\\-spool\\-system.service");
   });
 });

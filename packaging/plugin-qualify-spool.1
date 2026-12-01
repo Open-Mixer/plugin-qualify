@@ -14,6 +14,13 @@ or the refusal of a check that crashed, ran out of memory or timed out. plugin-h
 Run by root, it writes the system scope of the store; run by a user, that user's. The package ships it as the user
 service \fBplugin\-qualify\-spool.service\fR, enabled for every user by its preset, because plugin-hostd runs as the
 console's user.
+.PP
+A user service runs only while its user has a session (or lingering is on). On a host where nobody logs in and the
+audio runs as a system service, such as a Zynthian, the package also installs \fBplugin\-qualify\-spool\-system.service\fR,
+not enabled: the device integrator enables it with \fBsystemctl enable \-\-now plugin\-qualify\-spool\-system.service\fR,
+and it serves root's spool. The two units never serve one spool: the runner holds a lock file
+(\fIqualify.lock\fR, beside the \fIqualify\fR directory) and a runner that finds a live holder exits with status 75,
+which neither unit treats as a failure or restarts.
 .SH OPTIONS
 .TP
 .B \-\-once

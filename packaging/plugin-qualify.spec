@@ -102,6 +102,8 @@ install -m 0644 packaging/systemd/plugin-qualify-sync.service packaging/systemd/
 install -m 0644 packaging/systemd/80-plugin-qualify.preset %{buildroot}%{_presetdir}/
 # the quick-check runner (plugin-qualify#221): a user service, since plugin-hostd runs as the console's user
 install -D -m 0644 packaging/systemd/plugin-qualify-spool.service %{buildroot}%{_userunitdir}/plugin-qualify-spool.service
+# the same runner as a system service (#241): installed, not enabled; the device integrator enables it
+install -m 0644 packaging/systemd/plugin-qualify-spool-system.service %{buildroot}%{_unitdir}/
 install -D -m 0644 packaging/systemd/80-plugin-qualify-user.preset %{buildroot}%{_userpresetdir}/80-plugin-qualify.preset
 install -D -m 0644 packaging/systemd/plugin-qualify.tmpfiles.conf %{buildroot}%{_tmpfilesdir}/plugin-qualify.conf
 install -m 0755 packaging/trigger-scan.sh %{buildroot}%{_libexecdir}/%{name}/trigger-scan
@@ -153,6 +155,7 @@ fi
 %{_unitdir}/plugin-qualify-sync.service
 %{_unitdir}/plugin-qualify-sync.timer
 %{_unitdir}/plugin-qualify-sync.path
+%attr(0644,root,root) %{_unitdir}/plugin-qualify-spool-system.service
 %{_systemdgeneratordir}/plugin-qualify-sync-generator
 %{_presetdir}/80-plugin-qualify.preset
 %attr(0644,root,root) %{_userunitdir}/plugin-qualify-spool.service
