@@ -8,11 +8,12 @@
  *
  *   plugin-qualify-spool [--once]    env: PLUGIN_QUALIFY_CONSOLE (http://127.0.0.1:8800/api),
  *                                    PLUGIN_QUALIFY_BUDGET_S (600), XDG_STATE_HOME
+ *   the audio cpus: the console's, else `audio_cpus` of /etc/omx/qualify.conf (a host with no console)
  */
 import { cpus } from "node:os";
 import { join } from "node:path";
 
-import { consoleAudioCpus, defaultProbe, runSpoolOnce } from "../dist/index.js";
+import { defaultProbe, learnAudioCpus, readSpoolConf, runSpoolOnce } from "../dist/index.js";
 
 const state = join(process.env.XDG_STATE_HOME ?? join(process.env.HOME ?? "", ".local/state"), "plugin-hostd");
 const cfg = {
@@ -26,7 +27,9 @@ const base = process.env.PLUGIN_QUALIFY_CONSOLE ?? "http://127.0.0.1:8800/api";
 const once = process.argv.includes("--once");
 const online = cpus().map((_, i) => i);
 for (;;) {
-  const audio = await consoleAudioCpus(base);
+  const learned = await learnAudioCpus(base, readSpoolConf());
+  const audio = learned.cpus;
+  if (learned.error !== undefined) process.stderr.write(`plugin-qualify-spool: ${learned.error}\n`);
   const out = await runSpoolOnce(cfg, { audioCpus: () => audio, onlineCpus: () => online, probe: defaultProbe });
   for (const o of out) process.stderr.write(`plugin-qualify-spool: ${JSON.stringify(o)}\n`);
   if (once) break;
