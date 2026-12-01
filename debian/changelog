@@ -1,3 +1,12 @@
+plugin-qualify (0.23.3) unstable; urgency=medium
+
+  * a patch: the end-of-wave verify of devel-wave-2026-11-30-n20 reads green
+    (#236): the worker-allocates fixture meets its thread inside process(),
+    so every armed run holds the thread's allocations; the catalogs job
+    expects staging where it added it; no fill on a wave-verify ref
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 07:25:13 +0100
+
 plugin-qualify (0.23.2) unstable; urgency=medium
 
   * rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
