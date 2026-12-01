@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.23.4
+Version:        0.23.5
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -250,6 +250,12 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.5-1
+- a patch: the sync and the measuring tools take plugin-db's elf-load/1 digest and the store's scheme (#224): every file entry
+  states its scheme; each stored entry is compared with the installed file in its own scheme; a stored file/1 record whose
+  files are the installed ones is carried over to elf-load/1, not measured, its old row kept (needs plugin-qualification-db
+  0.1.10, which prints scheme, and plugin-db 0.5.4, which has phd_pin_fd_digest_file)
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.4-1
 - release-matrix.json declares every arch of the set, and the install cells
   cover each one: fc45 aarch64 and trixie amd64 join (#210)
