@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.23.3
+Version:        0.23.4
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -250,6 +250,10 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.4-1
+- release-matrix.json declares every arch of the set, and the install cells
+  cover each one: fc45 aarch64 and trixie amd64 join (#210)
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.3-1
 - a patch: the end-of-wave verify of devel-wave-2026-11-30-n20 reads green
   (#236): the worker-allocates fixture meets its thread inside process(), so
