@@ -44,6 +44,7 @@
  * original document, never from a parse.
  */
 
+import { fileSchemeOf } from "../qualify-declarations.js";
 import {
   booleanValue,
   finiteNumber,
@@ -532,11 +533,18 @@ export interface FeaturesMeasurement {
   readonly unmeasuredDetail?: string;
 }
 
-/** One file of a pin: its path relative to the bundle root (the `.clap`'s directory) and its SHA-256. */
+/**
+ * One file of a pin: its path relative to the bundle root (the `.clap`'s directory), its digest and the scheme the digest
+ * is in (plugin-db's `pin.h`: `elf-load/1` of an ELF file, `file/1` of any other). A document of before the schemes states
+ * none, and none reads as `file/1` (the store spec's section 3.8).
+ */
 export interface PinnedFile {
   readonly path: string;
   readonly sha256: string;
+  readonly scheme?: string;
 }
+
+
 
 /** The parameter-layout fingerprint, with the scheme it was serialised in (`omx-layout/1`). */
 export interface LayoutPin {
@@ -1223,7 +1231,11 @@ function readPinnedFile(value: unknown): PinnedFile | undefined {
   if (!isRecord(value)) return undefined;
   const path = pinnedPath(value.path);
   const sha256 = nonEmptyString(value.sha256);
-  return path === undefined || sha256 === undefined || !SHA256_HEX.test(sha256) ? undefined : { path, sha256 };
+  if (path === undefined || sha256 === undefined || !SHA256_HEX.test(sha256)) return undefined;
+  // a scheme is a lower-case name, a slash, a version (the store's shape); one that is not is no whole entry
+  if (value.scheme === undefined) return { path, sha256 };
+  const scheme = nonEmptyString(value.scheme);
+  return scheme === undefined || !/^[a-z][a-z0-9-]*\/[0-9]+$/.test(scheme) ? undefined : { path, sha256, scheme };
 }
 
 /**
@@ -1268,7 +1280,7 @@ export function sameIntegrity(a: IntegrityMeasurement | undefined, b: IntegrityM
     a.layout.scheme === b.layout.scheme &&
     a.layout.sha256 === b.layout.sha256 &&
     a.files.length === b.files.length &&
-    a.files.every((f, i) => f.path === b.files![i]!.path && f.sha256 === b.files![i]!.sha256)
+    a.files.every((f, i) => f.path === b.files![i]!.path && f.sha256 === b.files![i]!.sha256 && fileSchemeOf(f) === fileSchemeOf(b.files![i]!))
   );
 }
 

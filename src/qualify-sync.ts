@@ -25,7 +25,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { withRunHome } from "./run-home.js";
 import { clapQualifyTools } from "./clap-qualify.js";
 import { hostClassOf, outcomeOfVerdict, readBoardModel, readMachine, recordCells } from "./distributed-records.js";
-import { matchStored, pinOfStored, storedUri } from "./pin-match.js";
+import { matchStored, pinOfStored, storedUri, type PinNow } from "./pin-match.js";
 import { QualificationStore, StoreError, keyId, keyLabel, shadowKeyOf, type ShadowKey, type StoredRecord, type StoredResult } from "./qualification-store.js";
 import { rowsUnreadable } from "./row-judge.js";
 import { parseClapScan } from "./clap-loader.js";
@@ -39,6 +39,7 @@ import { storeJudgedLayers } from "./plugin-db-store.js";
 import { clapPinUri, judgmentPinEntries, pinClearLine, pinLineUri, pinsFile, type PinEntry } from "./pins-file.js";
 import { POOL_RESULT, completePool, judgePoolRun, pinAfterPool, pinFromRecordWithPool, poolEnv, spawnedPoolRunner, type PoolRunner } from "./qualify-pool.js";
 import { hostdPinFiles, type PinFilesRun } from "./hostd-pin-files.js";
+import { migratedFrom, migratedRecord } from "./elf-migration.js";
 import { localeOf, reasonText } from "./text-catalog.js";
 import type { Judgment } from "./probe-judge.js";
 import { probeRunnerTool, qualifyTargets, type ProbeRun } from "./probe-runner.js";
@@ -49,8 +50,8 @@ import { lv2World, rejudgeFromRows, rejudgeState, rejudgeToolName, memoryPass, t
 import { memoryBoundOf, parseMemoryLimit, type MemoryBound } from "./memory-bound.js";
 import { QUALIFICATION_RECORD_SCHEMA, buildQualificationRecord, descriptorNamePart, latencyNeverTaken, probeCopyFileName, storedForm, type NotMeasured, type QualificationRecord } from "./qualification-record.js";
 import { sha256Hex } from "./probe-output.js";
-import { pinDigests } from "./pin-digest.js";
-import { ADMIT_STEP_MS_ENV, DESCRIPTOR_DIR_STATE_SUBDIR, DESCRIPTOR_DIR_SYSTEM, MEMORY_PASS_PROBE_NOTES, QUALIFY_QUANTA, QUALIFY_RATES } from "./qualify-declarations.js";
+import { pinDigestsOf, pinFileOf, wholeDigestsUnder, wholeFileDigests, type PinFileDigest } from "./pin-digest.js";
+import { ADMIT_STEP_MS_ENV, DESCRIPTOR_DIR_STATE_SUBDIR, FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, fileSchemeOf, DESCRIPTOR_DIR_SYSTEM, MEMORY_PASS_PROBE_NOTES, QUALIFY_QUANTA, QUALIFY_RATES } from "./qualify-declarations.js";
 import { toolsDir } from "./tool-paths.js";
 import { writeFileWhole } from "./whole-file.js";
 import { withContractPathHelp } from "./qualification-domain.js";
@@ -470,9 +471,9 @@ export function discoverSyncItems(
 // --- the file set -----------------------------------------------------------------------------------------------------
 
 /** One file of a set: its SHA-256, as plugin-hostd's `pin.h` digests it, and the stat it was taken at. */
-export interface FileDigest {
-  readonly path: string;
-  readonly sha256: string;
+export interface FileDigest extends PinFileDigest {
+  // a state written by plugin-qualify 0.23.3 and before states no scheme (its digests are whole files', 0.23.1 and before, or loaded
+  // segments', 0.23.2 and 0.23.3): such an entry is compared as it always was, then as a whole file's
   readonly size: number;
   readonly mtimeMs: number;
   readonly ino: number;
@@ -480,7 +481,7 @@ export interface FileDigest {
 
 /** The digest a pin holds for the file, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF file, file/1 of any other. */
 export function fileSha256(path: string): string {
-  return pinDigests([path])[0]!;
+  return pinDigestsOf([path])[0]!.sha256;
 }
 
 /**
@@ -488,31 +489,57 @@ export function fileSha256(path: string): string {
  * modification time and inode are the ones `known` holds keeps that digest without being read again, so a run over an
  * unchanged machine reads no binary; the others are digested in one call. `undefined` when a file is gone or cannot be read.
  */
+/**
+ * Whether the digests of a recorded set are those of the files now, each compared IN ITS OWN SCHEME (store spec 3.8): an entry
+ * whose scheme is the file's now compares as it is; an entry that is `file/1`, or states none (a state of plugin-qualify
+ * 0.23.1 and before holds whole files' digests), of a file that is ELF now is compared with the file's whole-file digest
+ * after it was compared as it always was, so a file touched and not changed is not a changed file. One `pin_digest` call
+ * for every file that needs it.
+ */
+// The plain digest is tried first. An entry that states a scheme took it from pin_digest's own line, so a state entry stating file/1
+// with an ELF file's elf-load/1 digest cannot exist (the mislabelled row of 0.23.2 to 0.23.4 is the store's, not the state's: that
+// state states no scheme at all, which `directly` compares as it is).
+const directly = (e: FileDigest, f: FileDigest): boolean => e.sha256 === f.sha256 && (e.scheme === undefined || f.scheme === undefined || e.scheme === f.scheme);
+const wholeKind = (e: FileDigest, f: FileDigest): boolean => (e.scheme === undefined || e.scheme === FILE_SCHEME_FILE) && f.scheme === FILE_SCHEME_ELF_LOAD;
+
+function sameDigests(root: string, recorded: readonly FileDigest[], now: readonly FileDigest[]): boolean {
+  if (now.length !== recorded.length) return false;
+  const direct = directly;
+  const pending = now.filter((f) => !recorded.some((e) => e.path === f.path && direct(e, f)));
+  if (pending.length === 0) return true;
+  const named = pending.map((f) => ({ f, e: recorded.find((e) => e.path === f.path) }));
+  if (named.some((n) => n.e === undefined || !wholeKind(n.e, n.f))) return false;
+  const whole = wholeDigestsUnder(root, named.map((n) => n.f.path));
+  return whole !== undefined && named.every((n) => whole.get(n.f.path) === n.e!.sha256);
+}
+
 export function digestFiles(root: string, files: readonly string[], known: readonly FileDigest[] = []): FileDigest[] | undefined {
-  const out: (Omit<FileDigest, "sha256"> & { sha256?: string; full: string })[] = [];
+  const out: (Omit<FileDigest, "sha256" | "scheme"> & { sha256?: string; scheme?: string; full: string })[] = [];
   for (const path of [...new Set(files)].sort()) {
     // a name may be an IRI's word (the pin keeps `libSurge%20XT.so`); the file is the path it decodes to, and a name
     // that is a file as written (a .clap with a % in it) is read as written when the decoded one is not there
-    const decoded = join(root, iriPath(path));
-    const full = existsSync(decoded) ? decoded : join(root, path);
+    const full = pinFileOf(root, path);
     try {
       const st = statSync(full);
       if (!st.isFile()) return undefined;
       const prior = known.find((k) => k.path === path);
       const same = prior !== undefined && prior.size === st.size && prior.mtimeMs === st.mtimeMs && prior.ino === st.ino;
-      out.push({ path, ...(same ? { sha256: prior.sha256 } : {}), size: st.size, mtimeMs: st.mtimeMs, ino: st.ino, full });
+      out.push({ path, ...(same ? { sha256: prior.sha256, ...(prior.scheme === undefined ? {} : { scheme: prior.scheme }) } : {}), size: st.size, mtimeMs: st.mtimeMs, ino: st.ino, full });
     } catch {
       return undefined;
     }
   }
   const todo = out.filter((f) => f.sha256 === undefined);
-  let digests: string[];
+  let digests: { sha256: string; scheme: string }[];
   try {
-    digests = pinDigests(todo.map((f) => f.full));
+    digests = pinDigestsOf(todo.map((f) => f.full));
   } catch {
     return undefined;
   }
-  todo.forEach((f, i) => (f.sha256 = digests[i]!));
+  todo.forEach((f, i) => {
+    f.sha256 = digests[i]!.sha256;
+    f.scheme = digests[i]!.scheme;
+  });
   return out.map(({ full: _full, sha256, ...f }) => ({ ...f, sha256: sha256! }));
 }
 
@@ -639,8 +666,7 @@ export function recordedAsIs(item: SyncItem, entry: SyncEntry | undefined): { sa
   const names = [...new Set([...item.files, ...entry.files.map((f) => f.path)])];
   const now = digestFiles(item.root, names, entry.files);
   if (now === undefined) return { same: false };
-  const same = now.length === entry.files.length && now.every((f) => entry.files.some((e) => e.path === f.path && e.sha256 === f.sha256));
-  return { same, files: now };
+  return { same: sameDigests(item.root, entry.files, now), files: now };
 }
 
 /**
@@ -653,13 +679,14 @@ export function sameBinaryElsewhere(item: SyncItem, entry: SyncEntry | undefined
   if (item.format !== "lv2" || entry === undefined || item.binary === undefined || resolve(entry.root) === resolve(item.root)) return undefined;
   const was = entry.files.find((f) => basename(iriPath(f.path)) === basename(item.binary!));
   if (was === undefined) return undefined;
-  let now: string;
+  let now: FileDigest;
   try {
-    now = fileSha256(item.binary);
+    now = { path: was.path, ...pinDigestsOf([item.binary])[0]!, size: 0, mtimeMs: 0, ino: 0 };
+    // a whole-file digest of an ELF binary recorded before the schemes is the same bytes when it is the file's now
+    if (!directly(was, now) && !(wholeKind(was, now) && wholeFileDigests([item.binary])[0] === was.sha256)) return undefined;
   } catch {
     return undefined;
   }
-  if (now !== was.sha256) return undefined;
   const files = digestFiles(item.root, item.files);
   if (files === undefined) return undefined;
   return { ...entry, root: item.root, files };
@@ -683,6 +710,8 @@ export interface SyncContext {
   readonly underLoad?: boolean;
   /** The records the store's writer refused this run, by key label: named and skipped, never the end of the run (#205). */
   readonly refusedRecords?: string[];
+  /** The records carried over from `file/1` to `elf-load/1` this run, by key label, measured by nothing (store spec 3.8). */
+  readonly migratedRecords?: string[];
 }
 
 /**
@@ -763,6 +792,20 @@ export const isolatedEnv = (ctx: Pick<SyncContext, "env" | "settings">): Readonl
   [ADMIT_STEP_MS_ENV]: String(ctx.settings.budgetS * 1000),
 });
 
+/**
+ * The probe's own list of files, each stating the scheme of its digest. The probe output names none (its schema holds none), and
+ * a digest of an ELF file is plugin-db's `elf-load/1` there as everywhere: the scheme is `pin_digest`'s for the same file on this
+ * machine, stated only where that digest is the probe's (the same bytes); a file not found or digested otherwise is left as it was.
+ */
+function schemed<F extends { readonly path: string; readonly sha256: string; readonly scheme?: string }>(item: SyncItem, files: readonly F[]): F[] {
+  try {
+    const digests = pinDigestsOf(files.map((f) => pinFileOf(item.root, f.path)));
+    return files.map((f, i) => (f.scheme !== undefined || digests[i]!.sha256 !== f.sha256 ? f : { ...f, scheme: digests[i]!.scheme }));
+  } catch {
+    return [...files];
+  }
+}
+
 /** Each judged run of a pass as the plugins it qualified: the record written, the pin taken, the outcome. */
 function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes: Buffer; judgment: Judgment; stderr?: readonly Buffer[] }[], describeProblem?: string): SyncPlugin[] {
   const host = ctx.settings.hostProfile.id;
@@ -805,7 +848,7 @@ function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes:
     }
     // the record's list is the files of the pin as plugin-hostd names them (the store spec's section 3.7), the probe's own
     // when plugin-hostd could not name them
-    const files = pin?.integrity.files ?? record.binary.files;
+    const files = pin?.integrity.files ?? schemed(item, record.binary.files);
     // figures measured under load are no quiet machine's: the store holds none of them (the planner's cost is unknown)
     if (ctx.underLoad !== true) putRecord(ctx, key, storedForm({ ...record, binary: { ...record.binary, files }, run: { id: judgment.output.run.id, steps } }));
     const plugin: SyncPlugin = { uri: pin?.uri ?? judgment.output.plugin.id, outcome, ...(code === undefined ? {} : { code }), ...(pin === undefined ? {} : { pin }), ...(ctx.underLoad === true ? {} : { record: key }) };
@@ -1048,7 +1091,18 @@ export function syncCells(settings: Pick<SyncSettings, "grid" | "hostProfile">):
 export const REQUALIFY_REASONS = ["no-record", "cell-unmeasured", "host-unmeasured", "rules-newer", "unmeasured-at-source", "unmeasured-here", "file-unreadable"] as const;
 export type RequalifyReason = (typeof REQUALIFY_REASONS)[number];
 
-type StoredTaken = { key: ShadowKey; whole: StoredRecord; record: QualificationRecord; result: StoredResult };
+type StoredTaken = {
+  key: ShadowKey;
+  whole: StoredRecord;
+  record: QualificationRecord;
+  result: StoredResult;
+  /**
+   * The words of the `file/1` entries of ELF files this record matched through (the installed bytes are the measured ones): `whole`,
+   * through the whole-file digest; `stated`, holding the installed file's elf-load/1 digest already (a row put by plugin-qualify
+   * 0.23.2 to 0.23.4, filed as `file/1`), with the pin list now.
+   */
+  carry?: { readonly whole: readonly string[]; readonly stated: readonly string[]; readonly now: readonly PinNow[] };
+};
 
 /**
  * What the store's records decide for the item, writing nothing: the records taken, or the reason it is measured here.
@@ -1061,7 +1115,8 @@ function storedDecision(ctx: SyncContext, item: SyncItem): { readonly taken: rea
   if (results.length === 0) return noRecord;
   // the set compared is plugin-hostd's pin list for the item, as withHostdFiles takes it (the store spec's section 3.7), not the sync's own discovery
   const named = hostdPinFiles(item.format === "clap" ? clapPinUri(join(item.root, item.files[0]!), `urn:clap:${results[0]!.uri}`) : item.uri!, ctx.settings.lv2Dirs, ctx.env, ...(ctx.pinFilesRun === undefined ? [] : [ctx.pinFilesRun]));
-  const match = matchStored(results, item, host, named.ok ? named.files : undefined, syncCells(ctx.settings));
+  const root = named.ok ? named.root : undefined;
+  const match = matchStored(results, item, host, named.ok ? named.files : undefined, syncCells(ctx.settings), root === undefined ? undefined : (words) => wholeDigestsUnder(root, words));
   if (match.status === "none") return noRecord;
   for (const line of match.lines) ctx.log(line);
   if (match.status === "ignored") {
@@ -1097,9 +1152,13 @@ function storedDecision(ctx: SyncContext, item: SyncItem): { readonly taken: rea
     }
     const v = record.verdicts.find((x) => x.host === host);
     if (v !== undefined && outcomeOfVerdict(v) === "unmeasured") return said("rules-newer", `stored: ${label}: judged again, ${v.deciding ?? "unknown"} for ${host}; measured here`);
-    taken.push({ key, whole, record, result: results.find((r) => keyId(shadowKeyOf(r)) === keyId(key))! });
+    const words = match.viaWhole.get(keyId(key));
+    const mislabelled = match.stated.get(keyId(key));
+    taken.push({ key, whole, record, result: results.find((r) => keyId(shadowKeyOf(r)) === keyId(key))!, ...((words === undefined && mislabelled === undefined) || !named.ok ? {} : { carry: { whole: words ?? [], stated: mislabelled ?? [], now: named.files } }) });
   }
-  return { taken };
+  // a record that is also stored as its own carried-over `elf-load/1` form (an earlier run) is that one: the old row is kept and applies nothing
+  const carried = (t: StoredTaken): string | undefined => (t.carry === undefined ? undefined : migratedRecord(t.record, [...t.carry.whole, ...t.carry.stated], t.carry.now)?.sha256);
+  return { taken: taken.filter((t) => { const m = carried(t); return m === undefined || !taken.some((o) => o !== t && o.key.sha256 === m && o.key.format === t.key.format && o.key.uri === t.key.uri && o.key.offer === t.key.offer && o.key.hostClass === t.key.hostClass); }) };
 }
 
 /**
@@ -1119,10 +1178,30 @@ function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest
   if (!("taken" in decision)) return undefined;
   const taken = decision.taken;
   const plugins: SyncPlugin[] = [];
-  for (const { key, whole, record, result } of taken) {
+  for (const entry of taken) {
+    let { key, record, result } = entry;
+    const { whole } = entry;
+    // a record whose `file/1` entries of ELF files are the installed files' whole-file digests was measured on these very
+    // bytes: it is carried over as `elf-load/1`, under the key of the binary's new digest, and measured by nothing. The old
+    // row stays (store spec 3.8: migrate, keep old). A record the writer refuses leaves the old one standing, as below.
+    const carried = entry.carry === undefined ? undefined : migratedRecord(record, [...entry.carry.whole, ...entry.carry.stated], entry.carry.now);
+    if (carried !== undefined) {
+      const newKey = { ...key, sha256: carried.sha256 };
+      if (putRecord(ctx, newKey, carried.record)) {
+        ctx.log(
+          entry.carry!.whole.length > 0
+            ? `stored: ${storedUri(item, result)}: its file/1 digests are the installed files'; recorded as elf-load/1, not measured`
+            : `stored: ${storedUri(item, result)}: its digests are the installed files' elf-load/1 ones, stated file/1; recorded as elf-load/1, not measured`,
+        );
+        ctx.migratedRecords?.push(keyLabel(newKey));
+        key = newKey;
+        record = carried.record;
+        result = { ...result, sha256: carried.sha256, files: carried.record.binary.files.map((f) => ({ path: f.path, sha256: f.sha256, scheme: fileSchemeOf(f) })) };
+      }
+    }
     // a record already in this scope's layer stands; one of the base is carried into the layer, judged again. A record
     // the writer refuses is named and skipped: the base still holds it, so its pin is the base record's (#205)
-    if (whole.layer === "base" || JSON.stringify(whole.record) !== JSON.stringify(record)) putRecord(ctx, key, record);
+    else if (whole.layer === "base" || JSON.stringify(whole.record) !== JSON.stringify(record)) putRecord(ctx, key, record);
     const v = record.verdicts.find((x) => x.host === host);
     if (v === undefined) continue; // the other tier's record: carried, and no plugin of the sweep
     const pin = pinOfStored(item, { ...result, verdicts: [{ host, rating: v.rating, deciding: v.deciding ?? null, measured: v.measured ? 1 : 0, qualified: v.qualified ? 1 : 0 }] }, host, v.reasons);
@@ -1200,12 +1279,18 @@ export function pruneStale(settings: Pick<SyncSettings, "descriptorDir">, store:
   const keptIdHash = new Set([...kept.values()].map(idHash));
   const removed: string[] = [];
   const dropped = new Set<string>();
-  for (const r of store.userRecords()) {
+  const userRecords = store.userRecords();
+  const keptRecords = userRecords.filter((r) => kept.has(keyId(shadowKeyOf(r))));
+  // a plugin carried over from `file/1` to `elf-load/1` keeps its old row (store spec 3.8: migrate, keep old): the record it was
+  // carried over from is not "other bytes" of it, in the run that carried it and in every later one
+  const carriedAway = (r: StoredRecord): boolean => keptRecords.some((k) => k.format === r.format && k.uri === r.uri && k.offer === r.offer && k.host_class === r.host_class && migratedFrom(r.record, k.record));
+  for (const r of userRecords) {
     const key = shadowKeyOf(r);
     const id = keyId(key);
     if (kept.has(id)) continue;
     const otherBytes = keptUris.has(`${key.format}\0${key.uri}`) && !keptHashes.has(`${key.format}\0${key.uri}\0${key.sha256}`);
     if (!stale.has(id) && !otherBytes) continue;
+    if (carriedAway(r)) continue;
     store.delete(key);
     dropped.add(idHash(key));
     removed.push(keyLabel(key));
@@ -1316,6 +1401,8 @@ export interface SyncSummary {
   readonly pluginAbsent?: string;
   /** The records the store's writer refused, by key label: each skipped and named, the run went on (#205). */
   readonly refusedRecords?: readonly string[];
+  /** The records carried over from `file/1` to `elf-load/1` by this run, none measured (store spec 3.8). */
+  readonly migrated?: number;
 }
 
 /**
@@ -1380,7 +1467,7 @@ export function pluginCountsLine(c: PluginCounts): string {
 }
 
 export function summaryLine(s: SyncSummary): string {
-  return `qualified ${String(s.qualified)}, skipped ${String(s.skipped)}, refused ${String(s.refused)}, crashed ${String(s.crashed)}, hung ${String(s.hung)}, unmeasured ${String(s.unmeasured)}, distributed ${String(s.distributed)}${s.refreshed ? `, pins refreshed ${String(s.refreshed)}` : ""}${s.rejudge === undefined ? "" : `, rejudged ${String(s.rejudge.changed)}, unchanged ${String(s.rejudge.unchanged)}, owing ${String(s.rejudge.owing)}`}${s.memoryOnly === undefined ? "" : `, memory measured ${String(s.memoryOnly.measured)}, already ${String(s.memoryOnly.already)}, failed ${String(s.memoryOnly.failed)}, leaks not measured`}${s.poolOnly === undefined ? "" : `, pool granted ${String(s.poolOnly.cores)}, off ${String(s.poolOnly.off)}, not asked ${String(s.poolOnly.notAsked)}, not run ${String(s.poolOnly.notRun)}`}${s.adapterOnly === undefined ? "" : `, adapter run ${String(s.adapterOnly.measured)}, already ${String(s.adapterOnly.already)}, failed ${String(s.adapterOnly.failed)}`}, ${s.seconds.toFixed(1)} s`;
+  return `qualified ${String(s.qualified)}, skipped ${String(s.skipped)}, refused ${String(s.refused)}, crashed ${String(s.crashed)}, hung ${String(s.hung)}, unmeasured ${String(s.unmeasured)}, distributed ${String(s.distributed)}${s.migrated ? `, recorded as elf-load/1 ${String(s.migrated)}` : ""}${s.refreshed ? `, pins refreshed ${String(s.refreshed)}` : ""}${s.rejudge === undefined ? "" : `, rejudged ${String(s.rejudge.changed)}, unchanged ${String(s.rejudge.unchanged)}, owing ${String(s.rejudge.owing)}`}${s.memoryOnly === undefined ? "" : `, memory measured ${String(s.memoryOnly.measured)}, already ${String(s.memoryOnly.already)}, failed ${String(s.memoryOnly.failed)}, leaks not measured`}${s.poolOnly === undefined ? "" : `, pool granted ${String(s.poolOnly.cores)}, off ${String(s.poolOnly.off)}, not asked ${String(s.poolOnly.notAsked)}, not run ${String(s.poolOnly.notRun)}`}${s.adapterOnly === undefined ? "" : `, adapter run ${String(s.adapterOnly.measured)}, already ${String(s.adapterOnly.already)}, failed ${String(s.adapterOnly.failed)}`}, ${s.seconds.toFixed(1)} s`;
 }
 
 /** The exit status `flock -n` returns when the lock is held (-E), told apart from a failure of flock itself. */
@@ -1567,6 +1654,7 @@ function addSummaries(a: SyncSummary, b: SyncSummary): SyncSummary {
     distributed: a.distributed + b.distributed,
     seconds: a.seconds + b.seconds,
     ...(refreshed === 0 ? {} : { refreshed }),
+    ...((a.migrated ?? 0) + (b.migrated ?? 0) === 0 ? {} : { migrated: (a.migrated ?? 0) + (b.migrated ?? 0) }),
     ...(a.refusedRecords === undefined && b.refusedRecords === undefined ? {} : { refusedRecords: [...(a.refusedRecords ?? []), ...(b.refusedRecords ?? [])] }),
     ...(b.rejudge === undefined ? (a.rejudge === undefined ? {} : { rejudge: a.rejudge }) : { rejudge: b.rejudge }),
     ...(b.memoryOnly === undefined ? (a.memoryOnly === undefined ? {} : { memoryOnly: a.memoryOnly }) : { memoryOnly: b.memoryOnly }),
@@ -1606,7 +1694,8 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
     const started = Date.now();
     const dirs = [...settings.clapDirs, ...settings.lv2Dirs];
     const refusedRecords: string[] = [];
-    const ctx: SyncContext = { settings, env, log, refusedRecords, store: options.qualificationStore ?? new QualificationStore(settings.system ? "system" : "user", { env }), ...(options.pinFilesRun === undefined ? {} : { pinFilesRun: options.pinFilesRun }), ...(options.isolatedRunner === undefined ? {} : { isolatedRunner: options.isolatedRunner }), ...(options.poolRunner === undefined ? {} : { poolRunner: options.poolRunner }), ...(options.underLoad === true ? { underLoad: true } : {}) };
+    const migratedRecords: string[] = [];
+    const ctx: SyncContext = { settings, env, log, refusedRecords, migratedRecords, store: options.qualificationStore ?? new QualificationStore(settings.system ? "system" : "user", { env }), ...(options.pinFilesRun === undefined ? {} : { pinFilesRun: options.pinFilesRun }), ...(options.isolatedRunner === undefined ? {} : { isolatedRunner: options.isolatedRunner }), ...(options.poolRunner === undefined ? {} : { poolRunner: options.poolRunner }), ...(options.underLoad === true ? { underLoad: true } : {}) };
     // an absent base is an empty base layer (the store spec, section 6.1): said once a run, when the reader first says it
     ctx.store.whenBaseAbsent((path) => log(`qualification store: base-absent: ${path}: the base layer is empty; the ${ctx.store.scope} layer's records alone are read`));
     // the pins first, before the quiet wait and any measurement: an upgrade of plugin-hostd that collects more files
@@ -1753,10 +1842,12 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
     const [only] = byMachine.size === 1 ? [...byMachine] : [];
     const machineFailure = only !== undefined && only[1] === measuredHere ? only[0] : undefined;
     if (machineFailure !== undefined) log(`every plugin this run measured was left unmeasured by the machine (${machineFailure}): the run failed`);
+    if (migratedRecords.length > 0) log(`${String(migratedRecords.length)} record${migratedRecords.length === 1 ? "" : "s"} recorded as elf-load/1 from file/1 digests that are the installed files', none measured; the old rows are kept`);
     if (refusedRecords.length > 0) log(`${String(refusedRecords.length)} record${refusedRecords.length === 1 ? "" : "s"} refused by the store's writer, each skipped: ${refusedRecords.join(", ")}`);
     return {
       ...count,
       ...(refusedRecords.length === 0 ? {} : { refusedRecords }),
+      ...(migratedRecords.length === 0 ? {} : { migrated: migratedRecords.length }),
       ...(machineFailure === undefined ? {} : { machineFailure }),
       seconds: (Date.now() - started) / 1000,
       ...(fresh.refreshed.length === 0 ? {} : { refreshed: fresh.refreshed.length }),

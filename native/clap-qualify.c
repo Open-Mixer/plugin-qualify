@@ -1445,6 +1445,9 @@ out:
   free(infos);
 }
 
+/* the scheme the binary's digest was taken in (pin.h's phd_pin_fd_scheme: elf-load/1 of an ELF file), set where it is hashed */
+static const char *g_file_scheme = PHD_PIN_FILE_SCHEME_FILE;
+
 static void put_integrity(const char *named, const char *version, const char *sha256, const struct integrity *pin) {
   const char *base = strrchr(named, '/');
   base = base ? base + 1 : named;
@@ -1470,6 +1473,8 @@ static void put_integrity(const char *named, const char *version, const char *sh
     put_string(word);
     fprintf(g_out, ",\"sha256\":");
     put_string(sha256);
+    fprintf(g_out, ",\"scheme\":");
+    put_string(g_file_scheme);
     fprintf(g_out, "}],\"layout\":{\"scheme\":\"%s\",\"sha256\":\"%s\"}", PHD_PIN_LAYOUT_SCHEME, pin->layout);
   }
   fputc_out('}');
@@ -2182,7 +2187,9 @@ int main(int argc, char **argv) {
   }
   char sha256[PHD_SHA256_HEX_LEN + 1];
   const int fd = open(path, O_RDONLY | O_CLOEXEC);
-  const int hashed = fd >= 0 && phd_pin_fd_digest(fd, sha256) == 0;
+  const char *scheme = fd >= 0 ? phd_pin_fd_scheme(fd) : NULL;
+  const int hashed = scheme && phd_pin_fd_digest(fd, sha256) == 0;
+  if (hashed) g_file_scheme = scheme;
   if (fd >= 0) close(fd);
   if (!hashed) {
     fprintf(stderr, "%s: %s: cannot be read\n", argv[0], path);
