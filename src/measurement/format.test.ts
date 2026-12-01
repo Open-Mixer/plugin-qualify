@@ -21,6 +21,8 @@ import {
   MEASUREMENT_FORMAT_VERSION,
   parseFormatVersion,
   readIntegrity,
+  pinnedFileScheme,
+  sameIntegrity,
   readMeasurementDocument,
   serialiseMeasurementDocument,
   readAbi,
@@ -291,6 +293,34 @@ describe("readIntegrity — a pin is whole or absent, never partly read", () => 
 
   it("refuses an empty files list", () => {
     expect(pin()).toEqual({ version: "1", ...notWhole });
+  });
+});
+
+describe("a pinned file states the scheme of its digest (plugin-qualify#224)", () => {
+  const A = "a".repeat(64);
+  const layout = { scheme: "omx-layout/1", sha256: "b".repeat(64) };
+  const read = (files: object[]) => readIntegrity({ version: "1", files, layout });
+
+  it("reads the scheme a file states, and a document of before the schemes without one still reads", () => {
+    expect(read([{ path: "a.clap", sha256: A, scheme: "elf-load/1" }, { path: "a.ttl", sha256: A, scheme: "file/1" }])?.files).toEqual([
+      { path: "a.clap", sha256: A, scheme: "elf-load/1" },
+      { path: "a.ttl", sha256: A, scheme: "file/1" },
+    ]);
+    expect(read([{ path: "a.clap", sha256: A }])?.files).toEqual([{ path: "a.clap", sha256: A }]);
+    expect(pinnedFileScheme({})).toBe("file/1");
+  });
+
+  it("refuses a scheme that is not a name, a slash and a version: the pin is not whole", () => {
+    for (const scheme of ["", 3, "ELF-LOAD/1", "elf-load", "elf-load/x"]) {
+      expect(read([{ path: "a.clap", sha256: A, scheme }])).toEqual({ version: "1", unmeasuredReason: "probe-error", unmeasuredDetail: "the integrity block is not a whole pin" });
+    }
+  });
+
+  it("two pins are the same only when each file has the same digest in the same scheme, none stated being file/1", () => {
+    const pin = (scheme?: string) => read([{ path: "a.clap", sha256: A, ...(scheme === undefined ? {} : { scheme }) }]);
+    expect(sameIntegrity(pin("elf-load/1"), pin("elf-load/1"))).toBe(true);
+    expect(sameIntegrity(pin(), pin("file/1"))).toBe(true);
+    expect(sameIntegrity(pin("elf-load/1"), pin())).toBe(false);
   });
 });
 

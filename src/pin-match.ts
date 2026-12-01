@@ -10,7 +10,8 @@ import { join } from "node:path";
 
 import { cellKey, type GridCell } from "./measurement-grid.js";
 import { clapPinUri, pinVerdictOf, type PinEntry } from "./pins-file.js";
-import type { ShadowKey, StoredResult } from "./qualification-store.js";
+import { keyId, type ShadowKey, type StoredResult } from "./qualification-store.js";
+import { FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE } from "./qualify-declarations.js";
 import { outcomeOfVerdict } from "./distributed-records.js";
 import type { SyncItem } from "./qualify-sync.js";
 import type { SuitabilityRating } from "./rating.js";
@@ -24,7 +25,34 @@ export type StoredMatch =
   | { readonly status: "ignored"; readonly lines: readonly string[]; readonly why: "bytes" | "cell" | "host" | "source-unmeasured" }
   /** The plugin's keys of these bytes, in the order the reader gave them (the user layer first). Which record of a key is
    * taken is the store's claim at the machine's cell (`QualificationStore.recordAt`), not this order (#152). */
-  | { readonly status: "applies"; readonly keys: readonly ShadowKey[]; readonly lines: readonly string[] };
+  | {
+      readonly status: "applies";
+      readonly keys: readonly ShadowKey[];
+      readonly lines: readonly string[];
+      /** The keys (by `keyId`) whose record matched through `file/1` entries of files that are ELF now, and the words of those
+       * files: the installed bytes ARE the measured ones, and the record is carried over as `elf-load/1` (store spec 3.8). */
+      readonly viaWhole: ReadonlyMap<string, readonly string[]>;
+    };
+
+/** One file of the item's pin as the machine has it now: plugin-hostd's word, and its digest in its scheme (none stated: compared as it is). */
+export interface PinNow {
+  readonly path: string;
+  readonly sha256: string;
+  readonly scheme?: string;
+}
+
+/** The whole-file (`file/1`) digest of each word named, in one call; `undefined` when a file cannot be read. */
+export type WholeDigests = (words: readonly string[]) => ReadonlyMap<string, string> | undefined;
+
+const schemeOf = (f: { readonly scheme?: string }): string => f.scheme ?? FILE_SCHEME_FILE;
+
+/** Whether an entry of a record is the file now, in the ENTRY's scheme; `viaWhole` when it took the whole-file digest of an ELF file. */
+function entryIs(f: { readonly path: string; readonly sha256: string; readonly scheme?: string }, now: PinNow | undefined, whole: ReadonlyMap<string, string> | undefined): "direct" | "whole" | false {
+  if (now === undefined) return false;
+  if (now.scheme === undefined || now.scheme === schemeOf(f)) return now.sha256 === f.sha256 ? "direct" : false;
+  // the file is ELF now (its digest elf-load/1) and the entry is a whole file's: the entry's own scheme decides
+  return schemeOf(f) === FILE_SCHEME_FILE && now.scheme === FILE_SCHEME_ELF_LOAD && whole?.get(f.path) === f.sha256 ? "whole" : false;
+}
 
 const keyOf = (r: StoredResult): ShadowKey => ({ sha256: r.sha256, format: r.format, uri: r.uri, offer: r.offer, hostClass: r.host_class });
 const idOf = (r: StoredResult): string => [r.layer, r.sha256, r.uri, r.offer, r.host_class].join("\0");
@@ -41,8 +69,9 @@ export function matchStored(
   results: readonly StoredResult[],
   item: SyncItem,
   host: string,
-  pinFiles: readonly { readonly path: string; readonly sha256: string }[] | undefined,
+  pinFiles: readonly PinNow[] | undefined,
   cells: readonly GridCell[] = [],
+  wholeDigests?: WholeDigests,
 ): StoredMatch {
   const found = results.filter((r) => r.format === item.format);
   if (found.length === 0) return { status: "none" };
@@ -54,10 +83,25 @@ export function matchStored(
   for (const r of found) records.set(idOf(r), [...(records.get(idOf(r)) ?? []), r]);
   const mine = new Map<string, StoredResult[]>();
   const now = pinFiles;
+  // each entry is compared in its own scheme: a `file/1` entry of a file that is ELF now needs the whole-file digest, taken for
+  // all such files of all the records in one call, and only when a record has such an entry
+  let whole: ReadonlyMap<string, string> | undefined;
+  if (now !== undefined && wholeDigests !== undefined) {
+    const need = new Set<string>();
+    for (const [, cellsOf] of records)
+      for (const f of cellsOf[0]!.files) if (schemeOf(f) === FILE_SCHEME_FILE && now.find((d) => d.path === f.path)?.scheme === FILE_SCHEME_ELF_LOAD) need.add(f.path);
+    if (need.size > 0) whole = wholeDigests([...need].sort());
+  }
+  const viaWhole = new Map<string, readonly string[]>();
   for (const [id, cellsOf] of records) {
     const r = cellsOf[0]!;
     const named = item.format === "clap" ? r.binary_path === item.files[0] : true;
-    const same = now !== undefined && named && r.files.length === now.length && r.files.every((f) => now.find((d) => d.path === f.path)?.sha256 === f.sha256);
+    const how = r.files.map((f) => entryIs(f, now?.find((d) => d.path === f.path), whole));
+    const same = now !== undefined && named && r.files.length === now.length && how.every((h) => h !== false);
+    if (same) {
+      const words = r.files.filter((_, i) => how[i] === "whole").map((f) => f.path);
+      if (words.length > 0) viaWhole.set(keyId(keyOf(r)), words);
+    }
     if (!same) {
       if (now === undefined) say(`stored: ${storedUri(item, r)}: plugin-hostd named no files for it`);
       say(`stored: ${storedUri(item, r)}: binary differs`);
@@ -83,7 +127,8 @@ export function matchStored(
     return { status: "ignored", lines, why: "source-unmeasured" };
   }
   if (judged.length === 0) return { status: "ignored", lines, why: atCell.length === 0 ? "cell" : "host" };
-  return { status: "applies", keys: atCell.map((c) => keyOf(c[0]!)), lines };
+  const keys = atCell.map((c) => keyOf(c[0]!));
+  return { status: "applies", keys, lines, viaWhole: new Map([...viaWhole].filter(([id]) => keys.some((k) => keyId(k) === id))) };
 }
 
 /**
@@ -98,7 +143,7 @@ export function pinOfStored(item: SyncItem, r: StoredResult, host: string, reaso
     uri: storedUri(item, r),
     integrity: {
       ...(r.tested_version === null ? {} : { version: r.tested_version }),
-      files: r.files.map((f) => ({ path: f.path, sha256: f.sha256 })),
+      files: r.files.map((f) => ({ path: f.path, sha256: f.sha256, ...(f.scheme === undefined ? {} : { scheme: f.scheme }) })),
       layout: { scheme: r.layout_scheme, sha256: r.layout_sha256 },
     },
     ...(word === undefined ? {} : { verdict: word }),

@@ -66,7 +66,7 @@ export class StoreError extends Error {
 }
 
 /** The refusals of the writer (section 3.7) and the reader's `qualification-db.*` names. */
-const CODE = /\b(path-absolute|binary-not-in-files|key-not-the-binary|files-unordered|files-duplicate|files-empty|field-unmapped|word-unknown|qualification-db\.[a-z-]+|contract\.[a-z.-]+)\b/;
+const CODE = /\b(path-absolute|binary-not-in-files|key-not-the-binary|file-scheme-unknown|files-unordered|files-duplicate|files-empty|field-unmapped|word-unknown|qualification-db\.[a-z-]+|contract\.[a-z.-]+)\b/;
 
 /** What a command that did not succeed said, as an error: its code and its last line, or what was missing. */
 function failure(tool: StoreTool, verb: string, r: StoreRunResult): StoreError {
@@ -112,8 +112,12 @@ export interface StoredResult {
   readonly layout_sha256: string | null;
   readonly tested_version: string | null;
   readonly unpinnable: 0 | 1;
-  /** The record's per-file list in its order, never empty. */
-  readonly files: readonly { readonly path: string; readonly sha256: string }[];
+  /**
+   * The record's per-file list in its order, never empty. `scheme` is the scheme `sha256` was taken in (`elf-load/1`, `file/1`):
+   * the reader prints it beside every entry, and a reader of before the schemes prints none, which means `file/1`, never a guess
+   * (the store spec's section 3.8). {@link QualificationStore.results} hands every entry its scheme.
+   */
+  readonly files: readonly { readonly path: string; readonly sha256: string; readonly scheme?: string }[];
   readonly rate: number;
   readonly quantum: number;
   readonly outcome: string;
@@ -234,7 +238,8 @@ export class QualificationStore {
   /** The cells of the records of a plugin, the user layer first, a base record only where the user has none of its key. */
   results(filter: { readonly format: string; readonly uri?: string; readonly hostClass: string; readonly binaryPath?: string }): StoredResult[] {
     const args = ["--json", "--format", filter.format, ...(filter.uri === undefined ? [] : ["--uri", filter.uri]), ...(filter.binaryPath === undefined ? [] : ["--binary-path", filter.binaryPath]), "--host-class", filter.hostClass];
-    return lines(this.read("query", args), "query", isResultLine) as StoredResult[];
+    // an entry with no scheme is `file/1`: every digest the store held before the schemes is a whole file's
+    return (lines(this.read("query", args), "query", isResultLine) as StoredResult[]).map((r) => ({ ...r, files: r.files.map((f) => ({ ...f, scheme: f.scheme ?? "file/1" })) }));
   }
 
   /** The records of the merged answer for a plugin's shadow keys, whole (`query --json --records`, no layer). */

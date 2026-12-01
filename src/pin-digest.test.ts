@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { pinDigests } from "./pin-digest.js";
+import { pinDigests, pinDigestsOf, wholeFileDigests } from "./pin-digest.js";
 import { digestFiles, fileSha256 } from "./qualify-sync.js";
 
 const whole = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -40,6 +40,25 @@ describe("the digest a pin holds, plugin-db's own", () => {
     expect(got).toMatch(/^[0-9a-f]{64}$/);
     expect(got).not.toBe(whole(elf));
     expect(fileSha256(elf)).toBe(got);
+  });
+
+  it("states the scheme beside each digest, and --scheme file/1 gives the whole-file digest of any file, an ELF one too", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pin-digest-scheme-"));
+    try {
+      writeFileSync(join(dir, "manifest.ttl"), "@prefix lv2: <http://lv2plug.in/ns/lv2core#> .\n");
+      expect(pinDigestsOf([join(dir, "manifest.ttl")])).toEqual([{ sha256: whole(join(dir, "manifest.ttl")), scheme: "file/1" }]);
+      expect(wholeFileDigests([join(dir, "manifest.ttl"), process.execPath])).toEqual([whole(join(dir, "manifest.ttl")), whole(process.execPath)]);
+      expect(pinDigestsOf([process.execPath], process.env, { scheme: "file/1" })).toEqual([{ sha256: whole(process.execPath), scheme: "file/1" }]);
+      let own: ReturnType<typeof pinDigestsOf> | undefined;
+      try {
+        own = pinDigestsOf([process.execPath]);
+      } catch {
+        return; // the stand-in refuses an ELF file's own digest: only the real pin_digest takes it
+      }
+      expect(own[0]!.scheme).toBe("elf-load/1");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("names the tool when it refuses a file", () => {

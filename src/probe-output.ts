@@ -466,7 +466,7 @@ function readBinary(v: unknown): ProbeOutput["binary"] {
     const fo = record(f, `binary.files[${i}]`);
     const where = `binary.files[${i}]`;
     const scheme = fo["scheme"] === undefined ? undefined : str(fo, "scheme", where);
-    if (scheme !== undefined && !/^[a-z][a-z0-9-]*\/[0-9]+$/.test(scheme)) throw new Error(`${where}.scheme: not a scheme (a name, a slash, a version)`);
+    if (scheme !== undefined && !/^[a-z][a-z0-9-]*\/[0-9]+$/.test(scheme)) invalid(`${where} scheme is not a name, a slash and a version`);
     return { path: str(fo, "path", where), sha256: sha(fo, "sha256", where), ...(scheme === undefined ? {} : { scheme }) };
   });
   const layoutIn = o["layout"];
