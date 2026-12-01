@@ -9,9 +9,10 @@
 import { join } from "node:path";
 
 import { cellKey, type GridCell } from "./measurement-grid.js";
+import type { PinFileDigest } from "./pin-digest.js";
 import { clapPinUri, pinVerdictOf, type PinEntry } from "./pins-file.js";
 import { keyId, type ShadowKey, type StoredResult } from "./qualification-store.js";
-import { FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE } from "./qualify-declarations.js";
+import { FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, fileSchemeOf } from "./qualify-declarations.js";
 import { outcomeOfVerdict } from "./distributed-records.js";
 import type { SyncItem } from "./qualify-sync.js";
 import type { SuitabilityRating } from "./rating.js";
@@ -39,25 +40,19 @@ export type StoredMatch =
     };
 
 /** One file of the item's pin as the machine has it now: plugin-hostd's word, and its digest in its scheme (none stated: compared as it is). */
-export interface PinNow {
-  readonly path: string;
-  readonly sha256: string;
-  readonly scheme?: string;
-}
+export type PinNow = PinFileDigest;
 
 /** The whole-file (`file/1`) digest of each word named, in one call; `undefined` when a file cannot be read. */
 export type WholeDigests = (words: readonly string[]) => ReadonlyMap<string, string> | undefined;
 
-const schemeOf = (f: { readonly scheme?: string }): string => f.scheme ?? FILE_SCHEME_FILE;
-
 /** Whether an entry of a record is the file now, in the ENTRY's scheme; `viaWhole` when it took the whole-file digest of an ELF file. */
 function entryIs(f: { readonly path: string; readonly sha256: string; readonly scheme?: string }, now: PinNow | undefined, whole: ReadonlyMap<string, string> | undefined): "direct" | "whole" | "stated" | false {
   if (now === undefined) return false;
-  if (now.scheme === undefined || now.scheme === schemeOf(f)) return now.sha256 === f.sha256 ? "direct" : false;
+  if (now.scheme === undefined || now.scheme === fileSchemeOf(f)) return now.sha256 === f.sha256 ? "direct" : false;
   // the digest is the installed file's own whatever the entry states: a `file/1` row holding an ELF file's elf-load/1 digest is mislabelled
-  if (now.sha256 === f.sha256) return schemeOf(f) === FILE_SCHEME_FILE && now.scheme === FILE_SCHEME_ELF_LOAD ? "stated" : false;
+  if (now.sha256 === f.sha256) return fileSchemeOf(f) === FILE_SCHEME_FILE && now.scheme === FILE_SCHEME_ELF_LOAD ? "stated" : false;
   // the file is ELF now (its digest elf-load/1) and the entry is a whole file's: the entry's own scheme decides
-  return schemeOf(f) === FILE_SCHEME_FILE && now.scheme === FILE_SCHEME_ELF_LOAD && whole?.get(f.path) === f.sha256 ? "whole" : false;
+  return fileSchemeOf(f) === FILE_SCHEME_FILE && now.scheme === FILE_SCHEME_ELF_LOAD && whole?.get(f.path) === f.sha256 ? "whole" : false;
 }
 
 const keyOf = (r: StoredResult): ShadowKey => ({ sha256: r.sha256, format: r.format, uri: r.uri, offer: r.offer, hostClass: r.host_class });
@@ -97,7 +92,7 @@ export function matchStored(
     for (const [, cellsOf] of records)
       for (const f of cellsOf[0]!.files) {
         const n = now.find((d) => d.path === f.path);
-        if (schemeOf(f) === FILE_SCHEME_FILE && n?.scheme === FILE_SCHEME_ELF_LOAD && n.sha256 !== f.sha256) need.add(f.path);
+        if (fileSchemeOf(f) === FILE_SCHEME_FILE && n?.scheme === FILE_SCHEME_ELF_LOAD && n.sha256 !== f.sha256) need.add(f.path);
       }
     if (need.size > 0) whole = wholeDigests([...need].sort());
   }

@@ -20,6 +20,7 @@ import { spawnSync } from "node:child_process";
 
 import { INSTALLED_CONTRACT_DIR } from "./qualification-installed-dir.js";
 import type { QualificationRecord } from "./qualification-record.js";
+import { fileSchemeOf } from "./qualify-declarations.js";
 
 /** The writer command, else `plugin-qualification-db-write` on the PATH; for tests and packagers. */
 export const STORE_WRITE_ENV = "PLUGIN_QUALIFICATION_DB_WRITE";
@@ -239,7 +240,7 @@ export class QualificationStore {
   results(filter: { readonly format: string; readonly uri?: string; readonly hostClass: string; readonly binaryPath?: string }): StoredResult[] {
     const args = ["--json", "--format", filter.format, ...(filter.uri === undefined ? [] : ["--uri", filter.uri]), ...(filter.binaryPath === undefined ? [] : ["--binary-path", filter.binaryPath]), "--host-class", filter.hostClass];
     // an entry with no scheme is `file/1`: every digest the store held before the schemes is a whole file's
-    return (lines(this.read("query", args), "query", isResultLine) as StoredResult[]).map((r) => ({ ...r, files: r.files.map((f) => ({ ...f, scheme: f.scheme ?? "file/1" })) }));
+    return (lines(this.read("query", args), "query", isResultLine) as StoredResult[]).map((r) => ({ ...r, files: r.files.map((f) => ({ ...f, scheme: fileSchemeOf(f) })) }));
   }
 
   /** The records of the merged answer for a plugin's shadow keys, whole (`query --json --records`, no layer). */

@@ -9,12 +9,7 @@
  * digests are `pin_digest`'s (plugin-db's `pin.h`), handed in.
  */
 import type { QualificationRecord } from "./qualification-record.js";
-import { FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE } from "./qualify-declarations.js";
-
-type RecordFile = QualificationRecord["binary"]["files"][number];
-
-/** The scheme an entry of a record states: its own, else `file/1`. */
-export const recordFileScheme = (f: Pick<RecordFile, "scheme">): string => f.scheme ?? FILE_SCHEME_FILE;
+import { FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, fileSchemeOf } from "./qualify-declarations.js";
 
 /**
  * The record carried over: each entry of `words` (the pin words of the `file/1` entries that matched an ELF file) takes the
@@ -25,7 +20,7 @@ export function migratedRecord(record: QualificationRecord, words: readonly stri
   const changed = new Set(words);
   const files = record.binary.files.map((f) => {
     const n = now.find((d) => d.path === f.path);
-    return changed.has(f.path) && recordFileScheme(f) === FILE_SCHEME_FILE && n?.scheme === FILE_SCHEME_ELF_LOAD ? { ...f, sha256: n.sha256, scheme: FILE_SCHEME_ELF_LOAD } : f;
+    return changed.has(f.path) && fileSchemeOf(f) === FILE_SCHEME_FILE && n?.scheme === FILE_SCHEME_ELF_LOAD ? { ...f, sha256: n.sha256, scheme: FILE_SCHEME_ELF_LOAD } : f;
   });
   if (files.every((f, i) => f === record.binary.files[i])) return undefined;
   const key = files.find((f) => f.path === record.binary.path)?.sha256 ?? record.binary.sha256;
@@ -45,8 +40,8 @@ export function migratedFrom(old: QualificationRecord, kept: QualificationRecord
     const a = old.binary.files[i]!;
     const b = kept.binary.files[i]!;
     if (a.path !== b.path) return false;
-    if (a.sha256 === b.sha256 && recordFileScheme(a) === recordFileScheme(b)) continue;
-    if (recordFileScheme(a) === FILE_SCHEME_FILE && recordFileScheme(b) === FILE_SCHEME_ELF_LOAD) moved++;
+    if (a.sha256 === b.sha256 && fileSchemeOf(a) === fileSchemeOf(b)) continue;
+    if (fileSchemeOf(a) === FILE_SCHEME_FILE && fileSchemeOf(b) === FILE_SCHEME_ELF_LOAD) moved++;
     else return false;
   }
   // the same measurement: its plugin, the binary but for its digests, and the probe output it judged (a record carried over is

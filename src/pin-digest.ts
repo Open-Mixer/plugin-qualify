@@ -12,8 +12,10 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 import { FILE_SCHEME_FILE, PIN_DIGEST_TOOL_NAME } from "./qualify-declarations.js";
+import { iriPath } from "./lv2-loader.js";
 import { locateNativeTool } from "./tool-paths.js";
 
 /** A file's digest and the scheme it was taken in. */
@@ -62,4 +64,31 @@ export function pinDigests(paths: readonly string[], env: Readonly<Record<string
 /** The whole-file digest (`file/1`) of each of `paths`, in order: `pin_digest --scheme file/1`. */
 export function wholeFileDigests(paths: readonly string[], env: Readonly<Record<string, string | undefined>> = process.env): string[] {
   return pinDigestsOf(paths, env, { scheme: FILE_SCHEME_FILE }).map((d) => d.sha256);
+}
+
+/** One file of a set as it is on the machine: its pin word, its digest and the scheme the digest is in (none stated: compared as it is). */
+export interface PinFileDigest {
+  readonly path: string;
+  readonly sha256: string;
+  readonly scheme?: string;
+}
+
+/**
+ * The file a pin word names under `root`: the path an IRI word decodes to (the pin keeps `libSurge%20XT.so`), else the word as
+ * written when the decoded one is not there (a `.clap` with a % in its name). One rule for every digest of a set's files.
+ */
+export function pinFileOf(root: string, word: string): string {
+  const decoded = join(root, iriPath(word));
+  return existsSync(decoded) ? decoded : join(root, word);
+}
+
+/** The whole-file (`file/1`) digest of each word under `root`, one `pin_digest --scheme file/1` call; `undefined` when one cannot be read. */
+export function wholeDigestsUnder(root: string, words: readonly string[]): Map<string, string> | undefined {
+  if (words.length === 0) return new Map();
+  try {
+    const digests = wholeFileDigests(words.map((w) => pinFileOf(root, w)));
+    return new Map(words.map((w, i) => [w, digests[i]!]));
+  } catch {
+    return undefined;
+  }
 }

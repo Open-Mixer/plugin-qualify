@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { pinDigestsOf, wholeFileDigests, type PinDigest } from "./pin-digest.js";
+import { pinDigestsOf, pinFileOf, type PinDigest, type PinFileDigest } from "./pin-digest.js";
 import { TEXT_CODE, type ReasonText } from "./text-codes.js";
 
 /** The daemon binary, else `plugin-hostd` on the PATH. */
@@ -41,29 +41,8 @@ export const SPAWNED_PIN_FILES: PinFilesRun = (uri, lv2Dirs, env) => {
   }
 };
 
-/** One file of a pin as it is on the machine now: its word, its digest and the scheme the digest is in. */
-export interface PinFileNow {
-  readonly path: string;
-  readonly sha256: string;
-  readonly scheme?: string;
-}
-
-/** The file a pin word names under the root the daemon printed: a name is percent-encoded when the file's name needs it (Surge XT's libSurge%20XT.so). */
-export const pinFilePath = (root: string, word: string): string => join(root, decodeURIComponent(word));
-
-/** The whole-file (`file/1`) digest of each word of a pin under `root`, one `pin_digest --scheme file/1` call; `undefined` when one cannot be read. */
-export function wholeFileDigestsOf(root: string, words: readonly string[]): Map<string, string> | undefined {
-  if (words.length === 0) return new Map();
-  try {
-    const digests = wholeFileDigests(words.map((w) => pinFilePath(root, w)));
-    return new Map(words.map((w, i) => [w, digests[i]!]));
-  } catch {
-    return undefined;
-  }
-}
-
 export type PinFiles =
-  | { readonly ok: true; readonly root: string; readonly files: readonly (PinFileNow & { readonly scheme: string })[] }
+  | { readonly ok: true; readonly root: string; readonly files: readonly (PinFileDigest & { readonly scheme: string })[] }
   | { readonly ok: false; readonly detail: ReasonText };
 
 /**
@@ -96,7 +75,7 @@ export function hostdPinFiles(
     // a name is the word of a pin, percent-encoded when the file's name needs it (Surge XT's libSurge%20XT.so): the pin
     // keeps it as written, the file is the name it decodes to, as the daemon opens it
     // each digested as the pin holds it, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF file, file/1 of the rest
-    const digests = digest(names.map((path) => pinFilePath(root!, path)));
+    const digests = digest(names.map((path) => pinFileOf(root!, path)));
     const files = names.map((path, i) => ({ path, sha256: digests[i]!.sha256, scheme: digests[i]!.scheme }));
     return { ok: true, root, files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)) };
   } catch (e) {

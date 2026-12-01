@@ -140,6 +140,9 @@ export const PIN_DIGEST_TOOL_ENV = "OMX_PIN_DIGEST";
 export const FILE_SCHEME_ELF_LOAD = "elf-load/1";
 export const FILE_SCHEME_FILE = "file/1";
 
+/** The scheme a file entry states, and `file/1` when it states none: every digest the store held before the schemes is a whole file's. */
+export const fileSchemeOf = (f: { readonly scheme?: string }): string => f.scheme ?? FILE_SCHEME_FILE;
+
 /** The file names of the native tools, in every place they are looked for. */
 export const CLAP_QUALIFY_TOOL_NAME = "clap-qualify";
 export const ISOLATED_SIGNAL_TOOL_NAME = "isolated_signal";

@@ -38,8 +38,8 @@ import type { PluginDbRun } from "./plugin-db-cli.js";
 import { storeJudgedLayers } from "./plugin-db-store.js";
 import { clapPinUri, judgmentPinEntries, pinClearLine, pinLineUri, pinsFile, type PinEntry } from "./pins-file.js";
 import { POOL_RESULT, completePool, judgePoolRun, pinAfterPool, pinFromRecordWithPool, poolEnv, spawnedPoolRunner, type PoolRunner } from "./qualify-pool.js";
-import { hostdPinFiles, wholeFileDigestsOf, type PinFilesRun } from "./hostd-pin-files.js";
-import { migratedFrom, migratedRecord, recordFileScheme } from "./elf-migration.js";
+import { hostdPinFiles, type PinFilesRun } from "./hostd-pin-files.js";
+import { migratedFrom, migratedRecord } from "./elf-migration.js";
 import { localeOf, reasonText } from "./text-catalog.js";
 import type { Judgment } from "./probe-judge.js";
 import { probeRunnerTool, qualifyTargets, type ProbeRun } from "./probe-runner.js";
@@ -50,8 +50,8 @@ import { lv2World, rejudgeFromRows, rejudgeState, rejudgeToolName, memoryPass, t
 import { memoryBoundOf, parseMemoryLimit, type MemoryBound } from "./memory-bound.js";
 import { QUALIFICATION_RECORD_SCHEMA, buildQualificationRecord, descriptorNamePart, latencyNeverTaken, probeCopyFileName, storedForm, type NotMeasured, type QualificationRecord } from "./qualification-record.js";
 import { sha256Hex } from "./probe-output.js";
-import { pinDigestsOf, wholeFileDigests } from "./pin-digest.js";
-import { ADMIT_STEP_MS_ENV, DESCRIPTOR_DIR_STATE_SUBDIR, FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, DESCRIPTOR_DIR_SYSTEM, MEMORY_PASS_PROBE_NOTES, QUALIFY_QUANTA, QUALIFY_RATES } from "./qualify-declarations.js";
+import { pinDigestsOf, pinFileOf, wholeDigestsUnder, wholeFileDigests, type PinFileDigest } from "./pin-digest.js";
+import { ADMIT_STEP_MS_ENV, DESCRIPTOR_DIR_STATE_SUBDIR, FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, fileSchemeOf, DESCRIPTOR_DIR_SYSTEM, MEMORY_PASS_PROBE_NOTES, QUALIFY_QUANTA, QUALIFY_RATES } from "./qualify-declarations.js";
 import { toolsDir } from "./tool-paths.js";
 import { writeFileWhole } from "./whole-file.js";
 import { withContractPathHelp } from "./qualification-domain.js";
@@ -471,13 +471,9 @@ export function discoverSyncItems(
 // --- the file set -----------------------------------------------------------------------------------------------------
 
 /** One file of a set: its SHA-256, as plugin-hostd's `pin.h` digests it, and the stat it was taken at. */
-export interface FileDigest {
-  readonly path: string;
-  readonly sha256: string;
-  /** The scheme the digest was taken in (`elf-load/1` of an ELF file, `file/1` of any other). Absent in a state written by
-   * plugin-qualify 0.23.3 and before: its digests are whole files' (0.23.1 and before) or loaded segments' (0.23.2 and 0.23.3)
-   * and it states neither, so such an entry is compared as it always was, then as a whole file's. */
-  readonly scheme?: string;
+export interface FileDigest extends PinFileDigest {
+  // a state written by plugin-qualify 0.23.3 and before states no scheme (its digests are whole files', 0.23.1 and before, or loaded
+  // segments', 0.23.2 and 0.23.3): such an entry is compared as it always was, then as a whole file's
   readonly size: number;
   readonly mtimeMs: number;
   readonly ino: number;
@@ -493,23 +489,6 @@ export function fileSha256(path: string): string {
  * modification time and inode are the ones `known` holds keeps that digest without being read again, so a run over an
  * unchanged machine reads no binary; the others are digested in one call. `undefined` when a file is gone or cannot be read.
  */
-/** The file a name of a set is: the path its IRI word decodes to, else the name as written (a `.clap` with a % in it). */
-function fileOf(root: string, path: string): string {
-  const decoded = join(root, iriPath(path));
-  return existsSync(decoded) ? decoded : join(root, path);
-}
-
-/** The whole-file (`file/1`) digest of each of the files of `root` named, in one `pin_digest` call; `undefined` when one cannot be read. */
-export function wholeDigestsUnder(root: string, paths: readonly string[]): Map<string, string> | undefined {
-  if (paths.length === 0) return new Map();
-  try {
-    const digests = wholeFileDigests(paths.map((p) => fileOf(root, p)));
-    return new Map(paths.map((p, i) => [p, digests[i]!]));
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Whether the digests of a recorded set are those of the files now, each compared IN ITS OWN SCHEME (store spec 3.8): an entry
  * whose scheme is the file's now compares as it is; an entry that is `file/1`, or states none (a state of plugin-qualify
@@ -539,7 +518,7 @@ export function digestFiles(root: string, files: readonly string[], known: reado
   for (const path of [...new Set(files)].sort()) {
     // a name may be an IRI's word (the pin keeps `libSurge%20XT.so`); the file is the path it decodes to, and a name
     // that is a file as written (a .clap with a % in it) is read as written when the decoded one is not there
-    const full = fileOf(root, path);
+    const full = pinFileOf(root, path);
     try {
       const st = statSync(full);
       if (!st.isFile()) return undefined;
@@ -820,7 +799,7 @@ export const isolatedEnv = (ctx: Pick<SyncContext, "env" | "settings">): Readonl
  */
 function schemed<F extends { readonly path: string; readonly sha256: string; readonly scheme?: string }>(item: SyncItem, files: readonly F[]): F[] {
   try {
-    const digests = pinDigestsOf(files.map((f) => fileOf(item.root, f.path)));
+    const digests = pinDigestsOf(files.map((f) => pinFileOf(item.root, f.path)));
     return files.map((f, i) => (f.scheme !== undefined || digests[i]!.sha256 !== f.sha256 ? f : { ...f, scheme: digests[i]!.scheme }));
   } catch {
     return [...files];
@@ -1137,7 +1116,7 @@ function storedDecision(ctx: SyncContext, item: SyncItem): { readonly taken: rea
   // the set compared is plugin-hostd's pin list for the item, as withHostdFiles takes it (the store spec's section 3.7), not the sync's own discovery
   const named = hostdPinFiles(item.format === "clap" ? clapPinUri(join(item.root, item.files[0]!), `urn:clap:${results[0]!.uri}`) : item.uri!, ctx.settings.lv2Dirs, ctx.env, ...(ctx.pinFilesRun === undefined ? [] : [ctx.pinFilesRun]));
   const root = named.ok ? named.root : undefined;
-  const match = matchStored(results, item, host, named.ok ? named.files : undefined, syncCells(ctx.settings), root === undefined ? undefined : (words) => wholeFileDigestsOf(root, words));
+  const match = matchStored(results, item, host, named.ok ? named.files : undefined, syncCells(ctx.settings), root === undefined ? undefined : (words) => wholeDigestsUnder(root, words));
   if (match.status === "none") return noRecord;
   for (const line of match.lines) ctx.log(line);
   if (match.status === "ignored") {
@@ -1217,7 +1196,7 @@ function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest
         ctx.migratedRecords?.push(keyLabel(newKey));
         key = newKey;
         record = carried.record;
-        result = { ...result, sha256: carried.sha256, files: carried.record.binary.files.map((f) => ({ path: f.path, sha256: f.sha256, scheme: recordFileScheme(f) })) };
+        result = { ...result, sha256: carried.sha256, files: carried.record.binary.files.map((f) => ({ path: f.path, sha256: f.sha256, scheme: fileSchemeOf(f) })) };
       }
     }
     // a record already in this scope's layer stands; one of the base is carried into the layer, judged again. A record

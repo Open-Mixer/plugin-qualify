@@ -44,6 +44,7 @@
  * original document, never from a parse.
  */
 
+import { fileSchemeOf } from "../qualify-declarations.js";
 import {
   booleanValue,
   finiteNumber,
@@ -543,8 +544,7 @@ export interface PinnedFile {
   readonly scheme?: string;
 }
 
-/** The scheme of a pinned file's digest: the one it states, else `file/1`. */
-export const pinnedFileScheme = (f: Pick<PinnedFile, "scheme">): string => f.scheme ?? "file/1";
+
 
 /** The parameter-layout fingerprint, with the scheme it was serialised in (`omx-layout/1`). */
 export interface LayoutPin {
@@ -1280,7 +1280,7 @@ export function sameIntegrity(a: IntegrityMeasurement | undefined, b: IntegrityM
     a.layout.scheme === b.layout.scheme &&
     a.layout.sha256 === b.layout.sha256 &&
     a.files.length === b.files.length &&
-    a.files.every((f, i) => f.path === b.files![i]!.path && f.sha256 === b.files![i]!.sha256 && pinnedFileScheme(f) === pinnedFileScheme(b.files![i]!))
+    a.files.every((f, i) => f.path === b.files![i]!.path && f.sha256 === b.files![i]!.sha256 && fileSchemeOf(f) === fileSchemeOf(b.files![i]!))
   );
 }
 

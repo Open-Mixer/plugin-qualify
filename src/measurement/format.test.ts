@@ -21,7 +21,6 @@ import {
   MEASUREMENT_FORMAT_VERSION,
   parseFormatVersion,
   readIntegrity,
-  pinnedFileScheme,
   sameIntegrity,
   readMeasurementDocument,
   serialiseMeasurementDocument,
@@ -307,7 +306,6 @@ describe("a pinned file states the scheme of its digest (plugin-qualify#224)", (
       { path: "a.ttl", sha256: A, scheme: "file/1" },
     ]);
     expect(read([{ path: "a.clap", sha256: A }])?.files).toEqual([{ path: "a.clap", sha256: A }]);
-    expect(pinnedFileScheme({})).toBe("file/1");
   });
 
   it("refuses a scheme that is not a name, a slash and a version: the pin is not whole", () => {
