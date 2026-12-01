@@ -195,6 +195,31 @@ describe("a record of whole files' digests, carried over to elf-load/1 (#224)", 
     expect(fake.user()).toHaveLength(1);
   });
 
+  it("(D2) a row put by 0.23.2 to 0.23.4: scheme file/1 (stated by nothing) holding the elf-load/1 digest is carried over under its own key, not measured", async (ctx) => {
+    needsPinDigest(ctx);
+    const m = machine("d2", elf("loaded code F", "debug F"));
+    const fake = fakeStore();
+    const stored = storedFixture(m.clap, { layer: "user", hostClass: CLASS });
+    const digest = elfLoad(m.clap);
+    const record = { ...stored.record, binary: { ...stored.record.binary, sha256: digest, files: [{ path: "plate.clap", sha256: digest }] } };
+    new QualificationStore("user", { run: fake.run }).put({ ...shadowKeyOf(stored), sha256: digest }, record);
+    const putsBefore = puts(fake);
+    const { summary, lines } = await sync(m, fake);
+    expect(existsSync(m.marker), "the probe runner was started").toBe(false);
+    expect(lines).toContain(`stored: clap:${m.clap}#${FIXTURE_CLAP_ID}: its digests are the installed files' elf-load/1 ones, stated file/1; recorded as elf-load/1, not measured`);
+    expect([summary.distributed, summary.migrated, measured(summary)]).toEqual([1, 1, 0]);
+    expect(puts(fake) - putsBefore).toBe(1);
+    expect(fake.user()).toHaveLength(1);
+    expect(fake.user()[0]!.sha256).toBe(digest);
+    expect(fake.user()[0]!.record.binary.files).toEqual([{ path: "plate.clap", sha256: digest, scheme: "elf-load/1" }]);
+    const again = await sync(m, fake);
+    expect([again.summary.skipped, again.summary.migrated, measured(again.summary)]).toEqual([1, undefined, 0]);
+    rmSync(m.settings.stateFile);
+    const fresh = await sync(m, fake);
+    expect([fresh.summary.distributed, fresh.summary.migrated, measured(fresh.summary)]).toEqual([1, undefined, 0]);
+    expect(fake.user()).toHaveLength(1);
+  });
+
   it("a record of a plugin already carried over is not pruned by the plugin's next run, however the sync state stands", async (ctx) => {
     needsPinDigest(ctx);
     const m = machine("prune", elf("loaded code P"));

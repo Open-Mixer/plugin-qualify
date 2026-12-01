@@ -181,6 +181,14 @@ describe("each stored entry is compared in its own scheme (the store spec's sect
     expect(matchStored([r], item, "omx-clap-host", now, CELLS, wholeOf({ "amp.so": sha("w") })).status).toBe("applies");
   });
 
+  it("(D2) a file/1 entry holding the installed file's elf-load/1 digest matches directly, whatever it states, without the whole-file digest", () => {
+    const asked: (readonly string[])[] = [];
+    const r = record([{ path: "amp.so", sha256: sha("e"), scheme: "file/1" }, { path: "manifest.ttl", sha256: sha("c") }]);
+    const m = matchStored([r], item, "omx-clap-host", now, CELLS, wholeOf({ "amp.so": sha("w") }, asked));
+    expect(m.status).toBe("applies");
+    expect(asked).toEqual([]);
+  });
+
   it("the pin of a carried-over record states the schemes of its files", () => {
     const r = record([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }]);
     expect(pinOfStored(item, r, "omx-clap-host")?.integrity.files).toEqual([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }]);
