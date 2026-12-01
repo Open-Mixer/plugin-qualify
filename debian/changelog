@@ -1,3 +1,26 @@
+plugin-qualify (0.23.4) unstable; urgency=medium
+
+  * release-matrix.json declares every arch of the set, and the install
+    cells cover each one: fc45 aarch64 and trixie amd64 join (#210)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 08:03:45 +0100
+
+plugin-qualify (0.23.3) unstable; urgency=medium
+
+  * a patch: the end-of-wave verify of devel-wave-2026-11-30-n20 reads green
+    (#236): the worker-allocates fixture meets its thread inside process(),
+    so every armed run holds the thread's allocations; the catalogs job
+    expects staging where it added it; no fill on a wave-verify ref
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 07:25:13 +0100
+
+plugin-qualify (0.23.2) unstable; urgency=medium
+
+  * rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+    layouts change, omx-clap-core#278), in the devel wave that builds it
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 11:40:11 +0100
+
 plugin-qualify (0.23.1) unstable; urgency=medium
 
   * sync: a record's files are digested as a pin holds them, plugin-db's own

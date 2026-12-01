@@ -189,8 +189,9 @@ describe("clap-qualify, live — the known RT-safe and RT-unsafe fixture plugins
       expect(doc.verdict.deciding?.code).toBe(HOSTING_CODE.rtSafetyOwnThreads);
     }
     expect(new Set(docs.map((d) => `${d.verdict.rating} ${d.verdict.deciding?.code}`)).size).toBe(1);
-    // its worker's allocations while the audio thread was armed are a figure: present in at least one run
-    expect(docs.some((d) => (d.measured.rtSafety.otherThreads?.allocationsInRun ?? 0) > 0)).toBe(true);
+    // its worker's allocations while the audio thread was armed are a figure, in every run: the fixture's process() meets
+    // its thread (#236); on the thread's tick alone a loaded runner read none in five (wave n20, run 46587820581)
+    expect(docs.map((d) => (d.measured.rtSafety.otherThreads?.allocationsInRun ?? 0) > 0)).toEqual(docs.map(() => true));
   });
 
   live("a plugin with a thread of its own that only waits: own-threads, no other-thread call", () => {
