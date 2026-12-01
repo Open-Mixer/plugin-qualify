@@ -32,6 +32,10 @@ export type StoredMatch =
       /** The keys (by `keyId`) whose record matched through `file/1` entries of files that are ELF now, and the words of those
        * files: the installed bytes ARE the measured ones, and the record is carried over as `elf-load/1` (store spec 3.8). */
       readonly viaWhole: ReadonlyMap<string, readonly string[]>;
+      /** The keys whose record matched through `file/1` entries that HOLD the installed ELF file's `elf-load/1` digest (a row put by
+       * plugin-qualify 0.23.2 to 0.23.4, which the store files as `file/1`), and the words of those files: carried over under the
+       * same key with the scheme stated. */
+      readonly stated: ReadonlyMap<string, readonly string[]>;
     };
 
 /** One file of the item's pin as the machine has it now: plugin-hostd's word, and its digest in its scheme (none stated: compared as it is). */
@@ -47,9 +51,11 @@ export type WholeDigests = (words: readonly string[]) => ReadonlyMap<string, str
 const schemeOf = (f: { readonly scheme?: string }): string => f.scheme ?? FILE_SCHEME_FILE;
 
 /** Whether an entry of a record is the file now, in the ENTRY's scheme; `viaWhole` when it took the whole-file digest of an ELF file. */
-function entryIs(f: { readonly path: string; readonly sha256: string; readonly scheme?: string }, now: PinNow | undefined, whole: ReadonlyMap<string, string> | undefined): "direct" | "whole" | false {
+function entryIs(f: { readonly path: string; readonly sha256: string; readonly scheme?: string }, now: PinNow | undefined, whole: ReadonlyMap<string, string> | undefined): "direct" | "whole" | "stated" | false {
   if (now === undefined) return false;
   if (now.scheme === undefined || now.scheme === schemeOf(f)) return now.sha256 === f.sha256 ? "direct" : false;
+  // the digest is the installed file's own whatever the entry states: a `file/1` row holding an ELF file's elf-load/1 digest is mislabelled
+  if (now.sha256 === f.sha256) return schemeOf(f) === FILE_SCHEME_FILE && now.scheme === FILE_SCHEME_ELF_LOAD ? "stated" : false;
   // the file is ELF now (its digest elf-load/1) and the entry is a whole file's: the entry's own scheme decides
   return schemeOf(f) === FILE_SCHEME_FILE && now.scheme === FILE_SCHEME_ELF_LOAD && whole?.get(f.path) === f.sha256 ? "whole" : false;
 }
@@ -89,10 +95,14 @@ export function matchStored(
   if (now !== undefined && wholeDigests !== undefined) {
     const need = new Set<string>();
     for (const [, cellsOf] of records)
-      for (const f of cellsOf[0]!.files) if (schemeOf(f) === FILE_SCHEME_FILE && now.find((d) => d.path === f.path)?.scheme === FILE_SCHEME_ELF_LOAD) need.add(f.path);
+      for (const f of cellsOf[0]!.files) {
+        const n = now.find((d) => d.path === f.path);
+        if (schemeOf(f) === FILE_SCHEME_FILE && n?.scheme === FILE_SCHEME_ELF_LOAD && n.sha256 !== f.sha256) need.add(f.path);
+      }
     if (need.size > 0) whole = wholeDigests([...need].sort());
   }
   const viaWhole = new Map<string, readonly string[]>();
+  const stated = new Map<string, readonly string[]>();
   for (const [id, cellsOf] of records) {
     const r = cellsOf[0]!;
     const named = item.format === "clap" ? r.binary_path === item.files[0] : true;
@@ -101,6 +111,8 @@ export function matchStored(
     if (same) {
       const words = r.files.filter((_, i) => how[i] === "whole").map((f) => f.path);
       if (words.length > 0) viaWhole.set(keyId(keyOf(r)), words);
+      const mislabelled = r.files.filter((_, i) => how[i] === "stated").map((f) => f.path);
+      if (mislabelled.length > 0) stated.set(keyId(keyOf(r)), mislabelled);
     }
     if (!same) {
       if (now === undefined) say(`stored: ${storedUri(item, r)}: plugin-hostd named no files for it`);
@@ -128,7 +140,7 @@ export function matchStored(
   }
   if (judged.length === 0) return { status: "ignored", lines, why: atCell.length === 0 ? "cell" : "host" };
   const keys = atCell.map((c) => keyOf(c[0]!));
-  return { status: "applies", keys, lines, viaWhole: new Map([...viaWhole].filter(([id]) => keys.some((k) => keyId(k) === id))) };
+  return { status: "applies", keys, lines, viaWhole: new Map([...viaWhole].filter(([id]) => keys.some((k) => keyId(k) === id))), stated: new Map([...stated].filter(([id]) => keys.some((k) => keyId(k) === id))) };
 }
 
 /**

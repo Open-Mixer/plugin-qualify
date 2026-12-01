@@ -517,6 +517,9 @@ export function wholeDigestsUnder(root: string, paths: readonly string[]): Map<s
  * after it was compared as it always was, so a file touched and not changed is not a changed file. One `pin_digest` call
  * for every file that needs it.
  */
+// The plain digest is tried first. An entry that states a scheme took it from pin_digest's own line, so a state entry stating file/1
+// with an ELF file's elf-load/1 digest cannot exist (the mislabelled row of 0.23.2 to 0.23.4 is the store's, not the state's: that
+// state states no scheme at all, which `directly` compares as it is).
 const directly = (e: FileDigest, f: FileDigest): boolean => e.sha256 === f.sha256 && (e.scheme === undefined || f.scheme === undefined || e.scheme === f.scheme);
 const wholeKind = (e: FileDigest, f: FileDigest): boolean => (e.scheme === undefined || e.scheme === FILE_SCHEME_FILE) && f.scheme === FILE_SCHEME_ELF_LOAD;
 
@@ -1114,8 +1117,12 @@ type StoredTaken = {
   whole: StoredRecord;
   record: QualificationRecord;
   result: StoredResult;
-  /** The words of the `file/1` entries of ELF files this record matched through (the installed bytes are the measured ones), with the pin list now. */
-  viaWhole?: { readonly words: readonly string[]; readonly now: readonly PinNow[] };
+  /**
+   * The words of the `file/1` entries of ELF files this record matched through (the installed bytes are the measured ones): `whole`,
+   * through the whole-file digest; `stated`, holding the installed file's elf-load/1 digest already (a row put by plugin-qualify
+   * 0.23.2 to 0.23.4, filed as `file/1`), with the pin list now.
+   */
+  carry?: { readonly whole: readonly string[]; readonly stated: readonly string[]; readonly now: readonly PinNow[] };
 };
 
 /**
@@ -1167,10 +1174,11 @@ function storedDecision(ctx: SyncContext, item: SyncItem): { readonly taken: rea
     const v = record.verdicts.find((x) => x.host === host);
     if (v !== undefined && outcomeOfVerdict(v) === "unmeasured") return said("rules-newer", `stored: ${label}: judged again, ${v.deciding ?? "unknown"} for ${host}; measured here`);
     const words = match.viaWhole.get(keyId(key));
-    taken.push({ key, whole, record, result: results.find((r) => keyId(shadowKeyOf(r)) === keyId(key))!, ...(words === undefined || !named.ok ? {} : { viaWhole: { words, now: named.files } }) });
+    const mislabelled = match.stated.get(keyId(key));
+    taken.push({ key, whole, record, result: results.find((r) => keyId(shadowKeyOf(r)) === keyId(key))!, ...((words === undefined && mislabelled === undefined) || !named.ok ? {} : { carry: { whole: words ?? [], stated: mislabelled ?? [], now: named.files } }) });
   }
   // a record that is also stored as its own carried-over `elf-load/1` form (an earlier run) is that one: the old row is kept and applies nothing
-  const carried = (t: StoredTaken): string | undefined => (t.viaWhole === undefined ? undefined : migratedRecord(t.record, t.viaWhole.words, t.viaWhole.now)?.sha256);
+  const carried = (t: StoredTaken): string | undefined => (t.carry === undefined ? undefined : migratedRecord(t.record, [...t.carry.whole, ...t.carry.stated], t.carry.now)?.sha256);
   return { taken: taken.filter((t) => { const m = carried(t); return m === undefined || !taken.some((o) => o !== t && o.key.sha256 === m && o.key.format === t.key.format && o.key.uri === t.key.uri && o.key.offer === t.key.offer && o.key.hostClass === t.key.hostClass); }) };
 }
 
@@ -1197,11 +1205,15 @@ function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest
     // a record whose `file/1` entries of ELF files are the installed files' whole-file digests was measured on these very
     // bytes: it is carried over as `elf-load/1`, under the key of the binary's new digest, and measured by nothing. The old
     // row stays (store spec 3.8: migrate, keep old). A record the writer refuses leaves the old one standing, as below.
-    const carried = entry.viaWhole === undefined ? undefined : migratedRecord(record, entry.viaWhole.words, entry.viaWhole.now);
+    const carried = entry.carry === undefined ? undefined : migratedRecord(record, [...entry.carry.whole, ...entry.carry.stated], entry.carry.now);
     if (carried !== undefined) {
       const newKey = { ...key, sha256: carried.sha256 };
       if (putRecord(ctx, newKey, carried.record)) {
-        ctx.log(`stored: ${storedUri(item, result)}: its file/1 digests are the installed files'; recorded as elf-load/1, not measured`);
+        ctx.log(
+          entry.carry!.whole.length > 0
+            ? `stored: ${storedUri(item, result)}: its file/1 digests are the installed files'; recorded as elf-load/1, not measured`
+            : `stored: ${storedUri(item, result)}: its digests are the installed files' elf-load/1 ones, stated file/1; recorded as elf-load/1, not measured`,
+        );
         ctx.migratedRecords?.push(keyLabel(newKey));
         key = newKey;
         record = carried.record;
