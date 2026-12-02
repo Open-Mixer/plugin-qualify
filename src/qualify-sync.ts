@@ -45,10 +45,10 @@ import type { Judgment } from "./probe-judge.js";
 import { probeRunnerTool, qualifyTargets, type ProbeRun } from "./probe-runner.js";
 import { GRID_FULL, cellKey, hostCells, parseGridSpec, type GridCell, type GridSpec } from "./measurement-grid.js";
 import { adapterPass, type AdapterPassOptions, type AdapterPassResult } from "./qualify-adapter-pass.js";
-import { ISOLATED_RESULT, baseSteps, completeIsolated, isolatedCell, missingSteps, judgeIsolatedRun, owesIsolated, pinAfterStep, spawnedIsolatedRunner, type IsolatedRunner } from "./qualify-isolated.js";
+import { ISOLATED_RESULT, RUN_STEP, SLOW_LOAD_RESULT, baseSteps, completeIsolated, isolatedCell, missingSteps, judgeIsolatedRun, owesIsolated, pinAfterStep, spawnedIsolatedRunner, type IsolatedRunner } from "./qualify-isolated.js";
 import { lv2World, rejudgeFromRows, rejudgeState, rejudgeToolName, memoryPass, type MemoryPassResult, type RejudgeResult } from "./qualify-rejudge.js";
 import { memoryBoundOf, parseMemoryLimit, type MemoryBound } from "./memory-bound.js";
-import { QUALIFICATION_RECORD_SCHEMA, buildQualificationRecord, descriptorNamePart, latencyNeverTaken, probeCopyFileName, storedForm, type NotMeasured, type QualificationRecord } from "./qualification-record.js";
+import { QUALIFICATION_RECORD_SCHEMA, buildQualificationRecord, descriptorNamePart, latencyNeverTaken, probeCopyFileName, storedForm, type NotMeasured, type QualificationRecord, type RunStep } from "./qualification-record.js";
 import { sha256Hex } from "./probe-output.js";
 import { pinDigestsOf, pinFileOf, wholeDigestsUnder, wholeFileDigests, type PinFileDigest } from "./pin-digest.js";
 import { ADMIT_STEP_MS_ENV, DESCRIPTOR_DIR_STATE_SUBDIR, FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, fileSchemeOf, DESCRIPTOR_DIR_SYSTEM, MEMORY_PASS_PROBE_NOTES, QUALIFY_QUANTA, QUALIFY_RATES } from "./qualify-declarations.js";
@@ -79,7 +79,7 @@ export const SYNC_SETTINGS: readonly SyncSetting[] = [
   { key: "host_profile", meaning: "the host the verdict is for (a shipped profile id)", default: "omx-clap-host" },
   { key: "grid", meaning: "the cells measured: full (every rate at every block size, 16 cells), hosts (the fast option: the host's and the console tiers' rate/quantum, then 512 at every rate; also --grid-hosts), or <rate>/<quantum>,...", default: "full" },
   { key: "cells_per_plugin_budget", meaning: "measure at most the first n cells of the grid a plugin; 0 is every cell", default: "0" },
-  { key: "memory_limit", meaning: "the memory bound of every run: bytes, or with K, M, G; off for none; past it a cell is probe.oom", default: "half of the RAM" },
+  { key: "memory_limit", meaning: "the memory bound of every run: bytes, or with K, M, G; off for none; past it a cell is probe.oom", default: "half of the RAM, and under the unit's memory cap" },
   { key: "memory_notes", meaning: "the notes an instrument that declares no voice capacity holds in a --memory-only run, 1 to 128 (basis probe)", default: String(MEMORY_PASS_PROBE_NOTES) },
   { key: "settle_s", meaning: "wait until the plugin directories have been quiet this long before a run", default: "0" },
   { key: "host_class", meaning: "the machine class the stored records are read and written for (a word of the store: rpi5, x86-64)", default: "the board's own from the device tree (rpi5 on a Raspberry Pi 5), else none" },
@@ -830,13 +830,15 @@ function schemed<F extends { readonly path: string; readonly sha256: string; rea
 }
 
 /** Each judged run of a pass as the plugins it qualified: the record written, the pin taken, the outcome. */
-function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes: Buffer; judgment: Judgment; stderr?: readonly Buffer[] }[], describeProblem?: string): SyncPlugin[] {
+function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes: Buffer; judgment: Judgment; stderr?: readonly Buffer[] }[], describeProblem?: string, slowLoad?: RunStep): SyncPlugin[] {
   const host = ctx.settings.hostProfile.id;
   const entries = runs.map(({ bytes, judgment }) => {
     // the probe output is evidence the record names (its name, SHA-256 and size); no copy of it is kept beside the store
     const record = buildQualificationRecord(judgment, { file: probeCopyFileName(judgment.output), sha256: sha256Hex(bytes), bytes: bytes.length }, QUICK_NOT_MEASURED);
     const key: ShadowKey = { sha256: record.binary.sha256, format: record.plugin.format, uri: record.plugin.id, offer: judgment.output.offer.id, hostClass: ctx.settings.hostClass };
     const steps = baseSteps(record, describeProblem);
+    // the slow-load run happened: the record says so, and a record of every cell timed out that lacks it is a judge's of before the run
+    if (slowLoad !== undefined) steps.push(slowLoad);
     let pin = withHostdFiles(ctx, judgmentPinEntries(judgment, host)[0]);
     let { outcome, code } = outcomeOf(judgment, host);
     if (owesIsolated(record)) {
@@ -883,20 +885,64 @@ function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes:
   return here.length > 0 || entries.length === 0 ? here : [entries[0]!.plugin];
 }
 
-function runPass(ctx: SyncContext, target: Parameters<typeof qualifyTargets>[0][number], env: Readonly<Record<string, string | undefined>>) {
+/** One pass of the probe runner over the target; `wallS` and `cellsPerPluginBudget` are the settings' unless a run names its own. */
+function runPass(ctx: SyncContext, target: Parameters<typeof qualifyTargets>[0][number], env: Readonly<Record<string, string | undefined>>, own: { readonly wallS?: number; readonly cellsPerPluginBudget?: number } = {}) {
   const s = ctx.settings;
   return qualifyTargets([target], {
     rates: QUALIFY_RATES,
     quanta: QUALIFY_QUANTA,
     grid: s.grid,
-    cellsPerPluginBudget: s.cellsPerPluginBudget,
+    cellsPerPluginBudget: own.cellsPerPluginBudget ?? s.cellsPerPluginBudget,
     ...(s.memory === undefined ? {} : { memory: s.memory }),
     profiles: [s.hostProfile],
-    wallS: s.budgetS,
+    wallS: own.wallS ?? s.budgetS,
     env,
     // mod-host and jalv are admitted on the device's LV2 directories, not on the one-bundle world the probe measures in
     admissionLv2Path: s.lv2Dirs,
   });
+}
+
+/**
+ * How many times the budget a plugin that timed out loading gets, once, to tell a slow load from a hang. On a Raspberry Pi 5 a
+ * soundfont instrument (FluidPlug's 25), a plugin planning its FFTs (ZamVerb, mbeq, pitchScaleHQ, gx_detune), a sampler of many
+ * voices (LSP multisampler x24, x48) or Pianoteq ran out of the 60 s budget before the child ever instantiated the plugin
+ * (2026-12-02: 38 of 1 425 plugins recorded `probe.timeout` at the `lifecycle` step with no `instantiate` step), and a budget
+ * sized for a sweep's cell is not the measure of a load.
+ */
+export const SLOW_LOAD_FACTOR = 4;
+
+/** The step the child reports once the plugin is instantiated; a timeout before it is a load that never ended. */
+const INSTANTIATE_STEP = "instantiate";
+
+/**
+ * Whether a pass saw the plugin only loading: every cell of every run timed out and no run reached its `instantiate` step. A pass
+ * with no run (a failure before the runner) is not that; nor is a timeout of a plugin that did instantiate, which is the plugin's.
+ */
+export function timedOutLoading(runs: readonly { readonly judgment: Pick<Judgment, "output"> }[]): boolean {
+  if (runs.length === 0) return false;
+  const timeout = probeOutcome("probeTimeout");
+  return runs.every(({ judgment: { output } }) => output.grid.length > 0 && output.grid.every((c) => c.outcome === timeout) && !output.steps.some((s) => s.step === INSTANTIATE_STEP));
+}
+
+/**
+ * The pass of a target, with the slow-load run (2026-12-02): a plugin that timed out before instantiating under the budget is run
+ * once more, its first cell alone, under {@link SLOW_LOAD_FACTOR} times the budget. One that instantiates then is measured whole
+ * under that longer clock, and its record says so (`limits`); one that times out again is a hang, and the first pass is what is
+ * recorded. A hang costs the sweep one longer run beyond its cells, never a longer run per cell.
+ */
+function measuredPass(ctx: SyncContext, uri: string, target: Parameters<typeof qualifyTargets>[0][number], env: Readonly<Record<string, string | undefined>>): { readonly pass: ReturnType<typeof runPass>; readonly slowLoad?: RunStep } {
+  const first = runPass(ctx, target, env);
+  if (!timedOutLoading(first.runs)) return { pass: first };
+  const budget = ctx.settings.budgetS;
+  const longer = budget * SLOW_LOAD_FACTOR;
+  ctx.log(`${uri}: timed out under ${String(budget)} s before instantiating: a slow load or a hang; one cell once more under ${String(longer)} s tells them apart`);
+  const oneCell = runPass(ctx, target, env, { wallS: longer, cellsPerPluginBudget: 1 });
+  if (oneCell.runs.length === 0 || timedOutLoading(oneCell.runs)) {
+    ctx.log(`${uri}: timed out under ${String(longer)} s too; recorded as the run under ${String(budget)} s`);
+    return { pass: first, slowLoad: { step: RUN_STEP.slowLoad, result: SLOW_LOAD_RESULT.timedOut, detail: `timed out before instantiating under ${String(budget)} s and under ${String(longer)} s` } };
+  }
+  ctx.log(`${uri}: instantiated under ${String(longer)} s: a slow load; measured whole under that clock`);
+  return { pass: runPass(ctx, target, env, { wallS: longer }), slowLoad: { step: RUN_STEP.slowLoad, result: SLOW_LOAD_RESULT.instantiated, detail: `timed out before instantiating under ${String(budget)} s; measured under ${String(longer)} s` } };
 }
 
 /**
@@ -975,10 +1021,10 @@ function qualifyClap(ctx: SyncContext, item: SyncItem): SyncPlugin[] {
       out.push({ uri, outcome: "unmeasured", code: SYNC_CODE.scanRefused, detail: p.error });
       continue;
     }
-    const pass = runPass(ctx, { format: "clap", uri: `urn:clap:${p.id}`, bundle: item.root, binary: item.files[0]!, binaryPath: file }, ctx.env);
+    const { pass, slowLoad } = measuredPass(ctx, uri, { format: "clap", uri: `urn:clap:${p.id}`, bundle: item.root, binary: item.files[0]!, binaryPath: file }, ctx.env);
     for (const f of pass.failures) out.push({ uri, outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: f.problem });
     const problem = descriptorFailed.get(p.id);
-    out.push(...judgedPlugins(ctx, item, pass.runs, problem).map((j) => (problem === undefined ? j : { ...j, descriptorProblem: problem })));
+    out.push(...judgedPlugins(ctx, item, pass.runs, problem, slowLoad).map((j) => (problem === undefined ? j : { ...j, descriptorProblem: problem })));
   }
   return out;
 }
@@ -986,8 +1032,8 @@ function qualifyClap(ctx: SyncContext, item: SyncItem): SyncPlugin[] {
 /** An LV2 plugin, measured in a world of its own bundle only, as plugin-hostd runs a pinned LV2 plugin. */
 function qualifyLv2(ctx: SyncContext, item: SyncItem): SyncPlugin[] {
   return lv2World(item.root, (world) => {
-    const pass = runPass(ctx, { format: "lv2", uri: item.uri!, bundle: item.root }, { ...ctx.env, LV2_PATH: world });
-    return [...pass.failures.map((f): SyncPlugin => ({ uri: item.uri!, outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: f.problem })), ...judgedPlugins(ctx, item, pass.runs)];
+    const { pass, slowLoad } = measuredPass(ctx, item.uri!, { format: "lv2", uri: item.uri!, bundle: item.root }, { ...ctx.env, LV2_PATH: world });
+    return [...pass.failures.map((f): SyncPlugin => ({ uri: item.uri!, outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: f.problem })), ...judgedPlugins(ctx, item, pass.runs, undefined, slowLoad)];
   });
 }
 
@@ -1184,25 +1230,44 @@ function storedDecision(ctx: SyncContext, item: SyncItem): { readonly taken: rea
   return { taken: taken.filter((t) => { const m = carried(t); return m === undefined || !taken.some((o) => o !== t && o.key.sha256 === m && o.key.format === t.key.format && o.key.uri === t.key.uri && o.key.offer === t.key.offer && o.key.hostClass === t.key.hostClass); }) };
 }
 
+type StoredDecision = ReturnType<typeof storedDecision>;
+
+/** Whether a decision carries a record over from `file/1` to `elf-load/1` ({@link takeStored} puts it under the binary's new key). */
+const carriesOver = (decision: StoredDecision): boolean => "taken" in decision && decision.taken.some((t) => t.carry !== undefined && migratedRecord(t.record, [...t.carry.whole, ...t.carry.stated], t.carry.now) !== undefined);
+
+/**
+ * What an entry recorded as it is owes when its record still states `file/1` for a file that is ELF now (#224, store spec 3.8):
+ * `undefined` when nothing (no such file, or none of its files is ELF now); the store's decision when a record of the installed
+ * bytes stands (carried over to `elf-load/1`, or already of it: {@link takeStored} applies it and the state follows, nothing is
+ * measured); else the reason it is measured, by name, as the queue says it (#204). plugin-hostd matches an ELF file by `elf-load/1`
+ * only, so a `file/1` record of other bytes, one the source left unmeasured, or none for this class answers for nothing on the
+ * machine (2026-12-02: 118 of a Raspberry Pi 5's 1 425 plugins, 78 of other bytes, 26 unmeasured at the source, 12 of no record,
+ * skipped as recorded while plugin-db found no record of them): such a plugin is measured as a changed one is, and queued as one.
+ * The files are digested again, not from the state's stat cache, which would hand back the whole-file digests it holds.
+ */
+export function migrationOwed(ctx: SyncContext, item: SyncItem, entry: SyncEntry): { readonly files: FileDigest[]; readonly decision: StoredDecision } | { readonly files: FileDigest[]; readonly reason: RequalifyReason; readonly detail: string } | undefined {
+  if (!migrationMayBeOwed(item.root, entry)) return undefined;
+  const files = digestFiles(item.root, [...new Set([...item.files, ...entry.files.map((f) => f.path)])]);
+  if (files === undefined || !files.some((f) => f.scheme === FILE_SCHEME_ELF_LOAD)) return undefined;
+  const decision = storedDecision(ctx, item);
+  if ("taken" in decision) return { files, decision };
+  return { files, reason: decision.reason, detail: decision.detail };
+}
+
 /**
  * The item's entry taken from the store's records, or `undefined` when it is to be measured: no record finds it, or the
- * ones that do were not taken, each reason said ({@link storedDecision}). The match is the pin (`pin-match.ts`): the key
- * and the exact set of the item's files. Of a key, the record taken is the one the store says answers the machine's cell
- * (the first cell the sync runs at), whole: `QualificationStore.recordAt`, the store's claim. Two sets of the base may
- * hold a key at one cell; which one answers is the store's rule (the reference tier, then the set measured later), read
- * here and never decided here (#152). That record must hold every cell the sync runs at, as any record taken must (#317).
- * Its descriptors are written as a measured item's are: a `.clap` is scanned for them (the scan lists the plugins and
- * measures nothing), an LV2 plugin joins the run's descriptor pass.
+ * ones that do were not taken, each reason said ({@link storedDecision}, or `decided` when the caller read it). The match is
+ * the pin (`pin-match.ts`): the key and the exact set of the item's files. Of a key, the record taken is the one the store
+ * says answers the machine's cell (the first cell the sync runs at), whole: `QualificationStore.recordAt`, the store's claim.
+ * Two sets of the base may hold a key at one cell; which one answers is the store's rule (the reference tier, then the set
+ * measured later), read here and never decided here (#152). That record must hold every cell the sync runs at, as any record
+ * taken must (#317). Its descriptors are written as a measured item's are: a `.clap` is scanned for them (the scan lists the
+ * plugins and measures nothing), an LV2 plugin joins the run's descriptor pass.
  */
-function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest[], migrateOnly = false): SyncEntry | undefined {
+function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest[], decided?: StoredDecision): SyncEntry | undefined {
   const started = Date.now();
   const host = ctx.settings.hostProfile.id;
-  const decision = storedDecision(ctx, item);
-  // an entry recorded as it is that owes only its carrying over: no other decision of the store is applied to it, nothing is measured
-  if (migrateOnly && (!("taken" in decision) || !decision.taken.some((t) => t.carry !== undefined && migratedRecord(t.record, [...t.carry.whole, ...t.carry.stated], t.carry.now) !== undefined))) {
-    ctx.log(`${item.key}: not recorded as elf-load/1: ${"taken" in decision ? "no record of the store holds file/1 digests that are the installed files'" : decision.detail}; skipped as recorded`);
-    return undefined;
-  }
+  const decision = decided ?? storedDecision(ctx, item);
   if (!("taken" in decision)) return undefined;
   const taken = decision.taken;
   const plugins: SyncPlugin[] = [];
@@ -1647,6 +1712,11 @@ export function requalifyQueue(settings: SyncSettings, options: QueueOptions = {
       const owed = retry === undefined ? figureOwed(entry!, ctx.store) : undefined;
       if (retry !== undefined) queue(item, "unmeasured-here", `left unmeasured here last run (${retry})`);
       else if (owed !== undefined) queue(item, "rules-newer", `its record never took the ${owed} figure (a probe from before that pass)`);
+      else if (settings.distributed) {
+        // its record still states file/1 for an ELF file and cannot be carried over: a run measures it (#224)
+        const migration = migrationOwed(ctx, item, entry!);
+        if (migration !== undefined && "reason" in migration) queue(item, migration.reason, `${migration.detail}; its record states file/1 for an ELF file and cannot be carried over to elf-load/1`);
+      }
       continue;
     }
     if (sameBinaryElsewhere(item, entry) !== undefined) continue;
@@ -1801,14 +1871,20 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         const loaded = recorded.same && options.underLoad !== true && entries[item.key]!.runCondition === MEASURED_UNDER_LOAD;
         const retry = recorded.same ? (loaded ? MEASURED_UNDER_LOAD : entries[item.key]!.plugins.map(machineReason).find((r) => r !== undefined)) : undefined;
         const owed = recorded.same && options.force !== true && retry === undefined ? figureOwed(entries[item.key]!, ctx.store) : undefined;
+        // an entry recorded as it is whose record cannot be carried over to elf-load/1: measured here, from these digests (#224)
+        let unmigrated: FileDigest[] | undefined;
         if (recorded.same && options.force !== true && retry === undefined && owed === undefined) {
           // recorded as it is, but its record is still stated file/1 for an ELF file: carried over to elf-load/1, measured by nothing (#224)
           const was = entries[item.key]!;
-          // the files digested again, not from the state's stat cache (which would hand back the whole-file digests it holds)
-          const now = settings.distributed && migrationMayBeOwed(item.root, was) ? digestFiles(item.root, [...new Set([...item.files, ...was.files.map((f) => f.path)])]) : undefined;
-          if (now !== undefined && now.some((n) => n.scheme === FILE_SCHEME_ELF_LOAD)) {
-            const migrated = takeStored(ctx, item, now, true);
+          const migration = settings.distributed ? migrationOwed(ctx, item, was) : undefined;
+          if (migration === undefined) {
+            if (pass === 0) count.skipped += was.plugins.length;
+            continue;
+          }
+          if ("decision" in migration) {
+            const migrated = takeStored(ctx, item, migration.files, migration.decision);
             if (migrated !== undefined) {
+              if (!carriesOver(migration.decision)) log(`${item.key}: its record of elf-load/1 stands; the state follows it, nothing measured`);
               const { distributed: _set, ...rest } = migrated;
               entries[item.key] = { ...rest, ...(was.distributed === undefined ? {} : { distributed: was.distributed }) };
               if (item.format === "lv2") lv2Pinned.push(...migrated.plugins.filter((p) => p.pin !== undefined).map((p) => p.uri));
@@ -1816,13 +1892,15 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
               writeFileWhole(settings.stateFile, `${JSON.stringify(state, null, 1)}\n`);
               continue;
             }
+            if (pass === 0) count.skipped += was.plugins.length;
+            continue;
           }
-          if (pass === 0) count.skipped += entries[item.key]!.plugins.length;
-          continue;
+          log(`${item.key}: not recorded as elf-load/1: ${migration.detail} (${migration.reason}); measured again`);
+          unmigrated = migration.files;
         }
         // an LV2 plugin a host now loads from another bundle with the same binary (a complement that restates its TTL,
         // #199): the record stands, keyed by its uri and its binary; only the bundle, its files and the pins' files move
-        const moved = options.force === true ? undefined : sameBinaryElsewhere(item, entries[item.key]);
+        const moved = options.force === true || unmigrated !== undefined ? undefined : sameBinaryElsewhere(item, entries[item.key]);
         if (moved !== undefined) {
           entries[item.key] = { ...moved, plugins: moved.plugins.map((p) => ({ ...p, ...(p.pin === undefined ? {} : { pin: withHostdFiles(ctx, p.pin) }) })) };
           if (item.format === "lv2") lv2Pinned.push(...entries[item.key]!.plugins.filter((p) => p.pin !== undefined).map((p) => p.uri));
@@ -1835,12 +1913,13 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         if (loaded) log(`${item.key}: measured last run with the engine playing (${MEASURED_UNDER_LOAD}); measured again`);
         else if (recorded.same && retry !== undefined) log(`${item.key}: unmeasured last run by the machine (${retry}); measured again`);
         if (owed !== undefined) log(`${item.key}: its record never took the ${owed} figure (a probe from before that pass); measured again`);
-        const files = recorded.files ?? digestFiles(item.root, item.files);
+        const files = unmigrated ?? recorded.files ?? digestFiles(item.root, item.files);
         if (files === undefined) {
           log(`${item.key}: a file of it cannot be read; skipped this run`);
           continue;
         }
-        const taken = options.force === true || !settings.distributed ? undefined : takeStored(ctx, item, files);
+        // the store was asked once about an entry it could not carry over, and said no record of its bytes stands
+        const taken = options.force === true || !settings.distributed || unmigrated !== undefined ? undefined : takeStored(ctx, item, files);
         if (taken !== undefined) {
           entries[item.key] = taken;
           if (item.format === "lv2") lv2Pinned.push(...taken.plugins.filter((p) => p.pin !== undefined).map((p) => p.uri));
@@ -1911,17 +1990,43 @@ export function lv2DescriptorFailure(status: number | null, error: string | unde
   return `LV2 descriptors not all written (${error ?? `exit ${String(status)}`}): ${stderr.trim().split("\n").slice(-3).join("; ")}`;
 }
 
-/** The descriptors of the LV2 plugins qualified this run, in one pass of the LV2 scanner; a failure is named. */
+/**
+ * At most this many LV2 plugins one `scan.py` process describes. The process holds every descriptor and catalog row it builds
+ * until it ends, beside lilv's world of the whole search path, so a pass over a device's plugins in one process grows with the
+ * device: on a Raspberry Pi 5 the pass over the 1 499 plugins a run carried over ended OOM-killed at the unit's cap
+ * (2026-12-02). In batches, what one process holds is bounded by this number, whatever the device holds.
+ */
+export const LV2_DESCRIPTOR_BATCH = 50;
+
+/**
+ * The uris of a descriptor pass in batches of at most `size`, in their order, each uri once. A size that is not a whole number of
+ * 1 or more is refused by name.
+ */
+export function descriptorBatches(uris: readonly string[], size: number = LV2_DESCRIPTOR_BATCH): string[][] {
+  if (!Number.isInteger(size) || size < 1) throw new RangeError(`descriptor batch size ${String(size)}: a whole number, 1 or more`);
+  const once = [...new Set(uris)];
+  const out: string[][] = [];
+  for (let i = 0; i < once.length; i += size) out.push(once.slice(i, i + size));
+  if (out.reduce((n, b) => n + b.length, 0) !== once.length) throw new Error("descriptor batches: a uri was lost or repeated");
+  return out;
+}
+
+/**
+ * The descriptors of the LV2 plugins qualified this run, in passes of the LV2 scanner of at most {@link LV2_DESCRIPTOR_BATCH}
+ * plugins each, every pass under its own time; a failure is named, and the next batch still runs.
+ */
 function writeLv2Descriptors(ctx: SyncContext, uris: readonly string[]): void {
   if (uris.length === 0) return;
   const out = mkdtempSync(join(tmpdir(), "plugin-qualify-sync-scan-"));
   try {
-    const r = spawnSync(
-      "python3",
-      [join(toolsDir(), "scan.py"), "--descriptor-dir", ctx.settings.descriptorDir, "--out", join(out, "catalog.json"), ...uris],
-      { encoding: "utf8", timeout: ctx.settings.budgetS * 1000 * Math.max(1, Math.ceil(uris.length / 10)), env: { ...ctx.env, LV2_PATH: ctx.settings.lv2Dirs.join(":") } },
-    );
-    if (r.status !== 0) ctx.log(lv2DescriptorFailure(r.status, r.error?.message, r.stderr ?? ""));
+    for (const batch of descriptorBatches(uris)) {
+      const r = spawnSync(
+        "python3",
+        [join(toolsDir(), "scan.py"), "--descriptor-dir", ctx.settings.descriptorDir, "--out", join(out, "catalog.json"), ...batch],
+        { encoding: "utf8", timeout: ctx.settings.budgetS * 1000 * Math.max(1, Math.ceil(batch.length / 10)), env: { ...ctx.env, LV2_PATH: ctx.settings.lv2Dirs.join(":") } },
+      );
+      if (r.status !== 0) ctx.log(lv2DescriptorFailure(r.status, r.error?.message, r.stderr ?? ""));
+    }
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

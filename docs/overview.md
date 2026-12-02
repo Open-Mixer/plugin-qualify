@@ -843,6 +843,15 @@ the probe, added alone under a plugin-hostd of its own on a private JACK server,
 record's `run` keeps its id and gains the step, and the pin follows it; nothing else is measured. A step the machine could
 not run stays owed.
 
+**A timeout before the plugin instantiated is a load, not a run.** A plugin whose every cell timed out with no
+`instantiate` step reached (a soundfont instrument loading its bank, a convolution reverb planning its FFTs, Pianoteq, on
+a Raspberry Pi 5 under the 60 s budget: 38 of 1 425 plugins, 2026-12-02) is run once more, its first cell alone, under
+four times the budget (`SLOW_LOAD_FACTOR`). One that instantiates then is a slow load, measured whole under the longer
+clock, and its record's `limits` say so; one that times out again is a hang, recorded as the budget's run. Either way
+the record's `run` gains a `slow-load` step (`instantiated` or `timed-out`), and a record of every cell timed out that
+lacks the step, a judge's from before the run, is measured again (`rules-newer`). A hang costs a sweep one longer run
+beyond its cells, never a longer run per cell.
+
 **The CLAP thread pool is granted by measuring it.** omx-clap-host can run a plugin's `clap.thread-pool` tasks on helper
 threads, one per core of the worker's cpu set but one, and plugin-hostd starts a worker with the pool only for a plugin
 whose pin says `pool=cores`. The pool step is the one place that writes that word. A CLAP plugin that was not refused is
