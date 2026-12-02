@@ -42,7 +42,8 @@ jobs:
       id-token: write
     steps:
       # git before the checkout, so the tree is a git checkout (src/shipped-scripts-executable.test.ts reads its modes)
-      - run: dnf install -y --setopt=install_weak_deps=False git
+      # libatomic: the node setup-node puts here (26.x) links libatomic.so.1, which fedora:45 does not carry (#234)
+      - run: dnf install -y --setopt=install_weak_deps=False git libatomic
 
       - uses: actions/checkout@v4
       # the checkout is owned by the runner's uid, the container runs as root: git refuses it as dubious ownership

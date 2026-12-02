@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.21.3
+Version:        0.21.4
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -241,6 +241,11 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Wed Dec 02 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.4-1
+- The npm publish job installs libatomic in its fedora:45 container, so node runs and
+  npm finally carries the qualification reader without the 1.1.0 domain floor
+  (0.21.3 never reached npm).
+
 * Thu Nov 26 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.3-1
 - Published by the devel release of the full matrix (every Fedora release
   and architecture, every Debian cell), with every change merged to devel
