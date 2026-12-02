@@ -245,6 +245,85 @@ describe("a record of whole files' digests, carried over to elf-load/1 (#224)", 
   });
 });
 
+/**
+ * The state a machine holds that has run a sync before the schemes: every digest of the entry, of its record's key and of its pin a whole
+ * file's, none stating a scheme. Made from a state of today's, since the entry is otherwise the same.
+ */
+function downgradeState(stateFile: string, clap: string): void {
+  const state = JSON.parse(readFileSync(stateFile, "utf8")) as SyncState;
+  const w = whole(clap);
+  const old = (fs: { path: string; sha256: string; scheme?: string }[]) => fs.map(({ scheme: _s, ...f }) => ({ ...f, sha256: w }));
+  const entries = Object.fromEntries(Object.entries(state.entries).map(([k, e]) => [k, { ...e, files: old(e.files as never) as never, plugins: e.plugins.map((p) => ({ ...p, ...(p.record === undefined ? {} : { record: { ...p.record, sha256: w } }), ...(p.pin === undefined ? {} : { pin: { ...p.pin, integrity: { ...p.pin.integrity, files: old(p.pin.integrity.files as never) } } }) })) }]));
+  writeFileSync(stateFile, `${JSON.stringify({ ...state, entries }, null, 1)}\n`);
+}
+
+describe("an entry recorded as it is, whose record still states file/1 (#224, found by the Pi proof)", () => {
+  for (const layer of ["base", "user"] as const) {
+    it(`a ${layer}-layer record of whole files' digests, a state that is the same bytes: recorded as elf-load/1, nothing measured, the state follows, and the next run changes nothing`, async (ctx) => {
+      needsPinDigest(ctx);
+      const m = machine(`owed-${layer}`, elf(`loaded code ${layer}`, `debug ${layer}`));
+      const seeded = (): FakeStore => {
+        const stored = storedFixture(m.clap, { layer, hostClass: CLASS });
+        if (layer === "user") {
+          const f = fakeStore();
+          new QualificationStore("user", { run: f.run }).put(shadowKeyOf(stored), stored.record);
+          return f;
+        }
+        return fakeStore({ base: [{ ...stored, set: "zynthian-vangelis" }] });
+      };
+      // the state of the machine as a sync before the schemes left it: made by a first run, then stated as it was
+      await sync(m, seeded());
+      downgradeState(m.settings.stateFile, m.clap);
+      const fake = seeded();
+      const old = fake.user().length === 0 ? fake.base[0]! : fake.user()[0]!;
+      expect(old.sha256).toBe(whole(m.clap));
+      const putsBefore = puts(fake);
+      const { summary, lines } = await sync(m, fake);
+      const uri = `clap:${m.clap}#${FIXTURE_CLAP_ID}`;
+      expect(existsSync(m.marker), "the probe runner was started").toBe(false);
+      expect(lines).toContain(`stored: ${uri}: its file/1 digests are the installed files'; recorded as elf-load/1, not measured`);
+      expect(lines.some((l) => /1 record recorded as elf-load\/1/.test(l))).toBe(true);
+      expect([summary.skipped, summary.distributed, summary.migrated, measured(summary)]).toEqual([0, 0, 1, 0]);
+      expect(summaryLine(summary)).toMatch(/recorded as elf-load\/1 1, /);
+      expect(puts(fake) - putsBefore).toBe(1);
+      const fresh = fake.user().find((u) => u.sha256 !== old.sha256)!;
+      expect(fresh.sha256).toBe(elfLoad(m.clap));
+      expect(fresh.record.binary.files).toEqual([{ path: "plate.clap", sha256: elfLoad(m.clap), scheme: "elf-load/1" }]);
+      if (layer === "user") expect(fake.user().find((u) => u.sha256 === old.sha256)!.record.binary.files).toEqual([{ path: "plate.clap", sha256: whole(m.clap) }]);
+      const state = JSON.parse(readFileSync(m.settings.stateFile, "utf8")) as SyncState;
+      const entry = Object.values(state.entries)[0]!;
+      expect(entry.files.map((f) => [f.path, f.sha256, f.scheme])).toEqual([["plate.clap", elfLoad(m.clap), "elf-load/1"]]);
+      expect(entry.plugins[0]!.record!.sha256).toBe(elfLoad(m.clap));
+      expect(entry.plugins[0]!.pin!.integrity.files).toEqual([{ path: "plate.clap", sha256: elfLoad(m.clap), scheme: "elf-load/1" }]);
+      expect(entry.distributed).toBe(layer === "base" ? "zynthian-vangelis" : undefined);
+      const written = readFileSync(m.settings.stateFile, "utf8");
+      const putsAfter = puts(fake);
+      const again = await sync(m, fake);
+      expect([again.summary.skipped, again.summary.distributed, again.summary.migrated, measured(again.summary)]).toEqual([1, 0, undefined, 0]);
+      expect(puts(fake)).toBe(putsAfter);
+      expect(readFileSync(m.settings.stateFile, "utf8")).toBe(written);
+    });
+  }
+
+  it("the installed file is not the one recorded: it stays skipped as before, not measured here, and the log says why", async (ctx) => {
+    needsPinDigest(ctx);
+    const m = machine("owed-not", elf("loaded code N", "debug N"));
+    const fake = fakeStore();
+    seedFile1(fake, m.clap);
+    await sync(m, fake);
+    downgradeState(m.settings.stateFile, m.clap);
+    // the store holds a record of other bytes only: the migration cannot be done, and nothing may be measured for it
+    const other = fakeStore();
+    const stored = storedFixture(m.clap, { layer: "user", hostClass: CLASS });
+    const wrong = "ab".repeat(32);
+    new QualificationStore("user", { run: other.run }).put({ ...shadowKeyOf(stored), sha256: wrong }, { ...stored.record, binary: { ...stored.record.binary, sha256: wrong, files: [{ path: "plate.clap", sha256: wrong }] } });
+    const { summary, lines } = await sync(m, other);
+    expect(existsSync(m.marker)).toBe(false);
+    expect([summary.skipped, summary.migrated, measured(summary)]).toEqual([1, undefined, 0]);
+    expect(lines.filter((l) => /not recorded as elf-load\/1/.test(l))).toHaveLength(1);
+  });
+});
+
 describe("a stand-in reader of before the schemes (f)", () => {
   it("prints no scheme, and its entries read as file/1; a reader that has them prints it always", () => {
     const clap = join(scratch, "f", "plate.clap");
