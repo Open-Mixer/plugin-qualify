@@ -249,11 +249,11 @@ describe("a record of whole files' digests, carried over to elf-load/1 (#224)", 
  * The state a machine holds that has run a sync before the schemes: every digest of the entry, of its record's key and of its pin a whole
  * file's, none stating a scheme. Made from a state of today's, since the entry is otherwise the same.
  */
-function downgradeState(stateFile: string, clap: string): void {
+function downgradeState(stateFile: string, clap: string, measuredHere = false): void {
   const state = JSON.parse(readFileSync(stateFile, "utf8")) as SyncState;
   const w = whole(clap);
   const old = (fs: { path: string; sha256: string; scheme?: string }[]) => fs.map(({ scheme: _s, ...f }) => ({ ...f, sha256: w }));
-  const entries = Object.fromEntries(Object.entries(state.entries).map(([k, e]) => [k, { ...e, files: old(e.files as never) as never, plugins: e.plugins.map((p) => ({ ...p, ...(p.record === undefined ? {} : { record: { ...p.record, sha256: w } }), ...(p.pin === undefined ? {} : { pin: { ...p.pin, integrity: { ...p.pin.integrity, files: old(p.pin.integrity.files as never) } } }) })) }]));
+  const entries = Object.fromEntries(Object.entries(state.entries).map(([k, e]) => [k, { ...e, ...(measuredHere ? { distributed: undefined } : {}), files: old(e.files as never) as never, plugins: e.plugins.map((p) => ({ ...p, ...(p.record === undefined ? {} : { record: { ...p.record, sha256: w } }), ...(p.pin === undefined ? {} : { pin: { ...p.pin, integrity: { ...p.pin.integrity, files: old(p.pin.integrity.files as never) } } }) })) }]));
   writeFileSync(stateFile, `${JSON.stringify({ ...state, entries }, null, 1)}\n`);
 }
 
@@ -273,7 +273,7 @@ describe("an entry recorded as it is, whose record still states file/1 (#224, fo
       };
       // the state of the machine as a sync before the schemes left it: made by a first run, then stated as it was
       await sync(m, seeded());
-      downgradeState(m.settings.stateFile, m.clap);
+      downgradeState(m.settings.stateFile, m.clap, layer === "user");
       const fake = seeded();
       const old = fake.user().length === 0 ? fake.base[0]! : fake.user()[0]!;
       expect(old.sha256).toBe(whole(m.clap));

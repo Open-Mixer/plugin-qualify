@@ -601,6 +601,29 @@ export function figureOwed(entry: Pick<SyncEntry, "plugins">, store: Qualificati
   return undefined;
 }
 
+/**
+ * Whether a recorded entry may owe its carrying over to `elf-load/1` (#224): a file of it is stated `file/1` (or states nothing)
+ * and is an ELF file now (its first four bytes), the only kind whose digest changed scheme. Decided from the state and the file's
+ * head, reading nothing of the store and hashing nothing: the sync then digests that entry's files and asks the store about that
+ * entry alone ({@link takeStored}, `migrateOnly`). An entry already carried over states `elf-load/1` and is never asked.
+ */
+export function migrationMayBeOwed(root: string, entry: Pick<SyncEntry, "files">): boolean {
+  return entry.files.some((f) => {
+    if (fileSchemeOf(f) !== FILE_SCHEME_FILE) return false;
+    try {
+      const fd = openSync(pinFileOf(root, f.path), "r");
+      try {
+        const head = Buffer.alloc(4);
+        return readSync(fd, head, 0, 4, 0) === 4 && head.equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]));
+      } finally {
+        closeSync(fd);
+      }
+    } catch {
+      return false;
+    }
+  });
+}
+
 /** What the quick qualification never measures, stated in every record it writes. */
 export const QUICK_NOT_MEASURED: readonly NotMeasured[] = [{ dimension: "stability", code: HOSTING_CODE.stabilityUnsoaked }];
 
@@ -1171,10 +1194,15 @@ function storedDecision(ctx: SyncContext, item: SyncItem): { readonly taken: rea
  * Its descriptors are written as a measured item's are: a `.clap` is scanned for them (the scan lists the plugins and
  * measures nothing), an LV2 plugin joins the run's descriptor pass.
  */
-function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest[]): SyncEntry | undefined {
+function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest[], migrateOnly = false): SyncEntry | undefined {
   const started = Date.now();
   const host = ctx.settings.hostProfile.id;
   const decision = storedDecision(ctx, item);
+  // an entry recorded as it is that owes only its carrying over: no other decision of the store is applied to it, nothing is measured
+  if (migrateOnly && (!("taken" in decision) || !decision.taken.some((t) => t.carry !== undefined && migratedRecord(t.record, [...t.carry.whole, ...t.carry.stated], t.carry.now) !== undefined))) {
+    ctx.log(`${item.key}: not recorded as elf-load/1: ${"taken" in decision ? "no record of the store holds file/1 digests that are the installed files'" : decision.detail}; skipped as recorded`);
+    return undefined;
+  }
   if (!("taken" in decision)) return undefined;
   const taken = decision.taken;
   const plugins: SyncPlugin[] = [];
@@ -1774,6 +1802,21 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         const retry = recorded.same ? (loaded ? MEASURED_UNDER_LOAD : entries[item.key]!.plugins.map(machineReason).find((r) => r !== undefined)) : undefined;
         const owed = recorded.same && options.force !== true && retry === undefined ? figureOwed(entries[item.key]!, ctx.store) : undefined;
         if (recorded.same && options.force !== true && retry === undefined && owed === undefined) {
+          // recorded as it is, but its record is still stated file/1 for an ELF file: carried over to elf-load/1, measured by nothing (#224)
+          const was = entries[item.key]!;
+          // the files digested again, not from the state's stat cache (which would hand back the whole-file digests it holds)
+          const now = settings.distributed && migrationMayBeOwed(item.root, was) ? digestFiles(item.root, [...new Set([...item.files, ...was.files.map((f) => f.path)])]) : undefined;
+          if (now !== undefined && now.some((n) => n.scheme === FILE_SCHEME_ELF_LOAD)) {
+            const migrated = takeStored(ctx, item, now, true);
+            if (migrated !== undefined) {
+              const { distributed: _set, ...rest } = migrated;
+              entries[item.key] = { ...rest, ...(was.distributed === undefined ? {} : { distributed: was.distributed }) };
+              if (item.format === "lv2") lv2Pinned.push(...migrated.plugins.filter((p) => p.pin !== undefined).map((p) => p.uri));
+              state = { schema: SYNC_STATE_SCHEMA, entries };
+              writeFileWhole(settings.stateFile, `${JSON.stringify(state, null, 1)}\n`);
+              continue;
+            }
+          }
           if (pass === 0) count.skipped += entries[item.key]!.plugins.length;
           continue;
         }
