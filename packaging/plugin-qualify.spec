@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.23.6
+Version:        0.23.7
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -253,6 +253,10 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Wed Dec 02 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.7-1
+- a patch: plugin-qualify-spool learns the audio cpus from qualify.conf on a host with no console (#239);
+  plugin-qualify-spool-system.service shipped, installed and not enabled, a lock keeps one runner per spool (#241)
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.6-1
 - docs: Open-Mixer and OpenMixer throughout, and tonight's changes
   documented (#215)
