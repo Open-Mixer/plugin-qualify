@@ -618,18 +618,33 @@ export function figureOwed(entry: Pick<SyncEntry, "plugins">, store: Qualificati
   return undefined;
 }
 
-/** The reason a recorded entry is measured again when the record it names is in no store (#258). */
-export const RECORD_LOST = "its record is in no store";
+/** The reason a recorded entry is measured again when no record of its bytes is in the store (#258). */
+export const RECORD_LOST = "no record of its bytes is in the store";
+
+/** The binary digests of every record of the store's scope, the user layer and the base, read once per store. */
+const storedDigestsOf = new WeakMap<QualificationStore, ReadonlySet<string>>();
+function storedDigests(store: QualificationStore): ReadonlySet<string> {
+  let shas = storedDigestsOf.get(store);
+  if (shas === undefined) {
+    shas = new Set(store.scopeRecords().map((r) => r.sha256));
+    storedDigestsOf.set(store, shas);
+  }
+  return shas;
+}
 
 /**
- * {@link RECORD_LOST} when a plugin this machine measured names a record the store's user layer does not hold, else
- * `undefined`. A run of plugin-qualify 0.23.4 and before wrote a plugin `qualified` whose record the writer had refused
- * (#258): the state says recorded, the store has nothing, and plugin-hostd has no verdict; such an entry is measured
- * again once, by the next run. An entry taken from the store (`distributed`) is the base's and is never asked.
+ * {@link RECORD_LOST} when an entry this machine measured has a plugin written `qualified` and no record of the store,
+ * in either layer, is of its bytes: neither of the binary its record key names nor of any file the entry holds. A run of
+ * plugin-qualify 0.23.4 and before wrote a plugin `qualified` whose record the writer had refused (#258): the state says
+ * recorded, the store holds nothing of those bytes, and plugin-hostd has no verdict; such an entry is measured again
+ * once, by the next run. An entry taken from the store (`distributed`) is never asked. One query of the store a run.
  */
-export function recordLost(entry: Pick<SyncEntry, "plugins" | "distributed">, store: QualificationStore): typeof RECORD_LOST | undefined {
+export function recordLost(entry: Pick<SyncEntry, "plugins" | "distributed" | "files">, store: QualificationStore): typeof RECORD_LOST | undefined {
   if (entry.distributed !== undefined) return undefined;
-  return entry.plugins.some((p) => p.outcome === "qualified" && p.record !== undefined && store.record(p.record) === undefined) ? RECORD_LOST : undefined;
+  const qualified = entry.plugins.filter((p) => p.outcome === "qualified" && p.record !== undefined);
+  if (qualified.length === 0) return undefined;
+  const shas = storedDigests(store);
+  return qualified.some((p) => shas.has(p.record!.sha256)) || entry.files.some((f) => shas.has(f.sha256)) ? undefined : RECORD_LOST;
 }
 
 /**

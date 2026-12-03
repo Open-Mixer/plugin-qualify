@@ -14,7 +14,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { machineReason, parseSyncArgs, RECORD_LOST, resolveSyncSettings, runSync, STORE_REFUSED, SYNC_CODE } from "./qualify-sync.js";
+import { machineReason, parseSyncArgs, RECORD_LOST, recordLost, resolveSyncSettings, runSync, STORE_REFUSED, SYNC_CODE } from "./qualify-sync.js";
+import { storedFixture, writeFakeClap } from "./distributed-records.support.js";
 import { TEXT_CODE } from "./text-codes.js";
 import { searchPathOf, splitPathFlags } from "./hostd-search-path.support.js";
 import { QualificationStore, type StoreRun } from "./qualification-store.js";
@@ -193,6 +194,21 @@ describe("a record the store's writer refuses (#258)", () => {
     expect(lines.some((l) => l.includes(RECORD_LOST)), lines.join("\n")).toBe(true);
     expect(fake.user().length > 0).toBe(true);
     expect(await runSync(r.settings, { qualificationStore: store(), env: m.env, log: () => {} })).toMatchObject({ skipped: 1, qualified: 0 });
+  });
+
+  it("a record of the entry's bytes in either layer, by its key or by a file's digest, is no loss; an entry taken from the store is never asked", () => {
+    const clap = join(scratch, "lost", "plate.clap");
+    const digest = writeFakeClap(clap);
+    const key = { sha256: digest, format: "clap" as const, uri: "org.example.plate", offer: "default", hostClass: "test-class" };
+    const entry = { plugins: [{ uri: "clap:x", outcome: "qualified" as const, record: key }], files: [{ path: "plate.clap", sha256: digest, size: 1, mtimeMs: 1, ino: 1 }] };
+    const inBase = new QualificationStore("user", { run: fakeStore({ base: [storedFixture(clap)] }).run });
+    expect(recordLost(entry, inBase)).toBeUndefined();
+    // the record key of a scheme the store no longer keys by, and a file whose digest a base record has
+    expect(recordLost({ ...entry, plugins: [{ ...entry.plugins[0]!, record: { ...key, sha256: "0".repeat(64) } }] }, inBase)).toBeUndefined();
+    const empty = new QualificationStore("user", { run: fakeStore().run });
+    expect(recordLost(entry, empty)).toBe(RECORD_LOST);
+    expect(recordLost({ ...entry, distributed: "store" }, empty)).toBeUndefined();
+    expect(recordLost({ ...entry, plugins: [{ uri: "clap:x", outcome: "refused" as const, record: key }] }, empty)).toBeUndefined();
   });
 
   it("the writer's refusal is a reason of the machine, said with its code", () => {
