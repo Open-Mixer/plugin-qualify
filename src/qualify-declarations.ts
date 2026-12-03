@@ -132,6 +132,17 @@ export const JACK_COMPARE_TOOL_ENV = "OMX_JACK_COMPARE";
 /** `native/pin-digest.c`, each file's digest as a pin holds it, plugin-db's own (`pin.h`): a record's key and its file list. */
 export const PIN_DIGEST_TOOL_ENV = "OMX_PIN_DIGEST";
 
+/**
+ * The schemes of a file's digest, plugin-db's `pin.h` names (`PHD_PIN_FILE_SCHEME_ELF_LOAD`, `PHD_PIN_FILE_SCHEME_FILE`) and the
+ * qualification store's (its spec's section 3.8): `elf-load/1` of an ELF file, the segments the loader maps; `file/1`, all its
+ * bytes, of every other file and of every digest recorded before the schemes. A digest is never compared across schemes.
+ */
+export const FILE_SCHEME_ELF_LOAD = "elf-load/1";
+export const FILE_SCHEME_FILE = "file/1";
+
+/** The scheme a file entry states, and `file/1` when it states none: every digest the store held before the schemes is a whole file's. */
+export const fileSchemeOf = (f: { readonly scheme?: string }): string => f.scheme ?? FILE_SCHEME_FILE;
+
 /** The file names of the native tools, in every place they are looked for. */
 export const CLAP_QUALIFY_TOOL_NAME = "clap-qualify";
 export const ISOLATED_SIGNAL_TOOL_NAME = "isolated_signal";

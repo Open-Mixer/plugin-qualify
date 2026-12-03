@@ -22,6 +22,13 @@ const merged = (layer) => (layer === "user" ? state.user : layer === "base" ? st
 let out = "";
 if (tool === "write" && verb === "put") {
   const record = JSON.parse(readFileSync(0, "utf8"));
+  // as the writer: a scheme that is not one of plugin-db's refuses the record; one that is file/1 is not stored (it is the default)
+  const bad = record.binary.files.find((f) => f.scheme !== undefined && !["elf-load/1", "file/1"].includes(f.scheme));
+  if (bad !== undefined) {
+    process.stderr.write(`plugin-qualification-db-write: put: file-scheme-unknown: ${bad.path}: ${bad.scheme}\n`);
+    process.exit(1);
+  }
+  record.binary.files = record.binary.files.map(({ scheme, ...f }) => (scheme === undefined || scheme === "file/1" ? f : { ...f, scheme }));
   const r = { layer: "user", sha256: record.binary.sha256, format: record.plugin.format, uri: record.plugin.id, offer: flag("--offer"), host_class: flag("--host-class"), record };
   state.user = [...state.user.filter((u) => key(u) !== key(r)), r];
   save();
@@ -50,7 +57,7 @@ if (tool === "write" && verb === "put") {
       .join("");
   else
     out = found
-      .flatMap((r) => r.record.measurements.grid.filter((c) => claims(r).some((k) => k.rate === c.rate && k.quantum === c.quantum)).map((c) => ({ layer: r.layer, sha256: r.sha256, format: r.format, uri: r.uri, offer: r.offer, host_class: r.host_class, set: setOf(r), binary_path: r.record.binary.path, layout_scheme: r.record.binary.layout?.scheme ?? null, layout_sha256: r.record.binary.layout?.sha256 ?? null, tested_version: r.record.testedVersion ?? null, unpinnable: r.record.binary.unpinnable === undefined ? 0 : 1, files: r.record.binary.files, rate: c.rate, quantum: c.quantum, outcome: c.outcome, verdicts: r.record.verdicts.map((v) => ({ host: v.host, rating: v.rating, deciding: v.deciding ?? null, measured: v.measured ? 1 : 0, qualified: v.qualified ? 1 : 0 })) })))
+      .flatMap((r) => r.record.measurements.grid.filter((c) => claims(r).some((k) => k.rate === c.rate && k.quantum === c.quantum)).map((c) => ({ layer: r.layer, sha256: r.sha256, format: r.format, uri: r.uri, offer: r.offer, host_class: r.host_class, set: setOf(r), binary_path: r.record.binary.path, layout_scheme: r.record.binary.layout?.scheme ?? null, layout_sha256: r.record.binary.layout?.sha256 ?? null, tested_version: r.record.testedVersion ?? null, unpinnable: r.record.binary.unpinnable === undefined ? 0 : 1, files: r.record.binary.files.map((f) => ({ path: f.path, sha256: f.sha256, scheme: f.scheme ?? "file/1" })), rate: c.rate, quantum: c.quantum, outcome: c.outcome, verdicts: r.record.verdicts.map((v) => ({ host: v.host, rating: v.rating, deciding: v.deciding ?? null, measured: v.measured ? 1 : 0, qualified: v.qualified ? 1 : 0 })) })))
       .map((l) => `${JSON.stringify(l)}\n`)
       .join("");
 } else {

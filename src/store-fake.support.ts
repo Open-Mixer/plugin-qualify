@@ -39,12 +39,18 @@ const flag = (args: readonly string[], name: string): string | undefined => {
   return i < 0 ? undefined : args[i + 1];
 };
 
+/** The schemes of a file's digest the writer knows, plugin-db's `pin.h` names. */
+const FILE_SCHEMES: readonly string[] = ["elf-load/1", "file/1"];
+
 /** A refusal of a record as the writer words it: the code, the path and the word. */
 export function refusalOf(record: QualificationRecord): { code: string; path: string; word: string } | undefined {
   const files = record.binary.files;
   const abs = [record.binary.path, ...files.map((f) => f.path)].find((p) => p.startsWith("/"));
   if (abs !== undefined) return { code: "path-absolute", path: abs, word: abs };
   if (files.length === 0) return { code: "files-empty", path: "binary.files", word: "" };
+  // the writer refuses a scheme that is not one of plugin-db's pin.h by name (the store spec's section 3.8)
+  const unknown = files.find((f) => f.scheme !== undefined && !FILE_SCHEMES.includes(f.scheme));
+  if (unknown !== undefined) return { code: "file-scheme-unknown", path: unknown.path, word: unknown.scheme! };
   for (let i = 1; i < files.length; i++) {
     if (files[i]!.path === files[i - 1]!.path) return { code: "files-duplicate", path: files[i]!.path, word: files[i]!.path };
     if (Buffer.compare(Buffer.from(files[i]!.path), Buffer.from(files[i - 1]!.path)) < 0) return { code: "files-unordered", path: files[i]!.path, word: files[i]!.path };
@@ -59,13 +65,16 @@ export function refusalOf(record: QualificationRecord): { code: string; path: st
  * `validate: false` is for the unit tests of what a pass does to a record's run, whose records are not whole: the writer's
  * refusals (section 3.7) are not enforced and a record with no binary is stored under the key `0...0`.
  *
+ * `schemeless`: a reader of before the schemes (store spec 3.8): `query --json` prints no `scheme` beside a file entry, which reads
+ * as `file/1`. A reader that has them prints `scheme` always there, and in `--records` only where it is not `file/1`.
+ *
  * `baseAbsent`: no base file. The reader answers from the user layer alone, exits 0, keeps standard output for records and
  * writes the one `base-absent` line on standard error, as plugin-db-qualification's reader does from 2026112001.
  * `baseRefused`: a base that exists and cannot be used. Every read exits 1 with that code first on standard error
  * (`qualification-db.unreadable`, `qualification-db.not-a-store`, `qualification-db.schema-other`); the writer is not
  * affected, since it never opens the base.
  */
-export function fakeStore(options: { readonly baseAbsent?: boolean; readonly baseRefused?: string; readonly base?: readonly FakeBaseRecord[]; readonly validate?: boolean } = {}): FakeStore {
+export function fakeStore(options: { readonly schemeless?: boolean; readonly baseAbsent?: boolean; readonly baseRefused?: string; readonly base?: readonly FakeBaseRecord[]; readonly validate?: boolean } = {}): FakeStore {
   const user: StoredRecord[] = [];
   const calls: string[] = [];
   const base: FakeBaseRecord[] = [...(options.base ?? [])];
@@ -103,7 +112,9 @@ export function fakeStore(options: { readonly baseAbsent?: boolean; readonly bas
         const record = JSON.parse(input ?? "{}") as QualificationRecord;
         const bad = options.validate === false ? undefined : refusalOf(record);
         if (bad !== undefined) return { status: 1, stdout: "", stderr: `plugin-qualification-db-write: put: ${bad.code}: ${bad.path}: ${bad.word}` };
-        const stored: StoredRecord = { layer: "user", sha256: record.binary?.sha256 ?? "0".repeat(64), format: record.plugin.format, uri: record.plugin.id, offer: flag(args, "--offer")!, host_class: flag(args, "--host-class")!, record };
+        // exported as the store exports a record: a scheme only where it is not file/1
+        const exported: QualificationRecord = record.binary?.files === undefined ? record : { ...record, binary: { ...record.binary, files: record.binary.files.map(({ scheme, ...f }) => (scheme === undefined || scheme === "file/1" ? f : { ...f, scheme })) } };
+        const stored: StoredRecord = { layer: "user", sha256: record.binary?.sha256 ?? "0".repeat(64), format: record.plugin.format, uri: record.plugin.id, offer: flag(args, "--offer")!, host_class: flag(args, "--host-class")!, record: exported };
         const at = user.findIndex((u) => key(u) === key(stored));
         if (at >= 0) user[at] = stored;
         else user.push(stored);
@@ -143,7 +154,7 @@ export function fakeStore(options: { readonly baseAbsent?: boolean; readonly bas
           pkg_format: null, pkg_name: null, pkg_version: null, pkg_release: null, pkg_distro: null, pkg_arch: null,
           binary_path: r.record.binary.path, layout_scheme: r.record.binary.layout?.scheme ?? null, layout_sha256: r.record.binary.layout?.sha256 ?? null,
           tested_version: r.record.testedVersion ?? null, unpinnable: r.record.binary.unpinnable === undefined ? 0 : 1,
-          files: r.record.binary.files.map((f) => ({ path: f.path, sha256: f.sha256 })),
+          files: r.record.binary.files.map((f) => ({ path: f.path, sha256: f.sha256, ...(options.schemeless === true ? {} : { scheme: f.scheme ?? "file/1" }) })),
           rate: cell.rate, quantum: cell.quantum, outcome: cell.outcome,
           verdicts: r.record.verdicts.map((v) => ({ host: v.host, rating: v.rating, deciding: v.deciding ?? null, measured: v.measured ? 1 : 0, qualified: v.qualified ? 1 : 0 })),
         })),

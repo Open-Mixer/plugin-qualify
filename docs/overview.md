@@ -244,7 +244,8 @@ interposer is **unknown** (`hosting.rt-safety.notes-unmeasured`). `--out` writes
 "Judging a probe output" below), one pair per plugin binary and offered host extensions. Each plugin's pin is
 an `integrity` block in the probe output: the `.clap`'s digest by its file name (plugin-db's `elf-load/1`, the SHA-256 of
 the segments the loader maps, so a debug-only rebuild keeps it) and the parameter-layout fingerprint
-`omx-layout/1:<sha256>`, both computed through plugin-db's `pin.h`; the sync digests a record's files the same way, through
+`omx-layout/1:<sha256>`, both computed through plugin-db's `pin.h` (each pinned file states the scheme of its digest: `elf-load/1`,
+or `file/1` for a file that is not ELF; a document of before states none, which reads as `file/1`); the sync digests a record's files the same way, through
 the package's `pin_digest` (`OMX_PIN_DIGEST`), and never hashes a file itself. That is what a console
 hands plugin-hostd as `pin_set` before it adds the plugin. `OMX_CLAP_QUALIFY` and `OMX_RT_INTERPOSE`
 name the prober and the interposer the runner starts when they are not the installed ones or the checkout's
@@ -928,6 +929,22 @@ record's list, layout and tested version (the probe output is not kept), its des
 ```
 stored: http://distrho.sf.net/plugins/3BandEQ: applied (zynthian-vangelis)
 ```
+
+Each entry of a record's `binary.files` states the scheme of its digest (`elf-load/1` of an ELF file, the segments the
+loader maps, so a debug-only rebuild keeps it; `file/1`, all the bytes, of every other file and of every record written
+before the schemes, which states none). The sync compares each stored entry with the installed file IN ITS SCHEME
+(`pin_digest` gives both: its own scheme by default, `pin_digest --scheme file/1 <file>...` the whole file's, one call for
+the files that need it; nothing in this package hashes a byte). A record whose `file/1` entries of ELF files are the
+installed files' whole-file digests was measured on those very bytes, so it is carried over, not measured: the same
+record with those entries' `elf-load/1` digests and scheme, under the key of the binary's new digest, the old row kept,
+and the run says
+
+```
+stored: <uri>: its file/1 digests are the installed files'; recorded as elf-load/1, not measured
+```
+
+and counts it in the summary (`recorded as elf-load/1 N`, beside `distributed`). A later run finds the `elf-load/1`
+record and takes it directly, putting nothing. A record whose files are other bytes is not carried over: the plugin is measured.
 
 A plugin with a stored record whose files differ is measured as before, and the run says
 `stored: <uri>: binary differs`; one with no stored record is measured without a word, and so is every plugin when the

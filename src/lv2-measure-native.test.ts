@@ -178,6 +178,8 @@ describe("lv2-measure, live — the LV2 fixtures", () => {
     const files = (pin.line["integrity"] as { files: { path: string; sha256: string }[] }).files;
     expect(files.map((f) => f.path)).toEqual(["gain%20plugin.so", "gain.ttl", "manifest.ttl"]);
     expect(files[0]!.sha256).toBe(pinDigests([join(LV2_FIXTURES, "spaced.lv2", "gain plugin.so")])[0]); // the pin's digest, plugin-db's
+    // each file states the scheme of its digest, pin.h's: elf-load/1 of the binary, file/1 of the manifest and the data file
+    expect((pin.line["integrity"] as { files: { scheme: string }[] }).files.map((f) => f.scheme)).toEqual(["elf-load/1", "file/1", "file/1"]);
   });
 
   // lilv refuses a relative segment ("attempt to map invalid URI") and left the measurer a null world to
