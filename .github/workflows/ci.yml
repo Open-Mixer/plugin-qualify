@@ -76,6 +76,14 @@ jobs:
 
       - uses: ./.github/actions/install-scanners
 
+      # the base this job ran on (channel, bases, every omx-*/plugin-* EVR), recorded for the wave's merge door: a devel wave
+      # merges a line only when its green run's fingerprint equals the base its merge builds on (Open-Mixer/.github#395)
+      - name: Record the base fingerprint
+        uses: Open-Mixer/.github/.github/actions/base-fingerprint@openmixer-v1
+        with:
+          channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          bases: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
+
       - name: Install pnpm
         run: npm install -g pnpm@10.33.0
 
