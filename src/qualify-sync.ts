@@ -487,7 +487,8 @@ export function fileSha256(path: string): string {
 /**
  * The digests of the files under `root`, as a pin holds them (plugin-db's, pin-digest.ts). A file whose size,
  * modification time and inode are the ones `known` holds keeps that digest without being read again, so a run over an
- * unchanged machine reads no binary; the others are digested in one call. `undefined` when a file is gone or cannot be read.
+ * unchanged machine reads no binary; the others are digested in one call. `undefined` when a file is gone or cannot be read,
+ * or changed while it was read (its stat after the digest is not the one before: #258).
  */
 /**
  * Whether the digests of a recorded set are those of the files now, each compared IN ITS OWN SCHEME (store spec 3.8): an entry
@@ -535,6 +536,17 @@ export function digestFiles(root: string, files: readonly string[], known: reado
     digests = pinDigestsOf(todo.map((f) => f.full));
   } catch {
     return undefined;
+  }
+  // a digest is of a settled file only: one whose stat after it was read is the stat it was taken at. A file an install
+  // is still writing has none here (the run waits for quiet first, settle_s; this is what it cannot see), never one of
+  // bytes the file no longer holds (#258)
+  for (const f of todo) {
+    try {
+      const st = statSync(f.full);
+      if (st.size !== f.size || st.mtimeMs !== f.mtimeMs || st.ino !== f.ino) return undefined;
+    } catch {
+      return undefined;
+    }
   }
   todo.forEach((f, i) => {
     f.sha256 = digests[i]!.sha256;
@@ -1934,7 +1946,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         if (owed !== undefined) log(`${item.key}: its record never took the ${owed} figure (a probe from before that pass); measured again`);
         const files = unmigrated ?? recorded.files ?? digestFiles(item.root, item.files);
         if (files === undefined) {
-          log(`${item.key}: a file of it cannot be read; skipped this run`);
+          log(`${item.key}: a file of it cannot be read, or changed while it was read; skipped this run`);
           continue;
         }
         // the store was asked once about an entry it could not carry over, and said no record of its bytes stands
