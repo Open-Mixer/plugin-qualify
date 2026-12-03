@@ -33,6 +33,13 @@ cannot be used is refused by its name (\fBqualification\-db.unreadable\fR, \fBno
 The last line on standard output counts the plugins: qualified, skipped, refused, crashed, hung,
 unmeasured, taken from the store's records, and the seconds the run took.
 .PP
+A plugin the machine left unmeasured is measured again only when what it needs changed. For want of a JACK server
+(\fBno JACK server\fR), the run records what a JACK client could reach (the server \fBJACK_DEFAULT_SERVER\fR names, the
+JACK servers under /dev/shm, the PipeWire sockets in the runtime directories) and this program's version, and a later run
+measures it again only when one of them, or the plugin's files, changed; otherwise it says, in one line, how many it held.
+For an errno or a measurement that wrote no document, the next run measures it again. A run that goes round again because
+a plugin directory changed while it ran never measures a plugin it has measured already, unless that plugin's files changed.
+.PP
 After an upgrade the figures in the records are carried across and judged again rather than measured again:
 \fB\-\-rejudge\fR, \fB\-\-memory\-only\fR and \fB\-\-adapter\-only\fR below.
 .SH OPTIONS

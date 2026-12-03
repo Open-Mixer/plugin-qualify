@@ -9,6 +9,8 @@
  * with the deciding code comes out; the runs are injected, so a test replays recorded answers.
  */
 import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { qualificationDomain } from "./qualification-domain.js";
@@ -177,6 +179,35 @@ const JACK_CLIENT_RESPS: readonly number[] = [-201, -202];
 
 /** The name of the reason a run stops on when no JACK server answers: the admission cannot say anything of any plugin. */
 export const NO_JACK_SERVER = "no JACK server";
+
+/** The prefix of the private servers plugin-qualify starts and stops itself (`startPrivateJack`): never a server of the machine. */
+const PRIVATE_SERVER_PREFIX = "omx-qualify-";
+
+/**
+ * What a JACK client started from this environment could reach now, as one line, read from the file system and starting
+ * nothing (plugin-qualify#264): the server JACK_DEFAULT_SERVER names, every JACK2 server's socket directory under /dev/shm
+ * (`jack_<name>_<uid>_<n>`, the private ones of this tool left out), and every PipeWire socket in the runtime directories a
+ * PipeWire JACK client looks in (PIPEWIRE_RUNTIME_DIR, XDG_RUNTIME_DIR, /run/pipewire). A plugin left unmeasured for
+ * {@link NO_JACK_SERVER} is measured again only when this line changes: a server appeared, or the client's settings moved.
+ *
+ * Pre: `env` is the environment the admissions run under; `shm` and `runDirs` are stand-ins in tests only.
+ * Post: the same line for the same servers whatever order the directories list them in; nothing is spawned or written.
+ */
+export function jackServersSeen(env: Readonly<Record<string, string | undefined>>, shm = "/dev/shm", runDirs?: readonly string[]): string {
+  const list = (dir: string): string[] => {
+    try {
+      return readdirSync(dir);
+    } catch {
+      return [];
+    }
+  };
+  const jack2 = list(shm)
+    .map((n) => /^jack_(.+)_\d+_\d+$/.exec(n)?.[1])
+    .filter((n): n is string => n !== undefined && !n.startsWith(PRIVATE_SERVER_PREFIX));
+  const dirs = runDirs ?? [env["PIPEWIRE_RUNTIME_DIR"], env["XDG_RUNTIME_DIR"], "/run/pipewire"].filter((d): d is string => d !== undefined && d !== "");
+  const pipewire = [...new Set(dirs)].flatMap((d) => ["pipewire-0", "pipewire-0-manager"].filter((s) => existsSync(join(d, s))).map((s) => join(d, s)));
+  return [`default=${env["JACK_DEFAULT_SERVER"] ?? ""}`, `jack2=${[...new Set(jack2)].sort().join(",")}`, `pipewire=${pipewire.sort().join(",")}`].join(" ");
+}
 
 /**
  * The refusal to go on when an admission found no JACK client to have (`<host>.no-jack-client`): the server the host is
