@@ -21,7 +21,7 @@ import { DESCRIBE_STAND_IN } from "./describe-stand-in.support.js";
 import { splitPathFlags } from "./hostd-search-path.support.js";
 import type { QualificationRecord } from "./qualification-record.js";
 import { QualificationStore, shadowKeyOf, type StoredRecord, type StoreRun } from "./qualification-store.js";
-import { digestFiles, parseSyncArgs, pruneStale, recordedAsIs, resolveSyncSettings, runSync, summaryLine, type SyncEntry, type SyncItem, type SyncSettings, type SyncState } from "./qualify-sync.js";
+import { digestFiles, parseSyncArgs, pruneStale, recordedAsIs, requalifyQueue, resolveSyncSettings, runSync, summaryLine, type SyncEntry, type SyncItem, type SyncSettings, type SyncState } from "./qualify-sync.js";
 import { fakeStore, type FakeStore } from "./store-fake.support.js";
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -305,23 +305,66 @@ describe("an entry recorded as it is, whose record still states file/1 (#224, fo
     });
   }
 
-  it("the installed file is not the one recorded: it stays skipped as before, not measured here, and the log says why", async (ctx) => {
-    needsPinDigest(ctx);
-    const m = machine("owed-not", elf("loaded code N", "debug N"));
-    const fake = fakeStore();
-    seedFile1(fake, m.clap);
-    await sync(m, fake);
-    downgradeState(m.settings.stateFile, m.clap);
-    // the store holds a record of other bytes only: the migration cannot be done, and nothing may be measured for it
-    const other = fakeStore();
-    const stored = storedFixture(m.clap, { layer: "user", hostClass: CLASS });
-    const wrong = "ab".repeat(32);
-    new QualificationStore("user", { run: other.run }).put({ ...shadowKeyOf(stored), sha256: wrong }, { ...stored.record, binary: { ...stored.record.binary, sha256: wrong, files: [{ path: "plate.clap", sha256: wrong }] } });
-    const { summary, lines } = await sync(m, other);
-    expect(existsSync(m.marker)).toBe(false);
-    expect([summary.skipped, summary.migrated, measured(summary)]).toEqual([1, undefined, 0]);
-    expect(lines.filter((l) => /not recorded as elf-load\/1/.test(l))).toHaveLength(1);
-  });
+  // The three classes the Pi proof left behind (2026-12-02: 78 of other bytes, 12 of no record, 26 unmeasured at the source): the
+  // record cannot be carried over, and plugin-hostd finds no record of the installed bytes, so the plugin is queued and measured.
+  const unmigratable: { readonly name: string; readonly reason: string; readonly detail: RegExp; readonly store: (clap: string) => FakeStore }[] = [
+    {
+      name: "the installed file is not the one recorded (binary differs)",
+      reason: "no-record",
+      detail: /binary differs/,
+      store: (clap) => {
+        const other = fakeStore();
+        const stored = storedFixture(clap, { layer: "user", hostClass: CLASS });
+        const wrong = "ab".repeat(32);
+        new QualificationStore("user", { run: other.run }).put({ ...shadowKeyOf(stored), sha256: wrong }, { ...stored.record, binary: { ...stored.record.binary, sha256: wrong, files: [{ path: "plate.clap", sha256: wrong }] } });
+        return other;
+      },
+    },
+    { name: "no record of these bytes for the class", reason: "no-record", detail: /no record of these bytes for the class test-class/, store: () => fakeStore() },
+    {
+      // the Pi's 38 timeouts: a record of every cell timed out by a judge from before the slow-load run lacks that step
+      name: "the only record of these bytes timed out at every cell at the source, before the slow-load run",
+      reason: "rules-newer",
+      detail: /lacks the step slow-load/,
+      store: (clap) => {
+        const stored = storedFixture(clap, {
+          layer: "base",
+          hostClass: CLASS,
+          edit: (doc) => {
+            doc["grid"] = (doc["grid"] as { rate: number; quantum: number }[]).map((c) => ({ rate: c.rate, quantum: c.quantum, outcome: "probe.timeout" }));
+            doc["steps"] = [{ step: "hash", outcome: "probe.ok", elapsedMs: 1 }, { step: "lifecycle", outcome: "probe.timeout", elapsedMs: 60000, detail: "the wall clock of 60 s passed; the process tree was killed" }];
+            doc["run"] = { ...(doc["run"] as object), outcome: "probe.timeout", complete: false };
+          },
+        });
+        // the run block the Pi's records of 2026-11 carry: scan, describe, probe, isolated; no slow-load step, which was not yet a step
+        const run = { id: "20261106T025455Z-2fa219-aa01aad6", steps: [{ step: "scan", result: "ok" }, { step: "describe", result: "ok" }, { step: "probe", result: "probe.timeout" }, { step: "isolated", result: "isolated" }] };
+        return fakeStore({ base: [{ ...stored, record: { ...stored.record, run }, set: "zynthian-vangelis" }] });
+      },
+    },
+  ];
+  for (const c of unmigratable) {
+    it(`${c.name}: the queue names it (${c.reason}), the run measures it, and the log says why`, async (ctx) => {
+      needsPinDigest(ctx);
+      const m = machine(`owed-${c.reason}-${String(unmigratable.indexOf(c))}`, elf(`loaded code ${c.reason}`, `debug ${c.reason}`));
+      const fake = fakeStore();
+      seedFile1(fake, m.clap);
+      await sync(m, fake);
+      downgradeState(m.settings.stateFile, m.clap);
+      const other = c.store(m.clap);
+      const q = requalifyQueue(m.settings, { env: m.env, qualificationStore: new QualificationStore("user", { run: other.run }), pinFilesRun: hostdStandIn });
+      expect(q.queued.map((x) => [x.reason, x.key]), q.lines.join("\n")).toEqual([[c.reason, `clap:${m.clap}`]]);
+      expect(q.queued[0]!.detail).toMatch(c.detail);
+      expect(q.queued[0]!.detail).toMatch(/cannot be carried over to elf-load\/1/);
+      expect(existsSync(m.marker), "the queue measures nothing").toBe(false);
+      // this machine has no scanner (OMX_CLAP_QUALIFY), so the measurement ends unmeasured before the runner: measured, not skipped, is the point
+      const { summary, lines } = await sync(m, other);
+      expect([summary.skipped, summary.migrated, measured(summary)], lines.join("\n")).toEqual([0, undefined, 1]);
+      const said = lines.filter((l) => /not recorded as elf-load\/1/.test(l));
+      expect(said).toHaveLength(1);
+      expect(said[0]).toMatch(c.detail);
+      expect(said[0]).toMatch(new RegExp(`\\(${c.reason}\\); measured again$`));
+    });
+  }
 });
 
 describe("a stand-in reader of before the schemes (f)", () => {

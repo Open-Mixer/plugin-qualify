@@ -25,9 +25,13 @@ describe("plugin-qualify-sync.service limits", () => {
     expect(service.get("RestrictRealtime")).toBe("yes");
   });
 
-  it("caps tasks and memory", () => {
+  it("caps tasks and memory: the high line a Pi sweep reaches, the kill line above it with a margin", () => {
     expect(service.get("TasksMax")).toBe("64");
-    expect(service.get("MemoryMax")).toBe("1000M");
+    expect(service.get("MemoryHigh")).toBe("1000M");
+    // a Raspberry Pi 5 sweep peaked at 874M to 1000M and was killed once at 1000M (2026-12-02): the kill line sits above the peak
+    const mib = (v: string | undefined): number => Number(/^(\d+)M$/.exec(v ?? "")?.[1]);
+    expect(mib(service.get("MemoryMax"))).toBeGreaterThanOrEqual(1500);
+    expect(mib(service.get("MemoryMax"))).toBeGreaterThan(mib(service.get("MemoryHigh")));
   });
 
   it("leaves two of four cores free for sshd and the console", () => {

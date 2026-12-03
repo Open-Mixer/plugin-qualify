@@ -29,7 +29,20 @@ import { probeOutcome } from "./probe-domain.js";
 import type { QualificationStore, ShadowKey } from "./qualification-store.js";
 
 /** The steps of a pass, in the order they run. */
-export const RUN_STEP = { scan: "scan", describe: "describe", probe: "probe", rtSafety: "rt-safety", isolated: "isolated" } as const;
+export const RUN_STEP = { scan: "scan", describe: "describe", probe: "probe", rtSafety: "rt-safety", isolated: "isolated", slowLoad: "slow-load" } as const;
+
+/** How the slow-load step ended (qualify-sync.ts `measuredPass`): the plugin instantiated under the longer clock, or timed out under it too. */
+export const SLOW_LOAD_RESULT = { instantiated: "instantiated", timedOut: "timed-out" } as const;
+
+/**
+ * Whether every cell of the record timed out: a plugin never seen running, which a judge from before the slow-load run could
+ * not tell from one that loads slowly. Such a record is called for the `slow-load` step, and lacks it until measured again
+ * (2026-12-02: 38 of a Raspberry Pi 5's records).
+ */
+export function timedOutEveryCell(record: Pick<QualificationRecord, "measurements">): boolean {
+  const timeout = probeOutcome("probeTimeout");
+  return record.measurements.grid.length > 0 && record.measurements.grid.every((p) => p.outcome === timeout);
+}
 
 export const ISOLATED_RESULT = { isolated: "isolated", refused: "refused", notRun: "not-run" } as const;
 
@@ -160,6 +173,7 @@ export function stepsCalledFor(record: QualificationRecord): readonly string[] {
     RUN_STEP.probe,
     ...(record.probe.outcome === probeOk() ? [RUN_STEP.rtSafety] : []),
     ...(owesIsolated(record) ? [RUN_STEP.isolated] : []),
+    ...(timedOutEveryCell(record) ? [RUN_STEP.slowLoad] : []),
   ];
 }
 

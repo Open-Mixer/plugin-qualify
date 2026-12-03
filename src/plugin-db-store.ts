@@ -74,6 +74,21 @@ function judgedByOf(record: QualificationRecord): string {
   return typeof v === "string" && v !== "" ? v : VERSION;
 }
 
+/**
+ * plugin-db's refusal of a pin at `clap:<id>` when another file already holds that id (its store.c: `<file> and <file> share
+ * the CLAP id <id>: address each as clap@<sha256>:<id>`). On a Zynthian three ids are several files' (MVerb, 2026-12-02).
+ */
+const SHARED_CLAP_ID = /share the CLAP id/;
+
+/**
+ * The address of a plugin by its file, `<format>@<sha256>:<id>`: plugin-db's form for a CLAP id several files hold, the sha256
+ * being the file's pin digest, which the record's key (the binary's digest) is. Refused by name when the digest is not one.
+ */
+export function perFileAddress(record: Pick<QualificationRecord, "plugin">, sha256: string): string {
+  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new RangeError(`${record.plugin.id}: ${sha256} is not a sha256 digest, and the address by file takes one`);
+  return `${record.plugin.format}@${sha256}:${record.plugin.id}`;
+}
+
 /** Where plugin-db finds the plugin: the .clap file of a `clap:<path>#<id>` uri, else the LV2 search path. */
 function whereOf(uri: string, lv2Path: string): PinWhere {
   const m = /^clap:(.+?)(#.*)?$/.exec(uri);
@@ -106,6 +121,7 @@ export function storeJudgedLayers(state: SyncState, opts: StoreOptions): StoreOu
   const stamps = readStamp(opts.stampFile);
   const layerless = new Map<string, { n: number; first: string }>();
   const refusals = new Map<string, { n: number; first: string }>();
+  const sharedIds = new Map<string, { n: number; first: string }>();
   for (const entry of Object.values(state.entries)) {
     for (const p of entry.plugins) {
       if (p.record === undefined) continue;
@@ -128,25 +144,35 @@ export function storeJudgedLayers(state: SyncState, opts: StoreOptions): StoreOu
       }
       const where = whereOf(p.pin!.uri, opts.lv2Path);
       const key = createHash("sha256").update(JSON.stringify([opts.system, where, pin, layer.body])).digest("hex");
-      if (stamps.get(layer.address) === key) {
+      const byFile = perFileAddress(record, p.record.sha256);
+      if (stamps.get(layer.address) === key || stamps.get(byFile) === key) {
         already++;
         continue;
       }
-      const pinned = pluginDbPin(layer.address, where, pin.layout, call, opts.env, run);
+      let address = layer.address;
+      let pinned = pluginDbPin(address, where, pin.layout, call, opts.env, run);
       if (missing) return { ...none, lines: ["plugin-db is not installed: the store is plugin-db's to pin; no plugin was stored"] };
-      const put = pinned.ok ? pluginDbPutJudged(layer.address, layer.body, call, opts.env, run) : pinned;
+      // one CLAP id in several files: plugin-db refuses the id's address by name and asks for the file's (its store.c); the
+      // plugin's identity is its bytes (the pins ruling of 2026-11-28), so it is pinned and put under clap@<sha256>:<id>
+      if (!pinned.ok && record.plugin.format === "clap" && SHARED_CLAP_ID.test(pinned.detail)) {
+        address = byFile;
+        add(sharedIds, pinned.detail, byFile);
+        pinned = pluginDbPin(address, where, pin.layout, call, opts.env, run);
+      }
+      const put = pinned.ok ? pluginDbPutJudged(address, layer.body, call, opts.env, run) : pinned;
       if (put.ok) {
         stored++;
-        stamps.set(layer.address, key);
+        stamps.set(address, key);
       } else {
-        stamps.delete(layer.address);
+        stamps.delete(address);
         refused++;
-        add(refusals, put.detail, layer.address);
+        add(refusals, put.detail, address);
       }
     }
   }
   if (opts.stampFile !== undefined) writeStamp(opts.stampFile, stamps);
   const lines = [
+    ...grouped("addressed by their file, their CLAP id being several files'", sharedIds),
     ...grouped("with no judged layer", layerless),
     ...grouped("refused by plugin-db", refusals),
     `plugin-db: ${String(stored)} plugins stored in the ${opts.system ? "system " : ""}store, ${String(already)} already there, ${String(noPin)} without a pin, ${String(noLayer)} without a judged layer, ${String(refused)} refused`,

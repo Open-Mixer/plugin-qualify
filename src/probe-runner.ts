@@ -35,6 +35,7 @@ import {
   PROBE_NOTES_CURVE,
   PROBE_NOTES_CURVE_ENV,
   PROBE_NOTES_ENV,
+  PROBE_INSTANTIATED_MARK_ENV,
   CLAP_QUALIFY_TIMEOUT_S,
   CLAP_SWEEP_BLOCKS,
   CLAP_SWEEP_FRAMES,
@@ -175,6 +176,12 @@ export interface ProbedTarget {
   readonly stderr: readonly Buffer[];
   /** The most loaded the machine was when any of the target's runs started. */
   readonly load?: ProbeLoad;
+  /**
+   * Whether the child of any of the target's runs made a plugin instance (it left the {@link PROBE_INSTANTIATED_MARK_ENV} mark,
+   * native/instantiated-mark.h). A run ended at its wall clock carries no `instantiate` step either way; this is what tells a
+   * load that never ended from a plugin that hung after it was made. A runner stand-in that leaves no mark reads `false`.
+   */
+  readonly instantiated: boolean;
 }
 
 const loadNow = (): ProbeLoad => ({ loadavg1: Math.round(loadavg()[0]! * 100) / 100, cores: availableParallelism() });
@@ -185,6 +192,7 @@ function runOne(target: PluginTarget, options: ProbeTargetOptions, invocation: R
   const work = mkdtempSync(join(tmpdir(), "plugin-qualify-probe-"));
   const out = join(work, "probe.json");
   const log = join(work, "child.stderr.log");
+  const mark = join(work, "instantiated");
   try {
     let args: string[];
     // a HOME of the run's own, under its scratch directory: a plugin that reads its user data from HOME (Surge XT) dies
@@ -224,6 +232,8 @@ function runOne(target: PluginTarget, options: ProbeTargetOptions, invocation: R
     }
     // under a bound, the interposer ends the child the moment an allocation is refused, with the status that names it
     if (options.memory !== undefined) runEnv = { ...runEnv, [MEMORY_BOUND_EXIT_ENV]: "1" };
+    // the child marks its first instance here: a run killed at its wall clock says nothing else of how far the plugin got
+    runEnv = { ...runEnv, [PROBE_INSTANTIATED_MARK_ENV]: mark };
     const load = loadNow();
     const r = (options.run ?? spawnRunner)(tool, args, runEnv);
     if (r.error !== undefined) {
@@ -253,7 +263,7 @@ function runOne(target: PluginTarget, options: ProbeTargetOptions, invocation: R
     } catch {
       // the runner wrote no log: the document cites none
     }
-    return { bytes, output: read.output, load, stderr };
+    return { bytes, output: read.output, load, stderr, instantiated: existsSync(mark) };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -273,7 +283,7 @@ export function probeTarget(target: PluginTarget, options: ProbeTargetOptions): 
   const loads = parts.flatMap((p) => (p.load === undefined ? [] : [p.load]));
   const load = loads.length === 0 ? undefined : loads.reduce((a, b) => (b.loadavg1 > a.loadavg1 ? b : a));
   try {
-    return { ...mergeProbeRuns(parts, options.memory), stderr: parts.flatMap((p) => p.stderr), ...(load === undefined ? {} : { load }) };
+    return { ...mergeProbeRuns(parts, options.memory), stderr: parts.flatMap((p) => p.stderr), instantiated: parts.some((p) => p.instantiated), ...(load === undefined ? {} : { load }) };
   } catch (e) {
     if (e instanceof ProbeMergeError) throw new ProbeRunnerError(e.message);
     throw e;
@@ -283,7 +293,7 @@ export function probeTarget(target: PluginTarget, options: ProbeTargetOptions): 
 /** What the pass over a run's targets produced. */
 export interface ProbePass {
   /** Every probe output that was judged, with its bytes, for the qualification directory. */
-  readonly runs: readonly { readonly bytes: Buffer; readonly judgment: Judgment; readonly stderr: readonly Buffer[] }[];
+  readonly runs: readonly { readonly bytes: Buffer; readonly judgment: Judgment; readonly stderr: readonly Buffer[]; readonly instantiated?: boolean }[];
   readonly verdicts: readonly QualifyVerdict[];
   /** The CLAP documents of today's judge, which the pins file is taken from. */
   readonly documents: readonly RtSafetyDocument[];
@@ -319,7 +329,7 @@ export function qualifyTargets(
   const admissionRuns = options.admissions ?? SPAWNED_ADMISSIONS;
   const runEnvironment = options.env ?? process.env;
   const admissionEnv = options.admissionLv2Path === undefined ? runEnvironment : { ...runEnvironment, LV2_PATH: options.admissionLv2Path.join(":") };
-  const runs: { bytes: Buffer; judgment: Judgment; stderr: readonly Buffer[] }[] = [];
+  const runs: { bytes: Buffer; judgment: Judgment; stderr: readonly Buffer[]; instantiated?: boolean }[] = [];
   const verdicts: QualifyVerdict[] = [];
   const documents: RtSafetyDocument[] = [];
   const failures: { uri: string; problem: string }[] = [];
@@ -362,7 +372,7 @@ export function qualifyTargets(
     const judged = new Map<string, QualifyVerdict>();
     // a target's runs and documents count only when every one of its runs gave a probe output: one that
     // failed leaves the target not measured, and then nothing of it is recorded or pinned
-    const targetRuns: { bytes: Buffer; judgment: Judgment; stderr: readonly Buffer[] }[] = [];
+    const targetRuns: { bytes: Buffer; judgment: Judgment; stderr: readonly Buffer[]; instantiated: boolean }[] = [];
     try {
       for (const { offer, profiles: forOffer } of byOffer.values()) {
         const probed = probeTarget(target, { ...options, ...measured, offer });
@@ -374,7 +384,7 @@ export function qualifyTargets(
           ...(probed.load === undefined ? {} : { load: probed.load }),
           ...(hints === undefined ? {} : { resourceHints: hints }),
         };
-        targetRuns.push({ bytes: probed.bytes, judgment, stderr: probed.stderr });
+        targetRuns.push({ bytes: probed.bytes, judgment, stderr: probed.stderr, instantiated: probed.instantiated });
         for (const v of judgmentVerdicts(judgment)) judged.set(v.host, v);
       }
     } catch (e) {
