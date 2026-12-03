@@ -915,13 +915,19 @@ export const SLOW_LOAD_FACTOR = 4;
 const INSTANTIATE_STEP = "instantiate";
 
 /**
- * Whether a pass saw the plugin only loading: every cell of every run timed out and no run reached its `instantiate` step. A pass
- * with no run (a failure before the runner) is not that; nor is a timeout of a plugin that did instantiate, which is the plugin's.
+ * Whether a pass saw the plugin only loading: every cell of every run timed out, no run reached its `instantiate` step and no
+ * run's child made an instance (`instantiated`, its mark: the runner writes `instantiate` from the child's last line, which a
+ * child killed at the deadline never prints, so a plugin that hangs in process() after it was made has no `instantiate` step
+ * either; plugin-qualify#245). A pass with no run (a failure before the runner) is not that; nor is a timeout of a plugin that
+ * did instantiate, which is the plugin's.
  */
-export function timedOutLoading(runs: readonly { readonly judgment: Pick<Judgment, "output"> }[]): boolean {
+export function timedOutLoading(runs: readonly { readonly judgment: Pick<Judgment, "output">; readonly instantiated?: boolean }[]): boolean {
   if (runs.length === 0) return false;
   const timeout = probeOutcome("probeTimeout");
-  return runs.every(({ judgment: { output } }) => output.grid.length > 0 && output.grid.every((c) => c.outcome === timeout) && !output.steps.some((s) => s.step === INSTANTIATE_STEP));
+  return runs.every(
+    ({ judgment: { output }, instantiated }) =>
+      instantiated !== true && output.grid.length > 0 && output.grid.every((c) => c.outcome === timeout) && !output.steps.some((s) => s.step === INSTANTIATE_STEP),
+  );
 }
 
 /**
