@@ -17,6 +17,18 @@ import { describe, expect, it } from "vitest";
 
 const PKG = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path: string): string => readFileSync(join(PKG, path), "utf8");
+/**
+ * The lines of a package script or spec that enable `unit`: an enable, a systemd_post or a systemd_preun naming it, read
+ * from what runs (a spec's %changelog and every comment line left out: words about the unit enable nothing).
+ */
+function enablingLines(text: string, unit: string): string[] {
+  const running = text.split(/^%changelog\b/m)[0]!;
+  return running
+    .split("\n")
+    .filter((l) => !l.trimStart().startsWith("#"))
+    .filter((l) => /enable|systemd_post|systemd_preun/.test(l) && l.includes(unit));
+}
+
 const BIN = Object.keys((JSON.parse(read("package.json")) as { bin: Record<string, string> }).bin);
 const UNIT = "plugin-qualify-spool.service";
 
@@ -98,9 +110,16 @@ describe("the spool also has a system unit, installed and not enabled (#241)", (
   it("neither package enables it: no preset enables it, the system preset disables it, no scriptlet enables it", () => {
     expect(read("packaging/systemd/80-plugin-qualify.preset")).toMatch(new RegExp(`^disable ${SYS.replace(/\./g, "\\.")}$`, "m"));
     expect(read("packaging/systemd/80-plugin-qualify-user.preset")).not.toContain("system");
-    for (const f of ["debian/plugin-qualify.postinst", "packaging/plugin-qualify.spec"]) {
-      expect(read(f).split("\n").filter((l) => /enable|systemd_post|systemd_preun/.test(l) && l.includes(SYS))).toEqual([]);
-    }
+    for (const f of ["debian/plugin-qualify.postinst", "packaging/plugin-qualify.spec"]) expect(enablingLines(read(f), SYS)).toEqual([]);
+  });
+
+  it("what enables a unit is a scriptlet's command, not the changelog's or a comment's words about it", () => {
+    const spec = (post: string): string =>
+      `# ${SYS}: installed, not enabled\n%post\n${post}\n%files\n%{_unitdir}/${SYS}\n%changelog\n* Thu Dec 03 2026 P <p@x> - 0.23.7-1\n- ${SYS} shipped, installed and not enabled\n`;
+    expect(enablingLines(spec("%systemd_post plugin-qualify-sync.timer"), SYS)).toEqual([]);
+    expect(enablingLines(spec(`systemctl enable ${SYS} || :`), SYS)).toEqual([`systemctl enable ${SYS} || :`]);
+    expect(enablingLines(spec(`%systemd_post ${SYS}`), SYS)).toEqual([`%systemd_post ${SYS}`]);
+    expect(enablingLines(`#!/bin/sh\n# do not enable ${SYS}\ndeb-systemd-helper enable ${SYS}\n`, SYS)).toEqual([`deb-systemd-helper enable ${SYS}`]);
   });
 
   it("the two units are not both able to hold the spool: both accept the held exit, the runner takes the lock", () => {
