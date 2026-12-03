@@ -368,6 +368,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      # the release notes are the short human summary of the tag's top changelog entry, never a change list (.github#394)
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: Open-Mixer/.github/.github/actions/changelog@openmixer-v1
+        with:
+          mode: notes
+          tag: ${{ github.ref_name }}
+          notes-file: ${{ runner.temp }}/release-notes.md
       - uses: actions/download-artifact@v4
         with:
           name: pnpm-pack
@@ -394,5 +404,5 @@ jobs:
               fi
             done
           else
-            gh release create "$TAG" pack/*.tgz --title "$TAG" --generate-notes --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" pack/*.tgz --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md" --repo "$GITHUB_REPOSITORY"
           fi
