@@ -19,6 +19,7 @@ import { QualificationStore } from "./qualification-store.js";
 import { fakeStore } from "./store-fake.support.js";
 import { DESCRIBE_STAND_IN } from "./describe-stand-in.support.js";
 import { readProbeOutput } from "./probe-output.js";
+import { PROBE_INSTANTIATED_MARK_ENV } from "./qualify-declarations.js";
 
 let fake = fakeStore();
 beforeEach(() => {
@@ -55,9 +56,10 @@ const BUDGET_S = 1;
 /**
  * A machine with one `.clap` of one plugin and a probe runner that writes a timed-out document under the budget's wall clock and,
  * under any longer one, the document `longer` names: the success fixture for a slow load, the timed-out one again for a hang.
- * Every `run` of the runner is appended to `calls`, its arguments one line.
+ * Every `run` of the runner is appended to `calls`, its arguments one line. With `made` the runner's child leaves the
+ * instantiated mark (native/instantiated-mark.h) before its document times out: a plugin made, then spinning in process().
  */
-function machine(name: string, longer: "loads" | "hangs"): { out: string; calls: string; settings: ReturnType<typeof resolveSyncSettings>; env: Record<string, string> } {
+function machine(name: string, longer: "loads" | "hangs", made = false): { out: string; calls: string; settings: ReturnType<typeof resolveSyncSettings>; env: Record<string, string> } {
   const root = mkdtempSync(join(scratch, `${name}-`));
   const clap = join(root, "clap");
   const out = join(root, "out");
@@ -86,7 +88,8 @@ function machine(name: string, longer: "loads" | "hangs"): { out: string; calls:
     "probe-runner",
     `${DESCRIBE_STAND_IN}
 echo "$*" >> ${JSON.stringify(calls)}
-wall=""; prev=""; for a in "$@"; do if [ "$prev" = "--wall-s" ]; then wall="$a"; fi; prev="$a"; done
+${made ? `[ -n "$${PROBE_INSTANTIATED_MARK_ENV}" ] && : > "$${PROBE_INSTANTIATED_MARK_ENV}"
+` : ""}wall=""; prev=""; for a in "$@"; do if [ "$prev" = "--wall-s" ]; then wall="$a"; fi; prev="$a"; done
 if [ "$wall" = "${String(BUDGET_S)}" ]; then doc=${JSON.stringify(join(root, "timeout.json"))}; else doc=${JSON.stringify(join(root, under))}; fi
 while [ "$1" != "--out" ]; do shift; done; o="$2"; shift 2; while [ "\${1#--}" != "$1" ]; do shift 2; done; f="$1"; id="$2"
 s=$(sha256sum "$f" | cut -d" " -f1)
@@ -161,6 +164,23 @@ describe("the slow-load run", () => {
     expect(record.run?.steps).toContainEqual({ step: "slow-load", result: "timed-out", detail: `timed out before instantiating under ${String(BUDGET_S)} s and under ${String(LONGER)} s` });
   });
 
+  it("a plugin whose child made an instance before the budget ran out hung in it: no longer run, recorded as the budget's run, no slow-load step (#245)", async () => {
+    // the runner writes `instantiate` from the child's last line: a run killed at its wall clock has none whatever the plugin
+    // reached, so only the child's mark says the plugin was made; without it the hanging fixture took the longer run as a load
+    const m = machine("made-then-hangs", "hangs", true);
+    if (!m.settings.ok) throw new Error(m.settings.error);
+    const lines: string[] = [];
+    const summary = await runSync(m.settings.settings, { qualificationStore: store(), env: m.env, log: (l) => lines.push(l) });
+    expect(summary, lines.join("\n")).toMatchObject({ qualified: 0, hung: 1 });
+    expect(lines.filter((l) => l.includes("before instantiating"))).toEqual([]);
+    const r = runs(m.calls);
+    expect(r.length, readFileSync(m.calls, "utf8")).toBeGreaterThan(0);
+    expect(r.every((x) => x.wall === BUDGET_S)).toBe(true);
+    const record = fake.user().find((u) => u.uri === "org.example.Slow")!.record;
+    expect(record.measurements.grid.every((c) => c.outcome === "probe.timeout")).toBe(true);
+    expect((record.run?.steps ?? []).filter((s) => s.step === "slow-load")).toEqual([]);
+  });
+
   it("timedOutLoading: every cell timed out and no instantiate step; a timeout after instantiating, or no run, is not that", () => {
     const timedOut = readProbeOutput(timedOutDocument());
     const ok = readProbeOutput(JSON.stringify(SUCCESS));
@@ -172,5 +192,9 @@ describe("the slow-load run", () => {
     const instantiated = readProbeOutput(JSON.stringify({ ...JSON.parse(timedOutDocument()), steps: [{ step: "hash", outcome: "probe.ok", elapsedMs: 1 }, { step: "instantiate", outcome: "probe.ok", elapsedMs: 1 }, { step: "lifecycle", outcome: "probe.timeout", elapsedMs: 60000 }] }));
     if (!instantiated.ok) throw new Error("the fixture does not read");
     expect(timedOutLoading([{ judgment: { output: instantiated.output } }])).toBe(false);
+    // the shape a real run killed at its wall clock has: no `instantiate` step, the child's mark the one sign it got that far
+    expect(timedOutLoading([{ judgment: { output: timedOut.output }, instantiated: true }])).toBe(false);
+    expect(timedOutLoading([{ judgment: { output: timedOut.output }, instantiated: false }])).toBe(true);
+    expect(timedOutLoading([{ judgment: { output: timedOut.output }, instantiated: false }, { judgment: { output: timedOut.output }, instantiated: true }])).toBe(false);
   });
 });
