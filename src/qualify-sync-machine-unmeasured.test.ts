@@ -8,16 +8,16 @@
  * measurement that wrote no document) is retried; a permanent reason of the plugin is not. A run where every plugin
  * it measured is unmeasured for one such reason says the reason once and ends failed.
  */
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { machineReason, parseSyncArgs, resolveSyncSettings, runSync, SYNC_CODE } from "./qualify-sync.js";
+import { machineReason, parseSyncArgs, resolveSyncSettings, runSync, STORE_REFUSED, SYNC_CODE } from "./qualify-sync.js";
 import { TEXT_CODE } from "./text-codes.js";
 import { searchPathOf, splitPathFlags } from "./hostd-search-path.support.js";
-import { QualificationStore } from "./qualification-store.js";
+import { QualificationStore, type StoreRun } from "./qualification-store.js";
 import { fakeStore } from "./store-fake.support.js";
 import { DESCRIBE_STAND_IN } from "./describe-stand-in.support.js";
 
@@ -129,5 +129,54 @@ describe("a plugin the machine left unmeasured (#192)", () => {
     expect(machineReason(u(SYNC_CODE.notMeasured, "no JACK server: omx-clap-host could not open a JACK client (resp -201)"))).toBe("no JACK server");
     expect(machineReason(u("probe.limit.not-implemented"))).toBeUndefined();
     expect(machineReason({ outcome: "qualified" })).toBeUndefined();
+  });
+});
+
+/**
+ * A RECORD THE STORE'S WRITER REFUSES IS NO QUALIFICATION (#258). On the Zynthian Pi the writer refused Dexed's record
+ * (binary-not-in-files), the run still wrote the plugin as qualified, and every later run skipped it: the store never held
+ * a record of the new binary, and under first-use plugin-hostd held the plugin with no verdict. A refused record leaves
+ * the plugin unmeasured, said with the writer's code, and the next run measures it again.
+ */
+describe("a record the store's writer refuses (#258)", () => {
+  it("is never counted qualified: the plugin is unmeasured with the writer's code, and the next run measures it again", async () => {
+    const m = stands(["c.one"]);
+    const sp = splitPathFlags(m.flags);
+    const args = parseSyncArgs(sp.argv);
+    if (!args.ok) throw new Error(args.error);
+    const r = resolveSyncSettings(new Map(), args.args, m.env, "/home/u", undefined, undefined, sp.run);
+    if (!r.ok) throw new Error(r.error);
+    const refuse = join(m.out, "..", "refuse");
+    writeFileSync(refuse, "");
+    // the writer refuses every put while `refuse` exists, as the Pi's refused Dexed's record
+    const run: StoreRun = (tool, a, input, env) =>
+      tool === "write" && a[0] === "put" && existsSync(refuse)
+        ? { status: 1, stdout: "", stderr: "plugin-qualification-db-write put: refused: binary-not-in-files: record: binary.path: 'multi.clap' is no entry of binary.files\n" }
+        : fake.run(tool, a, input, env);
+    const lines: string[] = [];
+    const first = await runSync(r.settings, { qualificationStore: new QualificationStore("user", { run }), env: m.env, log: (l) => lines.push(l) });
+    const why = `${STORE_REFUSED} (binary-not-in-files)`;
+    expect(first, lines.join("\n")).toMatchObject({ qualified: 0, unmeasured: 1, machineFailure: why });
+    // the pass writes a record per tier it judged, and the writer refused each
+    expect(first!.refusedRecords!.length > 0 && first!.refusedRecords!.every((k) => k.startsWith("c.one ")), String(first!.refusedRecords)).toBe(true);
+    expect(fake.user()).toEqual([]);
+    const state = JSON.parse(readFileSync(r.settings.stateFile, "utf8")) as { entries: Record<string, { plugins: { outcome: string; code?: string; detail?: string; record?: unknown; pin?: unknown }[] }> };
+    const [plugin] = Object.values(state.entries).flatMap((e) => e.plugins);
+    expect(plugin).toMatchObject({ outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: why });
+    expect(plugin!.record === undefined && plugin!.pin === undefined, "no record key and no pin of a record that is in no store").toBe(true);
+    expect(lines.some((l) => l.includes("#c.one: unmeasured (qualify.sync.not-measured): ") && l.includes(why)), lines.join("\n")).toBe(true);
+    rmSync(refuse);
+    const again = await runSync(r.settings, { qualificationStore: new QualificationStore("user", { run }), env: m.env, log: () => {} });
+    expect(again).toMatchObject({ skipped: 0, qualified: 1 });
+    expect(again?.refusedRecords).toBeUndefined();
+    expect(fake.user()).toHaveLength(1);
+    const third = await runSync(r.settings, { qualificationStore: new QualificationStore("user", { run }), env: m.env, log: () => {} });
+    expect(third).toMatchObject({ skipped: 1, qualified: 0 });
+  });
+
+  it("the writer's refusal is a reason of the machine, said with its code", () => {
+    const why = `${STORE_REFUSED} (binary-not-in-files)`;
+    expect(machineReason({ outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: why })).toBe(why);
+    expect(machineReason({ outcome: "qualified", detail: why })).toBeUndefined();
   });
 });

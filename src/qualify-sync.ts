@@ -572,15 +572,20 @@ export const SYNC_CODE = {
   notMeasured: "qualify.sync.not-measured",
 } as const;
 
+/** The start of the reason of a plugin whose record the store's writer refused (#258): its measurement is in no store. */
+export const STORE_REFUSED = "the store's writer refused its record";
+
 /**
  * Why a plugin is unmeasured because of the machine it ran on rather than what it is (#192): an EACCES, EPERM or
- * ENOSPC the run hit, or a measurement that could not run or wrote no document. Such a plugin is measured again by
+ * ENOSPC the run hit, a measurement that could not run or wrote no document, or a record the store's writer refused
+ * (#258: the writer, not the plugin, said no, and it is said with the writer's code). Such a plugin is measured again by
  * the next run although its files are unchanged; a reason of the plugin's own (probe.limit.not-implemented, no such
  * plugin, a crash) is not. `undefined` for every other outcome.
  */
 export function machineReason(p: Pick<SyncPlugin, "outcome" | "code" | "detail">): string | undefined {
   if (p.outcome !== "unmeasured" || p.code !== SYNC_CODE.notMeasured) return undefined;
   const said = typeof p.detail === "string" ? p.detail : "";
+  if (said.startsWith(STORE_REFUSED)) return said;
   const errno = /\b(EACCES|EPERM|ENOSPC)\b/.exec(said)?.[1];
   if (errno !== undefined) return errno;
   if (said.startsWith(NO_JACK_SERVER)) return NO_JACK_SERVER;
@@ -875,9 +880,13 @@ function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes:
     // when plugin-hostd could not name them
     const files = pin?.integrity.files ?? schemed(item, record.binary.files);
     // figures measured under load are no quiet machine's: the store holds none of them (the planner's cost is unknown)
-    if (ctx.underLoad !== true) putRecord(ctx, key, storedForm({ ...record, binary: { ...record.binary, files }, run: { id: judgment.output.run.id, steps } }));
+    const refusal = ctx.underLoad === true ? undefined : putRecord(ctx, key, storedForm({ ...record, binary: { ...record.binary, files }, run: { id: judgment.output.run.id, steps } }));
+    const judgedHere = judgment.hosts.some((h) => h.verdict.host === host);
+    // a record the writer refused is in no store: nothing qualifies the plugin and no pin is taken from it, so it is left
+    // unmeasured by the machine and measured again by the next run, never skipped as qualified (#258)
+    if (refusal !== undefined) return { plugin: { uri: pin?.uri ?? judgment.output.plugin.id, outcome: "unmeasured" as const, code: SYNC_CODE.notMeasured, detail: refusal }, judgedHere };
     const plugin: SyncPlugin = { uri: pin?.uri ?? judgment.output.plugin.id, outcome, ...(code === undefined ? {} : { code }), ...(pin === undefined ? {} : { pin }), ...(ctx.underLoad === true ? {} : { record: key }) };
-    return { plugin, judgedHere: judgment.hosts.some((h) => h.verdict.host === host) };
+    return { plugin, judgedHere };
   });
   // The pass also judges the console's other tier, which writes its own record; that run is no second plugin of this
   // sweep, so only the runs that judged this host count, and a plugin none of them judged is counted once.
@@ -1286,7 +1295,7 @@ function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest
     const carried = entry.carry === undefined ? undefined : migratedRecord(record, [...entry.carry.whole, ...entry.carry.stated], entry.carry.now);
     if (carried !== undefined) {
       const newKey = { ...key, sha256: carried.sha256 };
-      if (putRecord(ctx, newKey, carried.record)) {
+      if (putRecord(ctx, newKey, carried.record) === undefined) {
         ctx.log(
           entry.carry!.whole.length > 0
             ? `stored: ${storedUri(item, result)}: its file/1 digests are the installed files'; recorded as elf-load/1, not measured`
@@ -1316,15 +1325,19 @@ function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest
  * the context, and the run goes on (#205): one record the writer refuses never ends a sync nor costs another plugin its
  * pin. A writer that is missing or misused is no refusal of a record, and stops the run as before.
  */
-function putRecord(ctx: SyncContext, key: ShadowKey, record: QualificationRecord): boolean {
+/**
+ * The record put into the store: `undefined` when it is there, else the writer's refusal, `<STORE_REFUSED> (<code>)`, named
+ * in the log and in the run's summary. A refusal is no record: the caller never counts its plugin as qualified (#258).
+ */
+function putRecord(ctx: SyncContext, key: ShadowKey, record: QualificationRecord): string | undefined {
   try {
     ctx.store.put(key, record);
-    return true;
+    return undefined;
   } catch (e) {
     if (!(e instanceof StoreError) || e.code === "command-missing" || e.code === "usage") throw e;
     ctx.refusedRecords?.push(keyLabel(key));
-    ctx.log(`${keyLabel(key)}: the store's writer refused its record (${e.code}): ${e.message}; skipped, the run goes on`);
-    return false;
+    ctx.log(`${keyLabel(key)}: ${STORE_REFUSED} (${e.code}): ${e.message}; skipped, the run goes on`);
+    return `${STORE_REFUSED} (${e.code})`;
   }
 }
 
