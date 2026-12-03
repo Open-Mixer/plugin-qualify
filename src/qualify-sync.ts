@@ -618,6 +618,20 @@ export function figureOwed(entry: Pick<SyncEntry, "plugins">, store: Qualificati
   return undefined;
 }
 
+/** The reason a recorded entry is measured again when the record it names is in no store (#258). */
+export const RECORD_LOST = "its record is in no store";
+
+/**
+ * {@link RECORD_LOST} when a plugin this machine measured names a record the store's user layer does not hold, else
+ * `undefined`. A run of plugin-qualify 0.23.4 and before wrote a plugin `qualified` whose record the writer had refused
+ * (#258): the state says recorded, the store has nothing, and plugin-hostd has no verdict; such an entry is measured
+ * again once, by the next run. An entry taken from the store (`distributed`) is the base's and is never asked.
+ */
+export function recordLost(entry: Pick<SyncEntry, "plugins" | "distributed">, store: QualificationStore): typeof RECORD_LOST | undefined {
+  if (entry.distributed !== undefined) return undefined;
+  return entry.plugins.some((p) => p.outcome === "qualified" && p.record !== undefined && store.record(p.record) === undefined) ? RECORD_LOST : undefined;
+}
+
 /**
  * Whether a recorded entry may owe its carrying over to `elf-load/1` (#224): a file of it is stated `file/1` (or states nothing)
  * and is an ELF file now (its first four bytes), the only kind whose digest changed scheme. Decided from the state and the file's
@@ -1739,7 +1753,7 @@ export function requalifyQueue(settings: SyncSettings, options: QueueOptions = {
     const entry = state.entries[item.key];
     const recorded = recordedAsIs(item, entry);
     if (recorded.same) {
-      const retry = entry!.runCondition === MEASURED_UNDER_LOAD ? MEASURED_UNDER_LOAD : entry!.plugins.map(machineReason).find((r) => r !== undefined);
+      const retry = entry!.runCondition === MEASURED_UNDER_LOAD ? MEASURED_UNDER_LOAD : (entry!.plugins.map(machineReason).find((r) => r !== undefined) ?? recordLost(entry!, ctx.store));
       const owed = retry === undefined ? figureOwed(entry!, ctx.store) : undefined;
       if (retry !== undefined) queue(item, "unmeasured-here", `left unmeasured here last run (${retry})`);
       else if (owed !== undefined) queue(item, "rules-newer", `its record never took the ${owed} figure (a probe from before that pass)`);
@@ -1900,7 +1914,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         const recorded = recordedAsIs(item, entries[item.key]);
         // measured under load is measured again by a run that is not (descriptions-store section 7)
         const loaded = recorded.same && options.underLoad !== true && entries[item.key]!.runCondition === MEASURED_UNDER_LOAD;
-        const retry = recorded.same ? (loaded ? MEASURED_UNDER_LOAD : entries[item.key]!.plugins.map(machineReason).find((r) => r !== undefined)) : undefined;
+        const retry = recorded.same ? (loaded ? MEASURED_UNDER_LOAD : (entries[item.key]!.plugins.map(machineReason).find((r) => r !== undefined) ?? recordLost(entries[item.key]!, ctx.store))) : undefined;
         const owed = recorded.same && options.force !== true && retry === undefined ? figureOwed(entries[item.key]!, ctx.store) : undefined;
         // an entry recorded as it is whose record cannot be carried over to elf-load/1: measured here, from these digests (#224)
         let unmigrated: FileDigest[] | undefined;
@@ -1942,6 +1956,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
           continue;
         }
         if (loaded) log(`${item.key}: measured last run with the engine playing (${MEASURED_UNDER_LOAD}); measured again`);
+        else if (recorded.same && retry === RECORD_LOST) log(`${item.key}: ${RECORD_LOST} (a run of 0.23.4 or before took a refused record for a qualification, #258); measured again`);
         else if (recorded.same && retry !== undefined) log(`${item.key}: unmeasured last run by the machine (${retry}); measured again`);
         if (owed !== undefined) log(`${item.key}: its record never took the ${owed} figure (a probe from before that pass); measured again`);
         const files = unmigrated ?? recorded.files ?? digestFiles(item.root, item.files);

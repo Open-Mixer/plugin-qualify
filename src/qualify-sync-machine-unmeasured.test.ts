@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { machineReason, parseSyncArgs, resolveSyncSettings, runSync, STORE_REFUSED, SYNC_CODE } from "./qualify-sync.js";
+import { machineReason, parseSyncArgs, RECORD_LOST, resolveSyncSettings, runSync, STORE_REFUSED, SYNC_CODE } from "./qualify-sync.js";
 import { TEXT_CODE } from "./text-codes.js";
 import { searchPathOf, splitPathFlags } from "./hostd-search-path.support.js";
 import { QualificationStore, type StoreRun } from "./qualification-store.js";
@@ -172,6 +172,27 @@ describe("a record the store's writer refuses (#258)", () => {
     expect(fake.user()).toHaveLength(1);
     const third = await runSync(r.settings, { qualificationStore: new QualificationStore("user", { run }), env: m.env, log: () => {} });
     expect(third).toMatchObject({ skipped: 1, qualified: 0 });
+  });
+
+  it("an entry an earlier run wrote qualified whose record is in no store is measured again once, then skipped", async () => {
+    const m = stands(["d.one"]);
+    const sp = splitPathFlags(m.flags);
+    const args = parseSyncArgs(sp.argv);
+    if (!args.ok) throw new Error(args.error);
+    const r = resolveSyncSettings(new Map(), args.args, m.env, "/home/u", undefined, undefined, sp.run);
+    if (!r.ok) throw new Error(r.error);
+    expect(await runSync(r.settings, { qualificationStore: store(), env: m.env, log: () => {} })).toMatchObject({ qualified: 1 });
+    // the state of a 0.23.4 run whose record the writer refused: the plugin qualified, its record key, no record
+    const state = JSON.parse(readFileSync(r.settings.stateFile, "utf8")) as { entries: Record<string, { plugins: { outcome: string; record?: Parameters<QualificationStore["delete"]>[0] }[] }> };
+    const keys = Object.values(state.entries).flatMap((e) => e.plugins.map((p) => p.record!));
+    for (const k of keys) store().delete(k);
+    expect(fake.user()).toEqual([]);
+    const lines: string[] = [];
+    const again = await runSync(r.settings, { qualificationStore: store(), env: m.env, log: (l) => lines.push(l) });
+    expect(again, lines.join("\n")).toMatchObject({ skipped: 0, qualified: 1 });
+    expect(lines.some((l) => l.includes(RECORD_LOST)), lines.join("\n")).toBe(true);
+    expect(fake.user().length > 0).toBe(true);
+    expect(await runSync(r.settings, { qualificationStore: store(), env: m.env, log: () => {} })).toMatchObject({ skipped: 1, qualified: 0 });
   });
 
   it("the writer's refusal is a reason of the machine, said with its code", () => {
