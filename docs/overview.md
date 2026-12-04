@@ -750,6 +750,7 @@ The settings are `/etc/omx/qualify.conf`, one `key value` per line, and each is 
 | `cells_per_plugin_budget` | `0`, every cell of the grid |
 | `memory_limit` | half of the machine's RAM (`off` for none) |
 | `memory_notes` | `16`: the notes an instrument with no declared capacity holds in a `--memory-only` run |
+| `audio_cpus` | none: `plugin-qualify-spool`'s audio cpus on a host with no console (a cpu list, `1-3`, as plugin-hostd's `audio_cores`); the console's answer wins, and with neither a quick check waits |
 | `host_class` | the board's own, from the device tree (`rpi5`), else `x86-64` on an x86_64 machine; none elsewhere, and the run is refused until one is named |
 
 Those are the service's (`--system`); run by a user, the files go under `$XDG_STATE_HOME/omx`.

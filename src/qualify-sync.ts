@@ -82,6 +82,7 @@ export const SYNC_SETTINGS: readonly SyncSetting[] = [
   { key: "memory_limit", meaning: "the memory bound of every run: bytes, or with K, M, G; off for none; past it a cell is probe.oom", default: "half of the RAM, and under the unit's memory cap" },
   { key: "memory_notes", meaning: "the notes an instrument that declares no voice capacity holds in a --memory-only run, 1 to 128 (basis probe)", default: String(MEMORY_PASS_PROBE_NOTES) },
   { key: "settle_s", meaning: "wait until the plugin directories have been quiet this long before a run", default: "0" },
+  { key: "audio_cpus", meaning: "plugin-qualify-spool's audio cpus on a host with no console (a cpu list, 1-3): a quick check runs on the other cpus; the console's own answer wins when there is one; plugin-hostd's audio_cores, written the same", default: "none: the console's, else the check waits" },
   { key: "host_class", meaning: "the machine class the stored records are read and written for (a word of the store: rpi5, x86-64)", default: "the board's own from the device tree (rpi5 on a Raspberry Pi 5), else none" },
 ];
 
