@@ -6,16 +6,26 @@ name: Publish to npm
 # provenance. npmjs.com trusts the CALLER of the publish by repository + workflow filename (+ environment when
 # one is set there; none is), so:
 #   Repository: Open-Mixer/plugin-qualify    Workflow filename: publish.yml    Environment: (none)
-# A version tag publishes; a manual dispatch is a dry run unless asked otherwise. Only the public repository
-# publishes: a tag on any other copy of this tree stops before npm.
+# Never rename this file: the trust is bound to its name.
+#
+# A tag alone never publishes (owner ruling 2026-12-02): the organisation's npm-publish playbook is the one path to npm.
+# It dispatches this workflow AT THE RELEASE TAG with dry-run=false,
+# waits for the run and verifies npm. A dispatch is a dry run unless asked otherwise, and a real publish runs only at
+# a v* tag that is the package's version. Only the public repository publishes.
+#
+# This job reads NO package channel and installs no distribution package (src/publish-off-channel.test.ts). npm gets
+# the JavaScript of the tagged tree: dist/ is built from the committed files (the generated modules are committed and
+# checked identical by ci.yml), packed, checked against package.json and imported from an empty directory. The suite
+# that needs plugin-hostd, the scanners and the native tools is the merge gate's (ci.yml on the pull request head) and
+# the package build's (release.yml). Running it here coupled npm to whatever the production channel served at the
+# moment of the publish: v0.21.4's publish (run 46953343463) died on "No match for argument: plugin-hostd" and npm
+# kept 0.21.2. It runs on the runner's own image, with no container, so node needs nothing installed (libatomic, #234).
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       dry-run:
-        description: 'Pack and run `npm publish --dry-run` only'
+        description: 'Pack, check and run `npm publish --dry-run` only'
         type: boolean
         default: true
 
@@ -27,74 +37,58 @@ jobs:
     name: npm publish
     if: github.repository == 'Open-Mixer/plugin-qualify'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # the suite needs plugin-hostd 0.21 and its contract packages, which the channel serves for Fedora x86_64 (no amd64
-    # Debian suite carries them): the job runs in a fedora:45 container with the channel added, as root
-    # the suite's private JACK servers each map their segments in /dev/shm, more than a container's default 64 MB
-    container:
-      image: fedora:45
-      options: --shm-size=1g
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
     steps:
-      # git before the checkout, so the tree is a git checkout (src/shipped-scripts-executable.test.ts reads its modes)
-      # libatomic: the node setup-node puts here (26.x) links libatomic.so.1, which fedora:45 does not carry (#234)
-      - run: dnf install -y --setopt=install_weak_deps=False git libatomic
-
       - uses: actions/checkout@v4
-      # the checkout is owned by the runner's uid, the container runs as root: git refuses it as dubious ownership
-      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # Node 26, as every job (#158); trusted publishing needs npm 11.5.1 or newer, which it carries. On the runner's
+      # own Ubuntu, libatomic.so.1, which this node links, is part of the image (a fedora:45 container lacked it, #234)
       - uses: actions/setup-node@v4
         with:
           node-version: 26
           registry-url: https://registry.npmjs.org
 
-      - name: The tag is the package's version
+      - name: A real publish runs only at the tag that is the package's version
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-          else
-            echo "not a tag: only a dry run makes sense here"
-            test "${{ inputs.dry-run }}" = true
+          v="v$(node -p "require('./package.json').version")"
+          if [ "$DRY_RUN" != true ]; then
+            test "$GITHUB_REF_TYPE" = tag || { echo "::error::a real publish is dispatched at a tag, not $GITHUB_REF_TYPE $GITHUB_REF_NAME"; exit 1; }
+            test "$v" = "$GITHUB_REF_NAME" || { echo "::error::tag $GITHUB_REF_NAME is not the package's version $v"; exit 1; }
           fi
-
-      - name: Add the OpenMixer channel
-        uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
-
-      # the same steps ci.yml runs: the suite on a tag needs what the suite on a branch needs. Before the install, so
-      # the build's generators read omx-clap's and omx-dsp's installed data, as the RPM build does
-      - uses: ./.github/actions/build-native
-
-      - uses: ./.github/actions/install-plugin-hostd
-
-      - uses: ./.github/actions/install-scanners
 
       - name: Install pnpm
         run: npm install -g pnpm@10.33.0
 
-      - name: Install
+      # prepare builds dist/ from the committed tree: no omx-clap or omx-dsp data here, so the generators keep the
+      # committed generated modules
+      - name: Install and build
         run: pnpm install --frozen-lockfile
 
-      # leaves out the files of .github/container-tests.txt (vitest.config.ts): they need omx-contract 3.20.0 as a
-      # system package, which ci.yml's container-tests job installs and runs them with
-      - name: Build and test
-        run: |
-          pnpm lint
-          pnpm test
+      - name: Type-check
+        run: pnpm lint
 
-      # trusted publishing needs npm 11.5.1 or newer, which node 24 carries
+      - name: Pack, check the tarball, import it
+        run: |
+          set -euo pipefail
+          rm -rf pack && mkdir pack
+          pnpm pack --pack-destination pack
+          node packaging/check-tarball.mjs pack/openmixer-plugin-qualify-*.tgz
+          node packaging/import-tarball.mjs pack/openmixer-plugin-qualify-*.tgz
+
+      # the tarball checked above is what npm gets; ./ makes it a path (npm reads pack/<file> as a GitHub owner/repo)
       - name: Publish
         env:
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
+          set -euo pipefail
           if [ "$DRY_RUN" = true ]; then
-            npm publish --dry-run --provenance --access public
+            npm publish ./pack/openmixer-plugin-qualify-*.tgz --dry-run --provenance --access public
           else
-            npm publish --provenance --access public
+            npm publish ./pack/openmixer-plugin-qualify-*.tgz --provenance --access public
           fi
