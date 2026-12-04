@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.23.6
+Version:        0.23.8
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -250,6 +250,11 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Fri Dec 04 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.8-1
+- The npm publish reads no package channel: it builds the tagged tree, checks and
+  imports the tarball and publishes it, and only the npm-publish playbook's dispatch
+  runs it (0.21.4's publish died on a production channel serving no plugin-hostd).
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.6-1
 - docs: Open-Mixer and OpenMixer throughout, and tonight's changes
   documented (#215)
