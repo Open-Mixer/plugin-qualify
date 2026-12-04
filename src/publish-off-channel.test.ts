@@ -55,11 +55,13 @@ describe('publish.yml needs no package channel', () => {
     const install = at(/pnpm install --frozen-lockfile/);
     const check = at(/packaging\/check-tarball\.mjs/);
     const smoke = at(/packaging\/import-tarball\.mjs/);
-    const publish = at(/npm publish/);
+    const publish = at(/^\s*npm publish /);
     for (const i of [install, check, smoke, publish]) expect(i).toBeGreaterThan(-1);
     expect(install).toBeLessThan(check);
     expect(check).toBeLessThan(smoke);
     expect(smoke).toBeLessThan(publish);
+    // the packed file, as a path: npm reads a bare `pack/<file>.tgz` as the GitHub repository pack/<file>.tgz
+    for (const l of c.split('\n').filter((x) => /^\s*npm publish /.test(x))) expect(l, l).toMatch(/npm publish \.\/pack\/openmixer-plugin-qualify-\*\.tgz /);
   });
 
   it('positive control: each form of a channel use is seen', () => {
