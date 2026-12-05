@@ -38,7 +38,7 @@ import type { PluginDbRun } from "./plugin-db-cli.js";
 import { storeJudgedLayers } from "./plugin-db-store.js";
 import { clapPinUri, judgmentPinEntries, pinClearLine, pinLineUri, pinsFile, type PinEntry } from "./pins-file.js";
 import { POOL_RESULT, completePool, judgePoolRun, pinAfterPool, pinFromRecordWithPool, poolEnv, spawnedPoolRunner, type PoolRunner } from "./qualify-pool.js";
-import { hostdPinFiles, type PinFilesRun } from "./hostd-pin-files.js";
+import { SPAWNED_PIN_FILES, hostdPinFiles, type PinFilesRun } from "./hostd-pin-files.js";
 import { migratedFrom, migratedRecord } from "./elf-migration.js";
 import { localeOf, reasonText } from "./text-catalog.js";
 import type { Judgment } from "./probe-judge.js";
@@ -50,7 +50,7 @@ import { lv2World, rejudgeFromRows, rejudgeState, rejudgeToolName, memoryPass, t
 import { memoryBoundOf, parseMemoryLimit, type MemoryBound } from "./memory-bound.js";
 import { QUALIFICATION_RECORD_SCHEMA, buildQualificationRecord, descriptorNamePart, latencyNeverTaken, probeCopyFileName, storedForm, type NotMeasured, type QualificationRecord, type RunStep } from "./qualification-record.js";
 import { sha256Hex } from "./probe-output.js";
-import { pinDigestsOf, pinFileOf, wholeDigestsUnder, wholeFileDigests, type PinFileDigest } from "./pin-digest.js";
+import { pinDigestsOf, pinFileOf, wholeDigestsUnder, wholeFileDigests, type PinDigest, type PinFileDigest } from "./pin-digest.js";
 import { ADMIT_STEP_MS_ENV, DESCRIPTOR_DIR_STATE_SUBDIR, FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, fileSchemeOf, DESCRIPTOR_DIR_SYSTEM, MEMORY_PASS_PROBE_NOTES, QUALIFY_QUANTA, QUALIFY_RATES } from "./qualify-declarations.js";
 import { toolsDir } from "./tool-paths.js";
 import { writeFileWhole } from "./whole-file.js";
@@ -789,9 +789,14 @@ export interface SyncContext {
  * the probe's view, and an add checks the daemon's, so a pin holds the daemon's. No pin when plugin-hostd cannot name
  * them; the plugin is then pinned on its first add (pin_mode first-use), and the log says why.
  */
-function withHostdFiles(ctx: SyncContext, pin: PinEntry | undefined): PinEntry | undefined {
+export function withHostdFiles(
+  ctx: Pick<SyncContext, "settings" | "env" | "log" | "pinFilesRun">,
+  pin: PinEntry | undefined,
+  _binary: string | undefined,
+  digest?: (paths: readonly string[]) => PinDigest[],
+): PinEntry | undefined {
   if (pin === undefined || pin.integrity.files === undefined) return pin;
-  const r = hostdPinFiles(pin.uri, ctx.settings.lv2Dirs, ctx.env, ...(ctx.pinFilesRun === undefined ? [] : [ctx.pinFilesRun]));
+  const r = hostdPinFiles(pin.uri, ctx.settings.lv2Dirs, ctx.env, ctx.pinFilesRun ?? SPAWNED_PIN_FILES, ...(digest === undefined ? [] : [digest]));
   if (!r.ok) {
     ctx.log(`${pin.uri}: not pinned: ${reasonText(r.detail, localeOf(ctx.env))}`);
     return undefined;
@@ -876,6 +881,14 @@ function schemed<F extends { readonly path: string; readonly sha256: string; rea
   }
 }
 
+/**
+ * The record a judged run puts into the store: its list is the files of the pin as plugin-hostd names them (the store
+ * spec's section 3.7), the probe's own (`own`) when there is no pin; its binary in the store's form, its run.
+ */
+export function recordToPut(record: QualificationRecord, pin: PinEntry | undefined, own: QualificationRecord["binary"]["files"], run: QualificationRecord["run"]): QualificationRecord {
+  return storedForm({ ...record, binary: { ...record.binary, files: pin?.integrity.files ?? own }, run });
+}
+
 /** Each judged run of a pass as the plugins it qualified: the record written, the pin taken, the outcome. */
 function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes: Buffer; judgment: Judgment; stderr?: readonly Buffer[] }[], describeProblem?: string, slowLoad?: RunStep): SyncPlugin[] {
   const host = ctx.settings.hostProfile.id;
@@ -886,7 +899,7 @@ function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes:
     const steps = baseSteps(record, describeProblem);
     // the slow-load run happened: the record says so, and a record of every cell timed out that lacks it is a judge's of before the run
     if (slowLoad !== undefined) steps.push(slowLoad);
-    let pin = withHostdFiles(ctx, judgmentPinEntries(judgment, host)[0]);
+    let pin = withHostdFiles(ctx, judgmentPinEntries(judgment, host)[0], record.binary.path);
     let { outcome, code } = outcomeOf(judgment, host);
     if (owesIsolated(record)) {
       // in this same pass: a record's verdict=isolated is a run seen alone, never a rating alone
@@ -918,11 +931,8 @@ function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes:
       steps.push(step);
       pin = pinAfterPool(pin, step);
     }
-    // the record's list is the files of the pin as plugin-hostd names them (the store spec's section 3.7), the probe's own
-    // when plugin-hostd could not name them
-    const files = pin?.integrity.files ?? schemed(item, record.binary.files);
     // figures measured under load are no quiet machine's: the store holds none of them (the planner's cost is unknown)
-    const refusal = ctx.underLoad === true ? undefined : putRecord(ctx, key, storedForm({ ...record, binary: { ...record.binary, files }, run: { id: judgment.output.run.id, steps } }));
+    const refusal = ctx.underLoad === true ? undefined : putRecord(ctx, key, recordToPut(record, pin, schemed(item, record.binary.files), { id: judgment.output.run.id, steps }));
     const judgedHere = judgment.hosts.some((h) => h.verdict.host === host);
     // a record the writer refused is in no store: nothing qualifies the plugin and no pin is taken from it, so it is left
     // unmeasured by the machine and measured again by the next run, never skipped as qualified (#258)
@@ -1134,7 +1144,7 @@ export function isolatedPass(ctx: SyncContext, state: SyncState): { readonly sta
           // a plugin the isolated step already decided but the state holds no pin for: the record keeps the bytes and the
           // step, and the pin follows them (hostd names the files, as at every other pin)
           if (p.pin !== undefined) return p;
-          const rebuilt = withHostdFiles(ctx, pinFromRecordWithPool(record, entry.root));
+          const rebuilt = withHostdFiles(ctx, pinFromRecordWithPool(record, entry.root), record.binary.path);
           if (rebuilt === undefined) return p;
           count.repinned++;
           ctx.log(`${p.uri}: pinned again from its record (isolated step ${rebuilt.verdict ?? "undecided"})`);
@@ -1144,7 +1154,7 @@ export function isolatedPass(ctx: SyncContext, state: SyncState): { readonly sta
         ctx.log(`${p.uri}: isolated step ${done.step.result}${done.step.code === undefined ? "" : ` (${done.step.code})`}`);
         // a plugin the state holds no pin for is pinned from the record the step now completes: the bytes it names and the word
         // the step earned (plugin-qualify#316: 38 plugins read hosting.memory.unmeasured and had none)
-        const pin = p.pin !== undefined ? pinAfterStep(p.pin, done.step) : withHostdFiles(ctx, pinFromRecordWithPool(done.record, entry.root));
+        const pin = p.pin !== undefined ? pinAfterStep(p.pin, done.step) : withHostdFiles(ctx, pinFromRecordWithPool(done.record, entry.root), done.record.binary.path);
         const { pin: _pin, code: _code, ...rest } = p;
         if (done.step.result === ISOLATED_RESULT.isolated) {
           count.isolated++;
@@ -1963,7 +1973,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         // #199): the record stands, keyed by its uri and its binary; only the bundle, its files and the pins' files move
         const moved = options.force === true || unmigrated !== undefined ? undefined : sameBinaryElsewhere(item, entries[item.key]);
         if (moved !== undefined) {
-          entries[item.key] = { ...moved, plugins: moved.plugins.map((p) => ({ ...p, ...(p.pin === undefined ? {} : { pin: withHostdFiles(ctx, p.pin) }) })) };
+          entries[item.key] = { ...moved, plugins: moved.plugins.map((p) => ({ ...p, ...(p.pin === undefined ? {} : { pin: withHostdFiles(ctx, p.pin, p.record === undefined ? undefined : ctx.store.record(p.record)?.binary.path) }) })) };
           if (item.format === "lv2") lv2Pinned.push(...entries[item.key]!.plugins.filter((p) => p.pin !== undefined).map((p) => p.uri));
           if (pass === 0) count.skipped += moved.plugins.length;
           log(`${item.key}: loaded from ${item.root} now, with the binary it was qualified with; its record stands and its pin's files follow the bundle`);
