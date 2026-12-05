@@ -7,8 +7,9 @@
  *
  * - ISOLATED: the check is started under `taskset` on the cpus the console's audio threads do NOT hold, at SCHED_IDLE
  *   (`chrt -i`) and idle io (`ionice -c 3`), never in a worker. The audio cpus are the console's own declaration
- *   (`/console/rt-split` facts: the driver's cpu and every worker's); when they are not known the check is not run, said,
- *   and left for the next pass.
+ *   (`/console/rt-split` facts: the driver's cpu and every worker's); on a host with no console (a Zynthian) they are
+ *   the `audio_cpus` setting of qualify.conf, a cpu list the integrator writes (plugin-qualify#239); when neither is
+ *   known the check is not run, said, and left for the next pass.
  * - THE VERDICT GOES INTO THE STORE (the owner's ruling of 2026-11-28, plugin-hostd's spec of that day): the check is
  *   `plugin-qualify-sync --plugin <uri>`, the one-plugin qualification, which puts the plugin's record into the
  *   qualification store through its writer; plugin-hostd reads the verdict from there at its next tick. Nothing is
@@ -27,6 +28,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
+
+import { SYNC_CONF, parseSyncConf } from "./qualify-sync.js";
 
 
 export interface SpoolRequest {
@@ -235,6 +238,52 @@ export async function consoleAudioCpus(base: string, fetcher: typeof fetch = fet
     if (!res.ok) return undefined;
     const body = (await res.json()) as { facts?: Parameters<typeof audioCpusOf>[0] };
     return audioCpusOf(body.facts ?? null);
+  } catch {
+    return undefined;
+  }
+}
+
+/** A cpu list as the kernel and plugin-hostd's `audio_cores` write it: `1-3`, `0,2`, `1,3-4`; the cpus sorted, each once. */
+export function parseCpuList(text: string): { readonly ok: true; readonly cpus: number[] } | { readonly ok: false; readonly error: string } {
+  const cpus = new Set<number>();
+  for (const part of text.split(",").map((p) => p.trim())) {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (m === null) return { ok: false, error: `${JSON.stringify(text)} is not a cpu list (1-3, or 0,2)` };
+    const [lo, hi] = [Number(m[1]), Number(m[2] ?? m[1])];
+    if (hi < lo) return { ok: false, error: `${JSON.stringify(text)}: the range ${part} runs backwards` };
+    for (let c = lo; c <= hi; c++) cpus.add(c);
+  }
+  return { ok: true, cpus: [...cpus].sort((a, b) => a - b) };
+}
+
+export interface LearnedCpus {
+  readonly cpus?: number[];
+  readonly source?: "console" | "audio_cpus";
+  /** Why the setting could not be used: said by the caller; the cpus are then not known. */
+  readonly error?: string;
+}
+
+/**
+ * The audio cpus, from the first source that has them: the console when it answers (its own declaration of the audio
+ * threads it runs), else `audio_cpus` of qualify.conf (`confText`, undefined for no file) on a host with no console,
+ * else not known. A conf that cannot be read is an `error`, never a guess.
+ */
+export async function learnAudioCpus(base: string, confText: string | undefined, fetcher: typeof fetch = fetch): Promise<LearnedCpus> {
+  const console = await consoleAudioCpus(base, fetcher);
+  if (console !== undefined) return { cpus: console, source: "console" };
+  if (confText === undefined) return {};
+  const conf = parseSyncConf(confText);
+  if (!conf.ok) return { error: conf.error };
+  const named = conf.values.get("audio_cpus");
+  if (named === undefined || named === "") return {};
+  const list = parseCpuList(named);
+  return list.ok ? { cpus: list.cpus, source: "audio_cpus" } : { error: `audio_cpus: ${list.error}` };
+}
+
+/** qualify.conf as the spool reads it: the file's text, or undefined when there is none (the defaults). */
+export function readSpoolConf(path: string = SYNC_CONF): string | undefined {
+  try {
+    return readFileSync(path, "utf8");
   } catch {
     return undefined;
   }
