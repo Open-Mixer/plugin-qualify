@@ -107,6 +107,9 @@ release. Pull requests build both package kinds, install each in its distributio
 `packaging/check-installed.sh` there, and pack the tarball, as a dry run that publishes nothing;
 `node packaging/check-tarball.mjs <tarball>` checks it carries every `exports` target.
 
-A version tag also publishes the npm package: `.github/workflows/publish.yml` publishes it by npm
-trusted publishing (no token), with provenance; npmjs.com names this repository and that workflow file as
-the package's trusted publisher. Run by hand, the workflow is a dry run unless asked otherwise.
+A tag alone does not publish the npm package. The organisation's npm-publish playbook is the one
+path to npm: it dispatches `.github/workflows/publish.yml` at the release tag with `dry-run=false`, waits
+for the run and checks that npm serves the version. The workflow publishes by npm trusted publishing (no
+token), with provenance; npmjs.com names this repository and that workflow file as the package's trusted
+publisher, so the file keeps its name. Dispatched without `dry-run=false`, it is a dry run; a real publish
+runs only at a `v*` tag that is the package's version.

@@ -6,12 +6,13 @@ name: Publish to npm
 # provenance. npmjs.com trusts the CALLER of the publish by repository + workflow filename (+ environment when
 # one is set there; none is), so:
 #   Repository: Open-Mixer/plugin-qualify    Workflow filename: publish.yml    Environment: (none)
-# A version tag publishes; a manual dispatch is a dry run unless asked otherwise. Only the public repository
-# publishes: a tag on any other copy of this tree stops before npm.
+# Never rename this file: the trust is bound to its name.
+# A tag alone never publishes (owner ruling 2026-12-02): the organisation's npm-publish playbook is the one path
+# to npm. It dispatches this workflow AT THE RELEASE TAG with dry-run=false, waits for the run and verifies npm. A
+# dispatch is a dry run unless asked otherwise, and a real publish runs only at a v* tag that is the package's version.
+# Only the public repository publishes: a dispatch on any other copy of this tree stops before npm.
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       dry-run:
@@ -67,10 +68,11 @@ jobs:
       - name: Add the OpenMixer channel
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
-          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
-          devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          # a pull request into devel, or a dispatch on a branch other than main, in a wave reads that wave's devel channel
+      # above staging (Open-Mixer/.github#329); a dispatch at a release tag reads the released channel
+          devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           # and the wave's base wave below it, above staging: what the wave does not rebuild comes from there (.github#337)
-          devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
+          devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
       # the same steps ci.yml runs: the suite on a tag needs what the suite on a branch needs. Before the install, so
       # the build's generators read omx-clap's and omx-dsp's installed data, as the RPM build does
