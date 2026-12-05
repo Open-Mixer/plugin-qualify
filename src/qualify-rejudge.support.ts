@@ -58,10 +58,10 @@ export function exportedFixture(stem: string, record: QualificationRecord = stor
  * files on disk as they were recorded and its pin the word the record's run gave. `patch` changes a record before it is
  * stored (an adapter run a later plugin-qualify took).
  */
-export function device(stems: readonly string[], options: { patch?: (r: QualificationRecord) => QualificationRecord; host?: string; baseAbsent?: boolean } = {}): Device {
+export function device(stems: readonly string[], options: { patch?: (r: QualificationRecord) => QualificationRecord; host?: string; baseAbsent?: boolean; refusePut?: (r: QualificationRecord) => { code: string; path: string; word: string } | undefined } = {}): Device {
   const root = join(scratch, `device-${String(++devices)}`);
   mkdirSync(root, { recursive: true });
-  const fake = fakeStore({ baseAbsent: options.baseAbsent === true });
+  const fake = fakeStore({ baseAbsent: options.baseAbsent === true, ...(options.refusePut === undefined ? {} : { refusePut: options.refusePut }) });
   const store = new QualificationStore("user", { run: fake.run });
   const keys = new Map<string, ShadowKey>();
   const entries: Record<string, SyncEntry> = {};
