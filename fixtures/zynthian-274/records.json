@@ -1,37 +1,445 @@
 {
-  "stereo-mixer": {
-    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/https___github.com_unclechu_lv2-stereo-mixer@unversioned-14634ba9f842.default.qualification.json",
+  "bassup": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_bassup@unversioned-32609756938c.default.qualification.json",
     "plugin": {
       "format": "lv2",
-      "id": "https://github.com/unclechu/lv2-stereo-mixer"
+      "id": "http://eq10q.sourceforge.net/bassup"
     },
     "binary": {
-      "path": "stereo-mixer.so",
-      "sha256": "14634ba9f842cdb5028301a22d32d99217969a034940a7862c8daf194d17f3d1",
+      "path": "bassup.so",
+      "sha256": "32609756938c0704133c1d0ea213783c5b65a7d5bd0c71dd13d0d6aff37949e1",
       "files": [
         {
-          "path": "manifest.ttl",
-          "sha256": "d4a778b8ed7a8edeae3291034cb479f28e27235c3f9748fb161fb9f31b149cab"
-        },
-        {
-          "path": "stereo-mixer.so",
-          "sha256": "14634ba9f842cdb5028301a22d32d99217969a034940a7862c8daf194d17f3d1",
+          "path": "bassup.so",
+          "sha256": "32609756938c0704133c1d0ea213783c5b65a7d5bd0c71dd13d0d6aff37949e1",
           "pinDigest": {
             "scheme": "elf-load/1",
-            "sha256": "6e420642fa2d727bbe59847a39d3fc16c044e559ac41313765cee55cac7be4f1"
+            "sha256": "86653549b83db71f21790c4d72573b2e77c23302911de32ea469371445e40491"
           }
         },
         {
-          "path": "stereo-mixer.ttl",
-          "sha256": "619bf558941b9be443a749e5623461b190e215f30237b97f4a3a95b0ada57811"
+          "path": "bassup.ttl",
+          "sha256": "73cc767c015f148b7d08b308cc543256e3424300e27ea6f7fa0e0f36baf0c90b"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
         }
       ],
       "layout": {
         "scheme": "omx-layout/1",
-        "sha256": "9633cca34646f532f8d9b130132ed996671c69cc5d60993bcb62b58ad374e2e9"
+        "sha256": "27d43fc10ea2171e5ddf97a99caee1b4a7c529f1e28ff9cfc6131ad6dc319ee4"
       }
     },
-    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/stereo-mixer.lv2\nfile manifest.ttl\nfile stereo-mixer.ttl\n"
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "compressor": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_compressor@unversioned-89f0be468e51.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/compressor"
+    },
+    "binary": {
+      "path": "compressor.so",
+      "sha256": "89f0be468e5128eccc5e782d8fedd12a18bccb3438379da906b71ff95aec05c5",
+      "files": [
+        {
+          "path": "compressor.so",
+          "sha256": "89f0be468e5128eccc5e782d8fedd12a18bccb3438379da906b71ff95aec05c5",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "0db1497d82bafa4f0918b50b06043d0929dea72255b95ea60b38ad33c4c2cca4"
+          }
+        },
+        {
+          "path": "compressor.ttl",
+          "sha256": "b906a841ddd90a0bcc1c9a1fe67e578d1e5cfe5bf6417bd8d908d215c38f7ff4"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "f9fc77dd05b62debc299610ea03ee888ad5c9095c9a7437986e1f5faffa893e7"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "compressor_sc": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_compressor_sc@unversioned-db39160a34d0.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/compressor_sc"
+    },
+    "binary": {
+      "path": "compressor_sc.so",
+      "sha256": "db39160a34d06305c49076237be215ade22c9a0a55167671a6ddc1382843664e",
+      "files": [
+        {
+          "path": "compressor_sc.so",
+          "sha256": "db39160a34d06305c49076237be215ade22c9a0a55167671a6ddc1382843664e",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "08ca74114a45e6871e97e702667986ddbc47f7e6fda8172554b7ea91cca9dd7d"
+          }
+        },
+        {
+          "path": "compressor_sc.ttl",
+          "sha256": "d0f79b27ff8f761b635a487947b0d4a8a528f8ff52cbdc04b8fbf1c39602d819"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "4fd81a7a7b42045cc38678cbfa875b4385f97f0bcb02fd95c9cb7d1dd82af8f7"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "compressor_stereo": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_compressor_stereo@unversioned-cbd106b5403d.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/compressor_stereo"
+    },
+    "binary": {
+      "path": "compressor_stereo.so",
+      "sha256": "cbd106b5403d634722af5d9aeecdfb9b02c9cc6336853ff12af0d6501ab14208",
+      "files": [
+        {
+          "path": "compressor_stereo.so",
+          "sha256": "cbd106b5403d634722af5d9aeecdfb9b02c9cc6336853ff12af0d6501ab14208",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "607b4b9a234a5dbf65a390761ce3b8cc217a10a8afe59cdcb4844ec637385b76"
+          }
+        },
+        {
+          "path": "compressor_stereo.ttl",
+          "sha256": "33d93fba410030d6913ab9a8f0b4551013d263fe738a6e52057abd827c28feed"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "f9fc77dd05b62debc299610ea03ee888ad5c9095c9a7437986e1f5faffa893e7"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "compressor_stereo_sc": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_compressor_stereo_sc@unversioned-9f69d93d565b.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/compressor_stereo_sc"
+    },
+    "binary": {
+      "path": "compressor_stereo_sc.so",
+      "sha256": "9f69d93d565b8f4f9cf383165dc3516bd3e8d325b8e80fbfde1c6fc08f68fbc5",
+      "files": [
+        {
+          "path": "compressor_stereo_sc.so",
+          "sha256": "9f69d93d565b8f4f9cf383165dc3516bd3e8d325b8e80fbfde1c6fc08f68fbc5",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "cd60d0f41fe01c0e114613d58fee02c2e1df0e88b102c7d39aaa5f87aa8e092b"
+          }
+        },
+        {
+          "path": "compressor_stereo_sc.ttl",
+          "sha256": "aff5bd237fa4d13cfd8ba03e9bc15d3168682fd6cc2c4a30c82d72f1b7f99676"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "4fd81a7a7b42045cc38678cbfa875b4385f97f0bcb02fd95c9cb7d1dd82af8f7"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq10qm": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq10qm@unversioned-1075195fbb64.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq10qm"
+    },
+    "binary": {
+      "path": "eq10qm.so",
+      "sha256": "1075195fbb641ad42a98734e40c2ec4f67aa57e5d0b672a8be1ba120318613c5",
+      "files": [
+        {
+          "path": "eq10qm.so",
+          "sha256": "1075195fbb641ad42a98734e40c2ec4f67aa57e5d0b672a8be1ba120318613c5",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "32d3ad0ac81c7e71a33ba025637d491baf190cdd8a2fc019388637592b199937"
+          }
+        },
+        {
+          "path": "eq10qm.ttl",
+          "sha256": "469931136e674a4b5f23e4e97eaf72dbb11749d56b84b6ce5787fb02fb9a5463"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "7e03208fe971cf5a124fa22a5b68341ba3fe646a597687d82601909ae55917df"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq10qs": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq10qs@unversioned-46deeae51abd.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq10qs"
+    },
+    "binary": {
+      "path": "eq10qs.so",
+      "sha256": "46deeae51abd080767da9322b064f5ff935ff1046e84298294a3ac017a00195a",
+      "files": [
+        {
+          "path": "eq10qs.so",
+          "sha256": "46deeae51abd080767da9322b064f5ff935ff1046e84298294a3ac017a00195a",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "5093ae4e72cdc3dbcfe7ce45d90aa1eba2c15e782abed4a9fa71dcdca2929c72"
+          }
+        },
+        {
+          "path": "eq10qs.ttl",
+          "sha256": "f549381efb3f1e603f69fef8f0e3b817c6063d379fa8b313462c1915f552db84"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "70cf93c65b8a33c211bce30932f038c7726b128426c588765d47e577141c83a7"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq1qm": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq1qm@unversioned-dc26a19e20f1.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq1qm"
+    },
+    "binary": {
+      "path": "eq1qm.so",
+      "sha256": "dc26a19e20f148c0f8e4cb9a039729be85e3719fcd6f697fc7e042ab69daeca2",
+      "files": [
+        {
+          "path": "eq1qm.so",
+          "sha256": "dc26a19e20f148c0f8e4cb9a039729be85e3719fcd6f697fc7e042ab69daeca2",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "d88e42c29e700c5ddf3a2b8baf048373b657c0c43d4c773695173ecce60ab5d7"
+          }
+        },
+        {
+          "path": "eq1qm.ttl",
+          "sha256": "9448de78cbe8cfcab138820d0a55f3ff769a8a832427f923054b2c0754e80b66"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "4a2cd9b62acc2a809653acd46660ee79a3ed9fe525f9ba90714f66b31d6aabd2"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq1qs": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq1qs@unversioned-de071156b39d.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq1qs"
+    },
+    "binary": {
+      "path": "eq1qs.so",
+      "sha256": "de071156b39d6b0958b2e583454cbbf12d0d00b539e39ec8e5c1b0011bf17339",
+      "files": [
+        {
+          "path": "eq1qs.so",
+          "sha256": "de071156b39d6b0958b2e583454cbbf12d0d00b539e39ec8e5c1b0011bf17339",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "245a5b3065783258a437ed9f7a90889800582e5650bff307abb7bec04f29014d"
+          }
+        },
+        {
+          "path": "eq1qs.ttl",
+          "sha256": "b6015b15d85c1da21ce9dc001708abd97cc16ba93af552f9b85963589c3fb4f2"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "33b855dd858e1a94669c63c2deaf747cf61eeace5520027c1e5c27bdc1369046"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq4qm": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq4qm@unversioned-011f97321a7f.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq4qm"
+    },
+    "binary": {
+      "path": "eq4qm.so",
+      "sha256": "011f97321a7f3bb4234b2c7d15fd78200225d4ecd9e9970da93673a631d01cf1",
+      "files": [
+        {
+          "path": "eq4qm.so",
+          "sha256": "011f97321a7f3bb4234b2c7d15fd78200225d4ecd9e9970da93673a631d01cf1",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "8f1eb4610c05806875678947dc970f3fb513f96aef7006241ac33083fcb6d5e6"
+          }
+        },
+        {
+          "path": "eq4qm.ttl",
+          "sha256": "e07259176ea10264c6f671de9fda1f4d718152aa70b05cff78b07db31e48b146"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "555f11546c456058ce4b741cf4335e1dd92e73b4547b33bdc9390282556e2b1d"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq4qs": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq4qs@unversioned-0304f7b91075.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq4qs"
+    },
+    "binary": {
+      "path": "eq4qs.so",
+      "sha256": "0304f7b9107508023165657232a20252a906058e44bafbdaaa4e0749d4026aa8",
+      "files": [
+        {
+          "path": "eq4qs.so",
+          "sha256": "0304f7b9107508023165657232a20252a906058e44bafbdaaa4e0749d4026aa8",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "744385accc92c938ebbc37cb7dfb967945059c6c35b08ef500b27e14c96bf353"
+          }
+        },
+        {
+          "path": "eq4qs.ttl",
+          "sha256": "acbc7f03c611bf1b598ad76267f3fc7092f53096577b658601d63df814edca58"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "8d437190f15c1c07f5b79a2846f04be39e7dbdd8bf64210c152f9017bb17f441"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq6qm": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq6qm@unversioned-c3235a015428.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq6qm"
+    },
+    "binary": {
+      "path": "eq6qm.so",
+      "sha256": "c3235a0154281417f88c47c5d321ae8eadb933790fb2ea09c4db98c38ec83428",
+      "files": [
+        {
+          "path": "eq6qm.so",
+          "sha256": "c3235a0154281417f88c47c5d321ae8eadb933790fb2ea09c4db98c38ec83428",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "507f8721ee9085b9f9b9dc7e6bdd3d7945cac1068c9a7b0d15e4d7a2033c73dd"
+          }
+        },
+        {
+          "path": "eq6qm.ttl",
+          "sha256": "8e6fabf22df0e8e99900c4d3687813905713d029795cbac266cf39cf8189de82"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "8636e7945b9171eaf8a7d7b1a80fbb2ffcfd60eabd5ce95291fa3102ac92503c"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "eq6qs": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_eq_eq6qs@unversioned-8e2c36c85c4e.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/eq/eq6qs"
+    },
+    "binary": {
+      "path": "eq6qs.so",
+      "sha256": "8e2c36c85c4eaa725cf419282fdfd1e982b94e020380690c6f4355f71b5386da",
+      "files": [
+        {
+          "path": "eq6qs.so",
+          "sha256": "8e2c36c85c4eaa725cf419282fdfd1e982b94e020380690c6f4355f71b5386da",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "7c7cd33836da7616dde9d9751635594a7ae73e9514efe5b7dd08bf3a0094269a"
+          }
+        },
+        {
+          "path": "eq6qs.ttl",
+          "sha256": "a685420161b4d959107b308bb35f8edcd1d9ba5b1eb36fa20b50dc682392d69e"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "c720d3c0f86e7c5a307cacdf0f21cd4946c9ea68b5c05b662659aaaee9cf6e21"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
   },
   "gate": {
     "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_gate@unversioned-0452679a8fb3.default.qualification.json",
@@ -66,5 +474,213 @@
       }
     },
     "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "gate_stereo": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_gate_stereo@unversioned-10262bccf162.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/gate_stereo"
+    },
+    "binary": {
+      "path": "gate_stereo.so",
+      "sha256": "10262bccf162e54e4fd09ce902bf7daa8e5a6a4ea1368aafe78a7be50a7d51cc",
+      "files": [
+        {
+          "path": "gate_stereo.so",
+          "sha256": "10262bccf162e54e4fd09ce902bf7daa8e5a6a4ea1368aafe78a7be50a7d51cc",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "09e752352ca89ca64537cfcd53cddd6a9751c84e2439ec13c996580e044663f6"
+          }
+        },
+        {
+          "path": "gate_stereo.ttl",
+          "sha256": "55d900ffdc17d2403124cd1d2469ff1e9564aefd09bbbc43b85413034f387d3f"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "7aeb3cdd05fa62161e6282cfe5acef5c1d81955a98fc7e11fc3afa6237dd7c7c"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "matrix_lr2ms": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_matrix_lr2ms@unversioned-48556775c368.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/matrix_lr2ms"
+    },
+    "binary": {
+      "path": "matrix_lr2ms.so",
+      "sha256": "48556775c368d55a8c41d24cddcc2c198c2465648b7c6a804146af8b4a375a00",
+      "files": [
+        {
+          "path": "lr2ms.ttl",
+          "sha256": "a2e14da2205377b476a9c2a0b3c77587979bfa43ad6aa460e64e1d15ec4cac6f"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        },
+        {
+          "path": "matrix_lr2ms.so",
+          "sha256": "48556775c368d55a8c41d24cddcc2c198c2465648b7c6a804146af8b4a375a00",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "eb6fded6f65b61670ea206a7dd62958df73c97a918dc0304dfbffb38d2d4c69b"
+          }
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "ddcbd0a2ae3815f23178e4ca6ab5ffa79c836387c0d5d69750ff2ed893943ff1"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "matrix_ms2lr": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___eq10q.sourceforge.net_matrix_ms2lr@unversioned-5a851559a31a.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://eq10q.sourceforge.net/matrix_ms2lr"
+    },
+    "binary": {
+      "path": "matrix_ms2lr.so",
+      "sha256": "5a851559a31a12e620006613a5e671be06a98b0dbd8170fb33de60d8b9a2d519",
+      "files": [
+        {
+          "path": "manifest.ttl",
+          "sha256": "c9ed98eaf4e4067365029557bfa58cbea6c10be4439c50a985d2e20e2e6cbcc1"
+        },
+        {
+          "path": "matrix_ms2lr.so",
+          "sha256": "5a851559a31a12e620006613a5e671be06a98b0dbd8170fb33de60d8b9a2d519",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "0124f05d9d8abf8dafcca77df2a6f03675b824ac53b473b9d17156b5c394ba1f"
+          }
+        },
+        {
+          "path": "ms2lr.ttl",
+          "sha256": "cc90aca90a520f4420f5af600acad916300adc8862c81da01e9d2f4a1f8a0890"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "171d99a564bfa42a35261858c7b97079b27f459ee86905716ec7f245f084a253"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "drmr": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/http___github.com_nicklan_drmr@unversioned-3032ac0d7f5d.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "http://github.com/nicklan/drmr"
+    },
+    "binary": {
+      "path": "drmr.so",
+      "sha256": "3032ac0d7f5dd2407c17e2e55b64db2a20775042e06ff963b1a5a0f5ff466cac",
+      "files": [
+        {
+          "path": "drmr.so",
+          "sha256": "3032ac0d7f5dd2407c17e2e55b64db2a20775042e06ff963b1a5a0f5ff466cac",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "c63c8be377b575ffdcf9c71b5e0b751e3a3b46017d6b5cf26598e5cbb08370bb"
+          }
+        },
+        {
+          "path": "drmr.ttl",
+          "sha256": "3db0637f0af82861c6f1b23146ec934bb5afd47df1674d74053f014e059743f7"
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "7181d796c0106ce8e8b681dd8d1e4ac631d4ab13a5654735beb28b068a9f3a3a"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "863d30077cceebb4863ecde7685f0be73753b16f060d962829f7ef96aad13898"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/lv2-gtk-ui-bridge.lv2\nfile manifest.ttl\n"
+  },
+  "dexed": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/https___github.com_dcoredump_dexed.lv2@0.2-aee9d198a436.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "https://github.com/dcoredump/dexed.lv2"
+    },
+    "binary": {
+      "path": "dexed.so",
+      "sha256": "aee9d198a436874d6466831c14514cf8bd41261c5180c7500d176e04870f52f8",
+      "files": [
+        {
+          "path": "Dexed.ttl",
+          "sha256": "1204d31b204d49dc1bc35c42704099bd5b6a1fdcd39ffa21f25b1acec5b6a985"
+        },
+        {
+          "path": "dexed.so",
+          "sha256": "aee9d198a436874d6466831c14514cf8bd41261c5180c7500d176e04870f52f8",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "e4e8c3d8cf1aa0f910f57ba4c225a3c827b9aed3c7f188766385c5f2cc40fd5b"
+          }
+        },
+        {
+          "path": "manifest.ttl",
+          "sha256": "9cf82fa7e9c127b8a2c2f70f4c1eeabed633a5d4d8e7e7da5bbca151eae11fb5"
+        },
+        {
+          "path": "modgui.ttl",
+          "sha256": "bdd1b1bb9ad650bc22345f135dee38d2ccbe2601f525a7e1e8abf6efdb16066d"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "8b28490bf3851af391905f0cb9ae8ba4e3ab121aea2ef080ea17c72cc7f29a59"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/dexed.lv2\nfile manifest.ttl\nfile Dexed.ttl\nfile modgui.ttl\n"
+  },
+  "stereo-mixer": {
+    "source": "records/rpi5/zynthian-vangelis-grid-48000-128/https___github.com_unclechu_lv2-stereo-mixer@unversioned-14634ba9f842.default.qualification.json",
+    "plugin": {
+      "format": "lv2",
+      "id": "https://github.com/unclechu/lv2-stereo-mixer"
+    },
+    "binary": {
+      "path": "stereo-mixer.so",
+      "sha256": "14634ba9f842cdb5028301a22d32d99217969a034940a7862c8daf194d17f3d1",
+      "files": [
+        {
+          "path": "manifest.ttl",
+          "sha256": "d4a778b8ed7a8edeae3291034cb479f28e27235c3f9748fb161fb9f31b149cab"
+        },
+        {
+          "path": "stereo-mixer.so",
+          "sha256": "14634ba9f842cdb5028301a22d32d99217969a034940a7862c8daf194d17f3d1",
+          "pinDigest": {
+            "scheme": "elf-load/1",
+            "sha256": "6e420642fa2d727bbe59847a39d3fc16c044e559ac41313765cee55cac7be4f1"
+          }
+        },
+        {
+          "path": "stereo-mixer.ttl",
+          "sha256": "619bf558941b9be443a749e5623461b190e215f30237b97f4a3a95b0ada57811"
+        }
+      ],
+      "layout": {
+        "scheme": "omx-layout/1",
+        "sha256": "9633cca34646f532f8d9b130132ed996671c69cc5d60993bcb62b58ad374e2e9"
+      }
+    },
+    "hostdPinFiles": "root /zynthian/zynthian-plugins/lv2/stereo-mixer.lv2\nfile manifest.ttl\nfile stereo-mixer.ttl\n"
   }
 }

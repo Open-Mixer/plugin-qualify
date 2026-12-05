@@ -7,8 +7,10 @@
  * sync wrote each record with the list `plugin-hostd --pin-files` named and the binary the probe measured, and
  * plugin-hostd 0.23.9 named a list without that binary (plugin-hostd#445): the stereo mixer declares its `lv2:binary` in
  * its `rdfs:seeAlso` file, and eq10q's gate is rooted in `lv2-gtk-ui-bridge.lv2`, whose manifest names every eq10q URI.
- * The two records here are those plugins' real shapes (fixtures/zynthian-274/): the record the sync puts must be one the
- * writer takes (the stand-in's `refusalOf` is the store spec's section 3.7), and the plugin gets no pin from such a list.
+ * All 20 are here (fixtures/zynthian-274/): each plugin's record as the Pi measured it and what plugin-hostd printed for it
+ * there (17 eq10q plugins and drmr rooted in lv2-gtk-ui-bridge.lv2; dexed and the stereo mixer in their own bundle, the
+ * binary missing). The record the sync puts must be one the writer takes (the stand-in's `refusalOf` is the store spec's
+ * section 3.7), and the plugin gets no pin from such a list.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -66,7 +68,11 @@ function step(s: Shape) {
   return { pin, lines, record: recordToPut(recordOf(s), pin, own(s), undefined) };
 }
 
-describe("a pin list without the plugin's binary (#274, the Zynthian records the store refused)", () => {
+describe("a pin list without the plugin's binary (#274, the 20 Zynthian records the store refused)", () => {
+  it("the fixture is the 20 records the Pi's run refused as binary-not-in-files", () => {
+    expect(Object.keys(SHAPES)).toHaveLength(20);
+  });
+
   it.each(Object.keys(SHAPES))("%s: the record the sync puts holds its binary among its files, and the writer takes it", (name) => {
     const s = SHAPES[name]!;
     const { record } = step(s);
