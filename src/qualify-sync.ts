@@ -788,11 +788,16 @@ export interface SyncContext {
  * The pin of a judged run with the files plugin-hostd collects for its plugin (plugin-qualify#228): the probe's list is
  * the probe's view, and an add checks the daemon's, so a pin holds the daemon's. No pin when plugin-hostd cannot name
  * them; the plugin is then pinned on its first add (pin_mode first-use), and the log says why.
+ *
+ * Pre: `binary` is the record's `binary.path` in the store's form (relative to the item's root, as the pin writes it), or
+ * undefined where no record names it. Post: a pin returned holds `binary` among its files whenever `binary` is given: a
+ * list without it pins no code and its record is refused by the store (`binary-not-in-files`, plugin-qualify#274), so it
+ * is no pin of the plugin (`qualify.pin.hostd-no-binary`), the same as a list plugin-hostd cannot name.
  */
 export function withHostdFiles(
   ctx: Pick<SyncContext, "settings" | "env" | "log" | "pinFilesRun">,
   pin: PinEntry | undefined,
-  _binary: string | undefined,
+  binary: string | undefined,
   digest?: (paths: readonly string[]) => PinDigest[],
 ): PinEntry | undefined {
   if (pin === undefined || pin.integrity.files === undefined) return pin;
@@ -801,8 +806,15 @@ export function withHostdFiles(
     ctx.log(`${pin.uri}: not pinned: ${reasonText(r.detail, localeOf(ctx.env))}`);
     return undefined;
   }
+  if (binary !== undefined && !r.files.some((f) => f.path === binary)) {
+    ctx.log(`${pin.uri}: not pinned: ${reasonText(noBinary(binary), localeOf(ctx.env))}`);
+    return undefined;
+  }
   return { ...pin, integrity: { ...pin.integrity, files: r.files } };
 }
+
+/** Why a list plugin-hostd named is no pin of the plugin: it holds no entry of the plugin's binary (#274). */
+const noBinary = (binary: string): ReasonText => ({ code: TEXT_CODE.pinHostdNoBinary, args: { binary } });
 
 /**
  * Every pin of the state with the files plugin-hostd collects for its plugin now, measured again by nothing
@@ -834,6 +846,12 @@ export function refreshPins(ctx: SyncContext, state: SyncState): { state: SyncSt
       }
       const added = r.files.filter((f) => !old.has(f.path)).map((f) => f.path);
       const gone = [...old.keys()].filter((path) => !r.files.some((f) => f.path === path));
+      // a list that drops the plugin's binary is no pin of it (#274): the old pin stands; the record is read only then
+      const binary = gone.length === 0 || plugin.record === undefined ? undefined : ctx.store.record(plugin.record)?.binary.path;
+      if (binary !== undefined && gone.includes(binary)) {
+        ctx.log(`${pin.uri}: pin files not refreshed: ${reasonText(noBinary(binary), localeOf(ctx.env))}`);
+        return plugin;
+      }
       ctx.log(`${pin.uri}: pin files refreshed${added.length ? `, ${added.join(", ")} added` : ""}${gone.length ? `, ${gone.join(", ")} gone` : ""}`);
       refreshed.push(pin.uri);
       return { ...plugin, pin: { ...pin, integrity: { ...pin.integrity, files: r.files } } };

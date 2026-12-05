@@ -10,16 +10,19 @@
  * The two records here are those plugins' real shapes (fixtures/zynthian-274/): the record the sync puts must be one the
  * writer takes (the stand-in's `refusalOf` is the store spec's section 3.7), and the plugin gets no pin from such a list.
  */
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import type { PinEntry } from "./pins-file.js";
 import type { QualificationRecord } from "./qualification-record.js";
-import { parseSyncArgs, recordToPut, resolveSyncSettings, withHostdFiles } from "./qualify-sync.js";
+import { QualificationStore, type ShadowKey } from "./qualification-store.js";
+import { SYNC_STATE_SCHEMA, parseSyncArgs, recordToPut, refreshPins, resolveSyncSettings, withHostdFiles, type SyncState } from "./qualify-sync.js";
 import { searchPathOf } from "./hostd-search-path.support.js";
-import { refusalOf } from "./store-fake.support.js";
+import { fakeStore, refusalOf } from "./store-fake.support.js";
 import { TEXT_CODE } from "./text-codes.js";
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -86,5 +89,34 @@ describe("a pin list without the plugin's binary (#274, the Zynthian records the
     expect(lines).toEqual([]);
     expect(pin?.integrity.files?.map((f) => f.path)).toEqual(["manifest.ttl", "stereo-mixer.so", "stereo-mixer.ttl"]);
     expect(refusalOf(record)).toBeUndefined();
+  });
+});
+
+describe("the refresh of a pin, when plugin-hostd now names its list without the binary (#274)", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "qualify-sync-pin-binary-"));
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+  it("keeps the pin that holds the binary, and says why; the list without it is not taken", () => {
+    const s = SHAPES["stereo-mixer"]!;
+    // the bundle's two TTL files as bytes on disk (the refresh hashes what plugin-hostd names); the binary is the record's
+    const dir = join(scratch, "stereo-mixer.lv2");
+    mkdirSync(dir, { recursive: true });
+    const digest = (name: string, text: string) => {
+      writeFileSync(join(dir, name), text);
+      return { path: name, sha256: createHash("sha256").update(text).digest("hex") };
+    };
+    const files = [digest("manifest.ttl", "<urn:m> a <urn:Plugin> .\n"), { path: s.binary.path, sha256: s.binary.sha256 }, digest("stereo-mixer.ttl", "<urn:t> a <urn:Plugin> .\n")];
+    const key: ShadowKey = { sha256: s.binary.sha256, format: "lv2", uri: s.plugin.id, offer: "default", hostClass: "x86-64" };
+    const fake = fakeStore({ validate: false });
+    const store = new QualificationStore("user", { run: fake.run });
+    store.put(key, { ...recordOf(s), binary: { ...recordOf(s).binary, files } } as QualificationRecord);
+    const pin = { uri: s.plugin.id, integrity: { files, layout: s.binary.layout }, verdict: "in-process" } as unknown as PinEntry;
+    const state = { schema: SYNC_STATE_SCHEMA, entries: { [`lv2:${dir}`]: { format: "lv2", root: dir, files, plugins: [{ uri: s.plugin.id, outcome: "qualified", pin, record: key }], qualifiedAt: "2026-12-05T00:00:00.000Z", seconds: 1 } } } as unknown as SyncState;
+    const lines: string[] = [];
+    const ctx = { settings: settings(), store, env: {}, log: (l: string) => lines.push(l), pinFilesRun: () => ({ status: 0, stdout: `root ${dir}\nfile manifest.ttl\nfile stereo-mixer.ttl\n`, stderr: "" }) };
+    const { state: after, refreshed } = refreshPins(ctx, state);
+    expect(refreshed).toEqual([]);
+    expect(Object.values(after.entries)[0]!.plugins[0]!.pin!.integrity.files!.map((f) => f.path)).toContain(s.binary.path);
+    expect(lines).toEqual([`${s.plugin.id}: pin files not refreshed: plugin-hostd --pin-files named no ${s.binary.path}: a list without the plugin's binary is no pin of it`]);
   });
 });
