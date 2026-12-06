@@ -263,7 +263,7 @@ describe("--rejudge: a second run", () => {
     const stems = [CLAP_RT, CLAP_NOTES, LV2_RT, LV2_CRASHED, LV2_CLEAN];
     const d = device(stems, { host: "omx-clap-host" });
     await rejudge(d);
-    const paths = [d.settings.stateFile, d.settings.pinFile, owedFile(d.settings.stateFile)];
+    const paths = [d.settings.stateFile, owedFile(d.settings.stateFile)];
     const before = paths.map((p) => [p, readFileSync(p, "utf8"), statSync(p).mtimeMs]);
     const puts = d.fake.calls.filter((c) => c.startsWith("write put")).length;
     const records = JSON.stringify(d.fake.user());
@@ -427,6 +427,27 @@ describe("--memory-only", () => {
     const summary = await memoryPassOf(e, fakeRunner(n.id, n.sha, n.format, [], "none"));
     expect(summary!.memoryOnly).toEqual({ measured: 0, already: 0, failed: 1 });
     expect(JSON.stringify(e.fake.user())).toBe(before);
+  });
+
+  it("a record the store refuses is that plugin's failure: the pass goes on, the refused record stays as it was (#273)", async () => {
+    // the Zynthian Pi, 2026-12-05: the writer refused a memoryRun cell's memoryLimit and the whole pass stopped
+    const first = idOf(CLAP_RT);
+    const d = device([CLAP_RT, CLAP_NOTES], { refusePut: (r) => (r.plugin.id === first.id && r.memoryRun !== undefined ? { code: "field-unmapped", path: "record", word: "memoryRun.cells[0].memoryLimit" } : undefined) });
+    const notes = idOf(CLAP_NOTES);
+    const before = JSON.stringify(d.record(CLAP_RT));
+    const runner: ProbeRun = (tool, args, env) => (args.join(" ").includes(first.id) ? fakeRunner(first.id, first.sha, first.format, []) : fakeRunner(notes.id, notes.sha, notes.format, []))(tool, args, env);
+    const logged: string[] = [];
+    const summary = await runSync(d.settings, { qualificationStore: d.store, memoryOnly: true, env: memoryEnv, probeRun: runner, pinFilesRun: () => ({ status: 1, stdout: "", stderr: "" }), log: (l: string) => logged.push(l) });
+    expect(summary!.memoryOnly).toEqual({ measured: 1, already: 0, failed: 1 });
+    expect(JSON.stringify(d.record(CLAP_RT))).toBe(before);
+    expect(d.record(CLAP_NOTES).memoryRun).toBeDefined();
+    expect(logged.some((l) => l.includes("field-unmapped") && l.includes("memoryRun.cells[0].memoryLimit"))).toBe(true);
+  });
+
+  it("a store that cannot be written at all still stops the pass: a refusal of no record is no plugin's failure", async () => {
+    const { id, sha, format } = idOf(CLAP_RT);
+    const d = device([CLAP_RT], { refusePut: (r) => (r.memoryRun !== undefined ? { code: "qualification-db.busy", path: "/var/lib/omx/qualification.sqlite", word: "locked" } : undefined) });
+    await expect(memoryPassOf(d, fakeRunner(id, sha, format, []))).rejects.toThrow(/qualification-db\.busy/);
   });
 
   it("a footprint of other bytes than the record's is not merged", async () => {

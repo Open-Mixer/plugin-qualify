@@ -3,24 +3,24 @@
 plugin-qualify-sync \- qualify every plugin on the machine once, and again when its files change
 .SH SYNOPSIS
 .B plugin-qualify-sync
-[\fB\-\-system\fR] [\fB\-\-force\fR] [\fB\-\-rejudge\fR | \fB\-\-memory\-only\fR | \fB\-\-adapter\-only\fR] [\fB\-\-no\-distributed\fR] [\fB\-\-config\fR \fIfile\fR] [\fB\-\-\fIsetting\fR \fIvalue\fR]...
+[\fB\-\-system\fR] [\fB\-\-force\fR] [\fB\-\-rejudge\fR | \fB\-\-memory\-only\fR | \fB\-\-adapter\-only\fR] [\fB\-\-queue\fR] [\fB\-\-no\-distributed\fR] [\fB\-\-config\fR \fIfile\fR] [\fB\-\-\fIsetting\fR \fIvalue\fR]...
 .SH DESCRIPTION
 Finds every CLAP and LV2 plugin on the search paths and gives each new or changed one the quick
 qualification: its pin, the real-time safety sweep, cost and latency, and its descriptor. A plugin whose
 files hash as they did when it was qualified is skipped. The soak is not part of it, and each record says so.
 .PP
 Each plugin runs in processes of its own under a wall clock (\fBbudget_s\fR). One that crashes, hangs or is
-refused is recorded as such, and the run goes on to the next. The pin file plugin-hostd loads as
-\fBpin_file\fR is written whole after every plugin. When plugin-hostd answers on its command port, the
-changed pins are also sent to it with \fBpin_set\fR; while a controller holds that port, they apply at its
-next start.
+refused is recorded as such, and the run goes on to the next. Each record is put in the qualification store,
+where plugin-hostd reads every pin and verdict; the sync writes no pin file and sends plugin-hostd nothing.
 .PP
 A plugin that is no longer found, or whose bytes changed, leaves nothing behind: its pin, its qualification
-record in the qualification store, and its descriptor are removed, and a running plugin-hostd is told with
-\fBpin_clear\fR. Nothing is removed in a run that could not read a plugin bundle.
+record in the qualification store, and its descriptor are removed; the daemon reads its pins from the store, so
+nothing is sent to it. Nothing is removed in a run that could not read a plugin bundle.
 .PP
 Before a plugin is measured, the qualification store is asked for its records (\fBplugin\-qualification\-db\fR). A record
-applies only when the files of the installed item are exactly the record's list, each with the SHA-256 it recorded; the
+applies only when the files of the installed item are exactly the record's list, each with the digest it recorded, the
+pin's: plugin\-db's own (its \fBpin.h\fR, through the package's \fBpin_digest\fR), the SHA\-256 of the segments the
+loader maps for an ELF binary (\fBelf\-load/1\fR) and of all the bytes of any other file (\fBfile/1\fR); the
 plugin is then not measured, the record is put in the scope's layer of the store
 (\fBplugin\-qualification\-db\-write\fR) and the run says \fBstored: \fIuri\fB: applied (\fIset\fB)\fR. A record whose
 files differ is ignored (\fBstored: \fIuri\fB: binary differs\fR) and the plugin is measured. The host class is
@@ -65,6 +65,14 @@ record with the host versions. No other figure changes; run \fB\-\-rejudge\fR af
 plugin's recorded outcome. It refuses to start when a host does not say its version. A plugin done at these host
 versions is skipped; with \fB\-\-force\fR it is run again.
 .TP
+.B \-\-queue
+Measure and write nothing. List, for this machine's class and cells, every installed plugin a run would measure rather
+than take from the records, one line each: the reason, the plugin's key and the detail, separated by tabs. The reasons are
+\fBno\-record\fR (no record of these bytes: a new plugin, or its bytes changed), \fBcell\-unmeasured\fR (records of
+these bytes at no cell this machine runs), \fBhost\-unmeasured\fR (none judged for this host), \fBrules\-newer\fR (a
+record from before a pass or rule of this version), \fBunmeasured\-at\-source\fR, \fBunmeasured\-here\fR and
+\fBfile\-unreadable\fR. A plugin whose record stands is not listed.
+.TP
 .B \-\-no\-distributed
 Take no stored record.
 .TP
@@ -75,7 +83,7 @@ The settings file (default /etc/omx/qualify.conf).
 Any setting of the file, as a flag: \fB\-\-budget\-s 30\fR for \fBbudget_s 30\fR.
 \fBplugin-qualify-sync \-\-help\fR lists them with their defaults.
 .SH FILES
-/etc/omx/qualify.conf, /var/lib/omx/qualified.pins, /var/lib/omx/qualification, /var/lib/omx/descriptors,
+/etc/omx/qualify.conf, /var/lib/omx/qualification, /var/lib/omx/descriptors,
 /var/lib/omx/qualify-sync.json, /var/lib/omx/qualify-owed.json, /usr/share/omx/qualification
 .PP
 plugin-qualify-sync.path watches the standard plugin folders. The other folders plugin-hostd searches
@@ -91,7 +99,9 @@ place (an upgrade). A plugin from a package is still caught at once, by the dist
 over the standard folders; an unpackaged bundle replaced in place in an extra folder is caught at the next run
 of plugin-qualify-sync.timer, at most about 15 minutes after the change.
 .SH EXIT STATUS
-0 the run went through, whatever the verdicts; 2 it could not run.
+0 the run went through, whatever the verdicts; 1 every plugin it measured was left unmeasured by the machine, or the
+store's writer refused a record (each refused record is named and skipped; every other record is stored and pinned);
+2 it could not run.
 .SH SEE ALSO
 .BR plugin-qualify (1),
 .BR plugin-hostd (1)

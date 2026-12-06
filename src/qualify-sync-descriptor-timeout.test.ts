@@ -15,6 +15,7 @@ import { parseSyncArgs, resolveSyncSettings, runSync, type SyncState } from "./q
 import { searchPathOf, splitPathFlags } from "./hostd-search-path.support.js";
 import { QualificationStore } from "./qualification-store.js";
 import { fakeStore } from "./store-fake.support.js";
+import { DESCRIBE_STAND_IN } from "./describe-stand-in.support.js";
 
 /** The qualification store of the test: a stand-in that follows the commands' documented interface. */
 let fake = fakeStore();
@@ -60,7 +61,8 @@ describe("the descriptor writer's time", () => {
     const runner = script(
       root,
       "probe-runner",
-      `while [ "$1" != "--out" ]; do shift; done; o="$2"; shift 2; while [ "\${1#--}" != "$1" ]; do shift 2; done; f="$1"; id="$2"
+      `${DESCRIBE_STAND_IN}
+while [ "$1" != "--out" ]; do shift; done; o="$2"; shift 2; while [ "\${1#--}" != "$1" ]; do shift 2; done; f="$1"; id="$2"
 s=$(sha256sum "$f" | cut -d" " -f1)
 sed -e "s|\\"id\\": \\"org.example.plate\\"|\\"id\\": \\"$id\\"|" -e "s|/usr/lib64/clap/example-plate.clap|$f|" -e "s|356902794a4eec2122989e072271ef995968131145db918d9a3084ce582f244b|$s|g" -e "s|\\"example-plate.clap\\"|\\"$(basename "$f")\\"|g" ${JSON.stringify(join(root, "probe.json"))} > "$o"`,
     );
@@ -69,9 +71,8 @@ sed -e "s|\\"id\\": \\"org.example.plate\\"|\\"id\\": \\"$id\\"|" -e "s|/usr/lib
     const env = { ...process.env, PATH: `${bin}:${process.env["PATH"] ?? ""}`, OMX_CLAP_QUALIFY: scanner, OMX_RT_INTERPOSE: interposer, OMX_PROBE_RUNNER: runner, PLUGIN_HOSTD: hostd } as Record<string, string>;
     const sp = splitPathFlags([
       "--config", "/dev/null", "--clap-path", clap, "--lv2-path", join(root, "lv2"), "--lv2-extra", "",
-      "--pin-file", join(out, "qualified.pins"),
       "--descriptor-dir", join(out, "descriptors"), "--state-file", join(out, "state.json"),
-      "--budget-s", "1", "--hostd-port", "0", "--hostd-feedback-port", "0", "--settle-s", "0", "--no-distributed",
+      "--budget-s", "1", "--settle-s", "0", "--no-distributed",
     ]);
     const args = parseSyncArgs(sp.argv);
     if (!args.ok) throw new Error(args.error);

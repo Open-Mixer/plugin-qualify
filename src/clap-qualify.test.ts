@@ -26,6 +26,7 @@ import {
   rtSafetyDocumentName,
   rtSafetyVerdict,
 } from "./clap-qualify.js";
+import { pinDigests } from "./pin-digest.js";
 import { qualifyClap } from "./direct-prober.support.js";
 import { HOSTING_CODE } from "./hosting-codes.js";
 import { clapPinUri, pinLine, pinVerdictOf, pinWord, pinWords } from "./pins-file.js";
@@ -103,7 +104,8 @@ function live(name: string, body: () => void): void {
   });
 }
 
-const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+/** the digest a pin holds for the file, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF build, file/1 of the rest */
+const sha256 = (path: string): string => pinDigests([path])[0]!;
 
 /** A `plugin-hostd-probe` for the command-line tests: the real prober behind the runner's arguments (src/fake-probe-runner.support.mjs). */
 function standInRunner(): string {
@@ -187,8 +189,9 @@ describe("clap-qualify, live — the known RT-safe and RT-unsafe fixture plugins
       expect(doc.verdict.deciding?.code).toBe(HOSTING_CODE.rtSafetyOwnThreads);
     }
     expect(new Set(docs.map((d) => `${d.verdict.rating} ${d.verdict.deciding?.code}`)).size).toBe(1);
-    // its worker's allocations while the audio thread was armed are a figure: present in at least one run
-    expect(docs.some((d) => (d.measured.rtSafety.otherThreads?.allocationsInRun ?? 0) > 0)).toBe(true);
+    // its worker's allocations while the audio thread was armed are a figure, in every run: the fixture's process() meets
+    // its thread (#236); on the thread's tick alone a loaded runner read none in five (wave n20, run 46587820581)
+    expect(docs.map((d) => (d.measured.rtSafety.otherThreads?.allocationsInRun ?? 0) > 0)).toEqual(docs.map(() => true));
   });
 
   live("a plugin with a thread of its own that only waits: own-threads, no other-thread call", () => {
@@ -242,7 +245,8 @@ describe("clap-qualify, live — the known RT-safe and RT-unsafe fixture plugins
     const [safe] = qualifyClap(SAFE, SAFE_ID, { rates: [QUALIFY_RATES[0]!] });
     const [again] = qualifyClap(SAFE, SAFE_ID, { rates: [QUALIFY_RATES[0]!] });
     const [controls] = qualifyClap(CONTROLS, undefined, { rates: [QUALIFY_RATES[0]!] });
-    expect(safe!.integrity.files).toEqual([{ path: basename(SAFE), sha256: sha256(SAFE) }]);
+    // the scheme is the digest's own, pin.h's: elf-load/1 of this ELF binary (the tool states it, nothing guesses)
+    expect(safe!.integrity.files).toEqual([{ path: basename(SAFE), sha256: sha256(SAFE), scheme: "elf-load/1" }]);
     expect(safe!.integrity.layout?.scheme).toBe("omx-layout/1");
     expect(safe!.integrity.layout?.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(again!.integrity).toEqual(safe!.integrity);
@@ -259,7 +263,7 @@ describe("clap-qualify, live — the known RT-safe and RT-unsafe fixture plugins
       copyFileSync(SAFE, named);
       const [l] = qualifyClap(named, SAFE_ID, { rates: [QUALIFY_RATES[0]!] });
       expect(l!.integrity.unmeasuredReason).toBeUndefined();
-      expect(l!.integrity.files).toEqual([{ path: word, sha256: sha256(SAFE) }]);
+      expect(l!.integrity.files).toEqual([{ path: word, sha256: sha256(SAFE), scheme: "elf-load/1" }]);
       const uri = clapPinUri(named, SAFE_ID);
       const line = pinLine({ uri, integrity: l!.integrity });
       expect(line).toBe(`pin_set ${pinWord(uri)} ${word}=${sha256(SAFE)} omx-layout/1:${l!.integrity.layout!.sha256}`);
@@ -271,7 +275,7 @@ describe("clap-qualify, live — the known RT-safe and RT-unsafe fixture plugins
     const link = join(scratch, "link.clap");
     symlinkSync(SAFE, link);
     const [l] = qualifyClap(link, SAFE_ID, { rates: [QUALIFY_RATES[0]!] });
-    expect(l!.integrity.files).toEqual([{ path: "link.clap", sha256: sha256(SAFE) }]);
+    expect(l!.integrity.files).toEqual([{ path: "link.clap", sha256: sha256(SAFE), scheme: "elf-load/1" }]);
   });
 
   live("a plugin with more parameters than the host accepts is unpinnable; one at the cap is pinned", () => {

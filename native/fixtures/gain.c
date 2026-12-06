@@ -22,7 +22,11 @@
  *                   another rate than its first: each rate is judged in a fresh instance, so it measures at every rate.
  *   worker-allocates.clap built with -DFIXTURE_WORKER=1, the rt-safe gain with a thread of its own, started at init
  *                   and joined at destroy, that allocates and frees every 100 us while it lives, as LSP's do: its
- *                   process() is clean, its thread is not (D20, plugin-qualify#53).
+ *                   process() is clean, its thread is not (D20, plugin-qualify#53). Every WORKER_MEET_EVERY-th
+ *                   process() call waits, spinning on an atomic (no call the interposer counts), until the thread
+ *                   has allocated once inside it, so a run that armed the audio thread always holds the thread's
+ *                   allocations as its figure; on the 100 us tick alone, 15 of 40 idle runs held none and a loaded
+ *                   CI runner read none in five (plugin-qualify#236).
  *   worker-idle.clap built with -DFIXTURE_WORKER=2, the same thread that only waits.
  *
  * Nothing else differs, so a verdict that tells them apart is the interposer's count and nothing else.
@@ -118,9 +122,21 @@ struct gain {
   pthread_t worker;
   int started;
   _Atomic int stop;
+#if FIXTURE_WORKER == 1
+  /* the meeting: process() asks with a new number (ask), the thread allocates and answers that number (met), so a late
+   * answer to an earlier ask never meets a later one; calls counts process() */
+  _Atomic unsigned ask, met;
+  unsigned seq;
+  uint32_t calls;
+#endif
 #endif
 };
 
+#if defined FIXTURE_WORKER && FIXTURE_WORKER == 1
+/* how often process() meets the thread, and how long it spins for it before it gives up (a red, never a hang) */
+#define WORKER_MEET_EVERY 64u
+#define WORKER_MEET_SPINS (1L << 28)
+#endif
 #ifdef FIXTURE_WORKER
 static void *(*volatile worker_malloc)(size_t) = malloc;
 static void (*volatile worker_free)(void *) = free;
@@ -129,7 +145,10 @@ static void *worker_main(void *arg) {
   const struct timespec tick = { 0, 100000 };
   while (!atomic_load(&g->stop)) {
 #if FIXTURE_WORKER == 1
+    const unsigned asked = atomic_load(&g->ask);
     worker_free(worker_malloc(64));
+    /* the allocation above began after process() asked, so it fell inside that call */
+    if (asked) atomic_store(&g->met, asked);
 #endif
     nanosleep(&tick, NULL);
   }
@@ -215,6 +234,14 @@ static clap_process_status gain_process(const clap_plugin_t *p, const clap_proce
   struct gain *g = p->plugin_data;
 #ifdef FIXTURE_HANGS
   for (volatile int spin = 1; spin;) {}
+#endif
+#if defined FIXTURE_WORKER && FIXTURE_WORKER == 1
+  if (g->started && g->calls++ % WORKER_MEET_EVERY == 0) {
+    const unsigned seq = ++g->seq ? g->seq : ++g->seq; /* never 0: 0 is no ask */
+    atomic_store(&g->ask, seq);
+    for (long spin = 0; spin < WORKER_MEET_SPINS && atomic_load(&g->met) != seq; spin++) {}
+    atomic_store(&g->ask, 0u);
+  }
 #endif
   const uint32_t n = proc->in_events->size(proc->in_events);
   for (uint32_t i = 0; i < n; i++) gain_event(g, proc->in_events->get(proc->in_events, i));

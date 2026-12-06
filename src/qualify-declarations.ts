@@ -41,6 +41,17 @@ export const QUALIFY_RATES: readonly number[] = ORACLE_FLOOR_RATES;
 /** The quanta (frames) a run rates cost at when `--quanta` is not given: the contract's hard-target quantum, the reference, 512 and the long quantum. */
 export const QUALIFY_QUANTA: readonly number[] = [RT_HARD_TARGET.quantum, QUANTUM_FRAMES, 512, LONG_QUANTUM_FRAMES];
 
+/**
+ * How far a measured footprint may sit above the figure a plugin's resource hint declares before the hint reads as
+ * exceeded (`resource-hints-check.ts`): this fraction of the declared figure, plus {@link RESOURCE_HINT_MEMORY_SLACK_KB}.
+ * The measurement is the resident set's growth, read in pages and beside the allocator's own slack, so a hint exact to
+ * the byte still reads a little above its figure.
+ */
+export const RESOURCE_HINT_MEMORY_TOLERANCE = 0.25;
+
+/** The fixed slack, in KB, a measured footprint may sit above a declared hint beside the tolerance (one allocator arena's worth of pages). */
+export const RESOURCE_HINT_MEMORY_SLACK_KB = 256;
+
 /** Seconds one plugin's offline pass may take before its worker is killed and it reads as a timeout. */
 export const PLUGIN_TIMEOUT_S = 15;
 
@@ -118,6 +129,19 @@ export const JACK_PEAK_TOOL_ENV = "OMX_JACK_PEAK";
 export const RT_WATCH_ENV = "OMX_RT_WATCH";
 /** `native/jack-compare.c`, the host comparison's ports, latency and stimulus on the JACK graph. */
 export const JACK_COMPARE_TOOL_ENV = "OMX_JACK_COMPARE";
+/** `native/pin-digest.c`, each file's digest as a pin holds it, plugin-db's own (`pin.h`): a record's key and its file list. */
+export const PIN_DIGEST_TOOL_ENV = "OMX_PIN_DIGEST";
+
+/**
+ * The schemes of a file's digest, plugin-db's `pin.h` names (`PHD_PIN_FILE_SCHEME_ELF_LOAD`, `PHD_PIN_FILE_SCHEME_FILE`) and the
+ * qualification store's (its spec's section 3.8): `elf-load/1` of an ELF file, the segments the loader maps; `file/1`, all its
+ * bytes, of every other file and of every digest recorded before the schemes. A digest is never compared across schemes.
+ */
+export const FILE_SCHEME_ELF_LOAD = "elf-load/1";
+export const FILE_SCHEME_FILE = "file/1";
+
+/** The scheme a file entry states, and `file/1` when it states none: every digest the store held before the schemes is a whole file's. */
+export const fileSchemeOf = (f: { readonly scheme?: string }): string => f.scheme ?? FILE_SCHEME_FILE;
 
 /** The file names of the native tools, in every place they are looked for. */
 export const CLAP_QUALIFY_TOOL_NAME = "clap-qualify";
@@ -128,6 +152,7 @@ export const LV2_HOST_PROBE_TOOL_NAME = "lv2_host_probe";
 export const JACK_PEAK_TOOL_NAME = "jack_peak";
 export const RT_WATCH_NAME = "rt_watch.so";
 export const JACK_COMPARE_TOOL_NAME = "jack_compare";
+export const PIN_DIGEST_TOOL_NAME = "pin_digest";
 
 /**
  * The ONE list of the native tools the packages install, each with the setting that names it.
@@ -142,6 +167,7 @@ export const NATIVE_TOOLS: readonly { readonly name: string; readonly env: strin
   { name: JACK_PEAK_TOOL_NAME, env: JACK_PEAK_TOOL_ENV },
   { name: RT_WATCH_NAME, env: RT_WATCH_ENV },
   { name: JACK_COMPARE_TOOL_NAME, env: JACK_COMPARE_TOOL_ENV },
+  { name: PIN_DIGEST_TOOL_NAME, env: PIN_DIGEST_TOOL_ENV },
 ];
 
 /**
@@ -187,6 +213,15 @@ export const MEMORY_BOUND_EXIT_STATUS = 121;
  */
 export const PROBE_MEMORY_ONLY_ENV = "OMX_PROBE_MEMORY_ONLY";
 export const PROBE_NOTES_ENV = "OMX_PROBE_NOTES";
+
+/**
+ * The path a measuring child (clap-qualify, lv2_measure) creates, empty, once its first plugin instance is made: the one sign a
+ * run the runner ended at its wall clock gives of how far the plugin got. plugin-hostd-probe writes a run's `instantiate`
+ * step from the child's last line, so a child killed at the deadline leaves no `instantiate` step whether the plugin never
+ * finished loading or spun in process() after it was made (plugin-qualify#245). The C side is `native/instantiated-mark.h`,
+ * the same name; set per run by probe-runner, never by hand.
+ */
+export const PROBE_INSTANTIATED_MARK_ENV = "OMX_PROBE_INSTANTIATED_MARK";
 export const MEMORY_PASS_PROBE_NOTES = 16;
 
 /**

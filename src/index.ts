@@ -40,6 +40,7 @@ export * from "./judge-cli.js";
 export * from "./whole-file.js";
 export * from "./qualify-sync.js";
 export * from "./qualify-spool.js";
+export * from "./spool-lock.js";
 export * from "./qualify-rejudge.js";
 export * from "./qualification-store.js";
 export * from "./pin-match.js";

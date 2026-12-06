@@ -11,6 +11,7 @@
  * Not yet in the record: the fingerprint of the descriptor's controls, since the descriptor is
  * written by the scan (stage 5) and plugin-qualify does not read one yet.
  */
+import type { ResourceHintsCheck } from "./resource-hints-check.js";
 import { sharesAWorker } from "./pin-grouping.js";
 import type { MemoryFootprint } from "./measurement/format.js";
 import { firstInstanceKb, perInstanceKb } from "./memory-budget.js";
@@ -23,6 +24,7 @@ import { sha256Hex, probeNotAttempted, probeOk, type ProbeGridPoint, type ProbeO
 import type { VoicesHeld } from "./measurement/format.js";
 import { packageOwnerOf, type PackageOwner } from "./package-owner.js";
 import { writeFileWhole } from "./whole-file.js";
+import { FILE_SCHEME_FILE, fileSchemeOf } from "./qualify-declarations.js";
 import { HOSTING_CODE } from "./hosting-codes.js";
 import { qualificationDomain } from "./qualification-domain.js";
 import { judgementRules, latencyMsOf, LATENCY_LINE_MS } from "./judgement-line.js";
@@ -371,6 +373,11 @@ export interface QualificationRecord {
    * its code, or `measured: false` when it was not tried. Beside the verdicts, which it does not change (#223).
    */
   readonly adapter?: AdapterBlock;
+  /**
+   * The plugin's declared resource hints against the figures below (#198): per hint, declared, measured and the verdict
+   * (`agrees`, `exceeds`, `unknown` when not stated, `unmeasured` when no figure was taken). Absent when it states none.
+   */
+  readonly resourceHints?: ResourceHintsCheck;
   readonly tiers: RecordTiers;
   /** The cost reasons at each host's rate and quantum, beside the verdicts; an instrument's with the notes it held. */
   readonly cost: readonly {
@@ -537,7 +544,8 @@ const byBytes = (a: string, b: string): number => Buffer.compare(Buffer.from(a),
  * path the probe measured.
  */
 export function storedBinary(b: ProbeOutput["binary"]): ProbeOutput["binary"] {
-  const files = [...b.files].sort((x, y) => byBytes(x.path, y.path));
+  // an entry states its scheme only when it is not `file/1`, as the store exports a record (its spec's section 3.8)
+  const files = b.files.map(({ scheme, ...f }) => (fileSchemeOf({ scheme }) === FILE_SCHEME_FILE ? f : { ...f, scheme })).sort((x, y) => byBytes(x.path, y.path));
   const below = b.path.startsWith("/") ? b.path.slice(b.path.lastIndexOf("/") + 1) : b.path;
   // a probe that named the bundle (not its binary) leaves the path no entry of the list: the binary is the entry of the key
   const path = files.some((f) => f.path === below) ? below : (files.find((f) => f.sha256 === b.sha256)?.path ?? below);
@@ -570,6 +578,7 @@ export function buildQualificationRecord(
     ...(pkg === undefined ? {} : { package: pkg }),
     verdicts: verdictRows(judgment),
     ...(judgment.adapter === undefined ? {} : { adapter: judgment.adapter }),
+    ...(judgment.resourceHints === undefined ? {} : { resourceHints: judgment.resourceHints }),
     tiers: tiersOf(judgment),
     cost: judgment.hosts.map((h) => ({ host: h.verdict.host, ...h.cost })),
     measurements: {

@@ -41,3 +41,15 @@ const CONTRACT_DIR = vi.hoisted(() => {
 });
 
 vi.mock("./qualification-installed-dir.js", () => ({ INSTALLED_CONTRACT_DIR: CONTRACT_DIR }));
+
+/**
+ * The digest a pin holds (pin-digest.ts) comes from native/pin-digest.c, plugin-db's pin.h. Where it is not built (the
+ * unit-test job builds no native tool) the tests name the stand-in, which answers file/1 for a file that is not ELF and
+ * refuses an ELF one: no test is ever given a digest of an ELF file that is not plugin-db's.
+ */
+vi.hoisted(() => {
+  const fs = process.getBuiltinModule("node:fs");
+  const built = new URL("../native/build/pin_digest", import.meta.url).pathname;
+  if ((process.env.OMX_PIN_DIGEST ?? "") === "" && !fs.existsSync(built))
+    process.env.OMX_PIN_DIGEST = new URL("../tools/pin-digest-stand-in.mjs", import.meta.url).pathname;
+});

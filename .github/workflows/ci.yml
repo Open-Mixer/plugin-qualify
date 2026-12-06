@@ -63,6 +63,11 @@ jobs:
 
       - name: Add the OpenMixer channel
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
+        with:
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          # and the wave's base wave below it, above staging: what the wave does not rebuild comes from there (.github#337)
+          devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
       # before the install, so the build's generators read omx-clap's and omx-dsp's installed data, as the RPM build does
       - uses: ./.github/actions/build-native
@@ -70,6 +75,14 @@ jobs:
       - uses: ./.github/actions/install-plugin-hostd
 
       - uses: ./.github/actions/install-scanners
+
+      # the base this job ran on (channel, bases, every omx-*/plugin-* EVR), recorded for the wave's merge door: a devel wave
+      # merges a line only when its green run's fingerprint equals the base its merge builds on (Open-Mixer/.github#395)
+      - name: Record the base fingerprint
+        uses: Open-Mixer/.github/.github/actions/base-fingerprint@openmixer-v1
+        with:
+          channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          bases: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
       - name: Install pnpm
         run: npm install -g pnpm@10.33.0
@@ -111,11 +124,16 @@ jobs:
     container:
       image: fedora:45
     steps:
-      - run: dnf install -y --setopt=install_weak_deps=False git nodejs26 nodejs26-bin nodejs26-npm nodejs26-npm-bin pkgconf-pkg-config
+      - run: dnf install -y --setopt=install_weak_deps=False git nodejs26 nodejs26-bin nodejs26-npm nodejs26-npm-bin pkgconf-pkg-config make
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Add the OpenMixer channel
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
+        with:
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          # and the wave's base wave below it, above staging: what the wave does not rebuild comes from there (.github#337)
+          devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
       - run: dnf install -y --setopt=install_weak_deps=False omx-contract omx-contract-devel omx-contract-data plugin-hostd-contract plugin-hostd
       # the store's reader and writer, and the contract packages whose domains the writer checks a record's words against
       - run: >-
@@ -163,20 +181,28 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Add the OpenMixer channel
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
+        with:
+          # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
+          devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          # and the wave's base wave below it, above staging: what the wave does not rebuild comes from there (.github#337)
+          devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
       - run: dnf install -y --setopt=install_weak_deps=False omx-contract omx-contract-data
       # an ordinary run builds against the channel: name where each omx package came from, refuse one from staging (D25,
       # plugin-hostd-protocol#27: a stale staged contract package outranked the channel)
       - name: Every omx package comes from the channel
         env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.base_ref }}
+          # staging is expected exactly where the step above added it: the devel-channel condition, word for word (a
+          # dispatch off main is a wave line or the end-of-wave verify, wave-verify/<wave>-<sha12>: n20 run 46587820581
+          # refused omx-contract 0.25.0 from staging there, #236)
+          STAGED: ${{ (startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
         run: |
           set -euo pipefail
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-*' 'plugin-*' | tee /tmp/from-repo
-          # a pull request into devel builds against the staging channel (devel -> staging -> prod,
-          # Open-Mixer/.github add-openmixer): there a package from staging is expected; elsewhere refused
-          case $EVENT:$BASE in
-            pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
+          # a wave's run (a pull request into devel, a dispatch off main) builds against the staging channel beneath the
+          # wave's (devel -> staging -> prod, Open-Mixer/.github add-openmixer): there a package from staging is expected;
+          # elsewhere refused
+          case $STAGED in
+            true) echo "a wave's run: a package from the staging channel is expected here" ;;
             *) if grep staging /tmp/from-repo; then echo "a package above came from the staging channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: Open-Mixer/.github/.github/actions/langpacks@openmixer-v1
@@ -190,8 +216,10 @@ jobs:
   # the catalogs' gaps fill themselves on the organisation's own pool, where the router answers (Open-Mixer/.github#177,
   # owner ruling 2026-11-20): dispatched on a lane branch that heads one open pull request of this repository, the shared
   # workflow makes the missing entries through the router, signs them and pushes them to that branch only
+  # never on the chain's end-of-wave verify (devel-chain.sh test_commit): its ref, wave-verify/<wave>-<sha12>, heads no pull
+  # request, it verifies a merged devel commit and nothing may be pushed to it (n20 run 46587820581, #236)
   fill:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/wave-verify/')
     permissions:
       contents: write
     uses: Open-Mixer/.github/.github/workflows/langpacks-fill.yml@openmixer-v1
@@ -216,4 +244,9 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       publish: false
+      # a wave line's run (a pull request into devel, a dispatch off main) builds against staging and the wave's devel
+      # channel (vars.OMX_DEVEL_CHANNEL), as its merge to devel will; the base waves (OMX_DEVEL_BASE) come with that level
+      # (build-rpm.yml's level step). Empty elsewhere: main and a tag read the real channel
+      staging: ${{ (startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
+      channel-level: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
       arm: false  # the arm64 DEBs build at release only; no Fedora aarch64 RPM

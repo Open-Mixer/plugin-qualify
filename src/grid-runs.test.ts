@@ -78,6 +78,26 @@ const invokedCells = (cs: readonly Call[]) => cs.flatMap((c) => (c.plugin.starts
 const FULL = QUALIFY_RATES.flatMap((r) => QUALIFY_QUANTA.map((q) => `${r}/${q}`)).sort();
 const exists = () => true;
 
+describe("a CLAP plugin's declared resource hints ride the pass into its record (#198)", () => {
+  it("each run's judgment and its record carry the comparison; a target that states none carries none", () => {
+    const hinted = {
+      ...CLAP,
+      resourceHints: { declared: 1, hints: { "footprint-at-rest": { unit: "bytes", figure: 1 << 20 }, "threads-spawned": { unit: "count", figure: null } } },
+    };
+    const pass = qualifyTargets([hinted], { rates: [48000], quanta: [256], profiles: [OMX_CLAP_HOST_PROFILE], env: env(), exists, admissions: HOSTS_ADMIT });
+    expect(pass.failures).toEqual([]);
+    expect(pass.runs.length).toBeGreaterThan(0);
+    for (const run of mergeRunsByRecord(pass.runs)) {
+      const { record } = writeQualification(join(scratch, `hints-${String(n)}`), run.bytes, run.judgment);
+      expect(record.resourceHints?.declared).toBe(1);
+      expect(record.resourceHints?.hints.find((h) => h.hint === "footprint-at-rest")?.declared).toBe(1 << 20);
+      expect(record.resourceHints?.hints.find((h) => h.hint === "threads-spawned")?.verdict).toBe("unknown");
+    }
+    const bare = qualifyTargets([CLAP], { rates: [48000], quanta: [256], profiles: [OMX_CLAP_HOST_PROFILE], env: env(), exists, admissions: HOSTS_ADMIT });
+    for (const run of bare.runs) expect(run.judgment.resourceHints).toBeUndefined();
+  });
+});
+
 describe("the runner is invoked at every cell of the grid, an LV2 plugin like a CLAP one", () => {
   for (const target of [CLAP, LV2]) {
     it(`${target.format}: the full grid is sixteen cells asked for and sixteen in the record`, () => {
@@ -207,8 +227,8 @@ describe("the verdict reads the host's own cell", () => {
 describe("the memory bound", () => {
   it("is half of the RAM by default, a size or off when named, and travels as the runner's data limit", () => {
     expect(MEMORY_LIMIT_RAM_FRACTION).toBe(0.5);
-    expect(defaultMemoryLimit(4 * 2 ** 30)).toBe(2 * 2 ** 30);
-    expect(memoryBoundOf(undefined, 4 * 2 ** 30)).toEqual({ bytes: 2 * 2 ** 30, mechanism: MEMORY_BOUND_MECHANISM });
+    expect(defaultMemoryLimit(4 * 2 ** 30, "none")).toBe(2 * 2 ** 30);
+    expect(memoryBoundOf(undefined, 4 * 2 ** 30, "none")).toEqual({ bytes: 2 * 2 ** 30, mechanism: MEMORY_BOUND_MECHANISM });
     expect(memoryBoundOf("off")).toBeUndefined();
     expect(parseMemoryLimit("2G")).toEqual({ ok: true, bytes: 2 * 2 ** 30 });
     expect(parseMemoryLimit("512M")).toEqual({ ok: true, bytes: 512 * 2 ** 20 });

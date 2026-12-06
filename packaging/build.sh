@@ -13,7 +13,8 @@
 #
 # The tree is compiled with the pnpm and the dependencies the lockfile names, then `npm pack` picks
 # the files that go in the package, and they land in <destdir><libdir>/node_modules/@openmixer/plugin-qualify
-# with the `plugin-qualify`, `plugin-qualify-sync` and `plugin-qualify-records-package` commands linked into <destdir>/usr/bin and their manual pages
+# with the `plugin-qualify`, `plugin-qualify-sync`, `plugin-qualify-spool` and `plugin-qualify-records-package` commands (every
+# package.json bin) linked into <destdir>/usr/bin and their manual pages
 # beside them, and the sync's settings file in <destdir>/etc/omx.
 set -euo pipefail
 
@@ -54,8 +55,9 @@ find "$mods" -mindepth 2 -maxdepth 2 \( -name '.*' -o -name test -o -name spec -
 # bundled-prune end
 # the package's one document is its README in the doc directory: no page rides along inside node_modules
 find "$target" "$dep" -name '*.md' -delete
-install -m 0644 packaging/plugin-qualify.1 packaging/plugin-qualify-sync.1 packaging/plugin-qualify-records-package.1 "$dest/usr/share/man/man1/"
+install -m 0644 packaging/plugin-qualify.1 packaging/plugin-qualify-sync.1 packaging/plugin-qualify-spool.1 \
+  packaging/plugin-qualify-records-package.1 "$dest/usr/share/man/man1/"
 install -D -m 0644 packaging/qualify.conf "$dest/etc/omx/qualify.conf"
-for cmd in plugin-qualify plugin-qualify-sync plugin-qualify-records-package; do
+for cmd in plugin-qualify plugin-qualify-sync plugin-qualify-spool plugin-qualify-records-package; do
   ln -sfn "$libdir/node_modules/@openmixer/plugin-qualify/bin/$cmd.mjs" "$dest/usr/bin/$cmd"
 done

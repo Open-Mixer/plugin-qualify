@@ -1,0 +1,459 @@
+{
+ "scanner": "clap-qualify",
+ "version": "1",
+ "files": [
+  {
+   "path": "/usr/lib/clap/omx-comp.clap",
+   "sha256": "a42d0f984563711b19c8d4a56df5955213a942c053c2a8df3bb3d59cca170ae3",
+   "plugins": [
+    {
+     "id": "org.openmixer.comp",
+     "name": "omx comp",
+     "vendor": "openmixer",
+     "version": "0.22.5",
+     "description": "The console's compressor: threshold, ratio and knee set how hard it holds the level down, attack and release how fast, with makeup gain and a dry/wet mix. Kind picks the RMS detector (Compressor) or the peak detector (Limiter), and detector oversampling can run the control path at 4x; detector topology has it hear the input (feedforward) or its own output (feedback). Its detector can listen to a key routed to its sidechain input instead, through a high-pass, a low-pass and a tilt, on the louder leg, the mid or the side, with a hold; key listen puts what the detector hears on the output, and duck holds the reduction to a set depth. The DSP is omx-dsp's <omxdsp/fx/omx_comp_instance.h>, the console's own compressor.",
+     "url": "https://github.com/Open-Mixer/omx-plugins",
+     "features": [
+      "audio-effect",
+      "compressor",
+      "stereo"
+     ],
+     "params": [
+      {
+       "id": 0,
+       "name": "Threshold",
+       "module": "Comp",
+       "min": -60,
+       "max": 0,
+       "default": -18,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 1,
+       "name": "Ratio",
+       "module": "Comp",
+       "min": 1,
+       "max": 20,
+       "default": 4,
+       "flags": [
+        "automatable"
+       ]
+      },
+      {
+       "id": 2,
+       "name": "Knee",
+       "module": "Comp",
+       "min": 0,
+       "max": 24,
+       "default": 6,
+       "flags": [
+        "automatable"
+       ]
+      },
+      {
+       "id": 3,
+       "name": "Attack",
+       "module": "Comp",
+       "min": 0.10000000149011612,
+       "max": 100,
+       "default": 5,
+       "flags": [
+        "automatable"
+       ]
+      },
+      {
+       "id": 4,
+       "name": "Release",
+       "module": "Comp",
+       "min": 5,
+       "max": 3000,
+       "default": 200,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 5,
+       "name": "Makeup",
+       "module": "Comp",
+       "min": 0,
+       "max": 24,
+       "default": 0,
+       "flags": [
+        "automatable"
+       ]
+      },
+      {
+       "id": 6,
+       "name": "Mix",
+       "module": "Comp",
+       "min": 0,
+       "max": 100,
+       "default": 100,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 7,
+       "name": "Kind",
+       "module": "Comp",
+       "min": 0,
+       "max": 1,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable",
+        "enum"
+       ],
+       "labels": [
+        {
+         "value": 0,
+         "label": "Compressor"
+        },
+        {
+         "value": 1,
+         "label": "Limiter"
+        }
+       ]
+      },
+      {
+       "id": 8,
+       "name": "Detector Oversampling",
+       "module": "Comp",
+       "min": 0,
+       "max": 2,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable",
+        "enum"
+       ],
+       "labels": [
+        {
+         "value": 0,
+         "label": "Auto"
+        },
+        {
+         "value": 1,
+         "label": "Off"
+        },
+        {
+         "value": 2,
+         "label": "4x"
+        }
+       ]
+      },
+      {
+       "id": 9,
+       "name": "Detector Topology",
+       "module": "Comp",
+       "min": 0,
+       "max": 1,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable",
+        "enum"
+       ],
+       "labels": [
+        {
+         "value": 0,
+         "label": "Feedforward"
+        },
+        {
+         "value": 1,
+         "label": "Feedback"
+        }
+       ]
+      },
+      {
+       "id": 10,
+       "name": "Key Source",
+       "module": "Key",
+       "min": 0,
+       "max": 1,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable",
+        "enum"
+       ],
+       "labels": [
+        {
+         "value": 0,
+         "label": "Self"
+        },
+        {
+         "value": 1,
+         "label": "Sidechain"
+        }
+       ]
+      },
+      {
+       "id": 11,
+       "name": "Key HP",
+       "module": "Key",
+       "min": 0,
+       "max": 2000,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 12,
+       "name": "Key LP",
+       "module": "Key",
+       "min": 0,
+       "max": 20000,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 13,
+       "name": "Key Tilt",
+       "module": "Key",
+       "min": -6,
+       "max": 6,
+       "default": 0,
+       "flags": [
+        "automatable"
+       ]
+      },
+      {
+       "id": 14,
+       "name": "Key Listen",
+       "module": "Key",
+       "min": 0,
+       "max": 1,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 15,
+       "name": "Hold",
+       "module": "Comp",
+       "min": 0,
+       "max": 2000,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 16,
+       "name": "Detect Link",
+       "module": "Key",
+       "min": 0,
+       "max": 3,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable",
+        "enum"
+       ],
+       "labels": [
+        {
+         "value": 0,
+         "label": "Linked"
+        },
+        {
+         "value": 1,
+         "label": "Mid"
+        },
+        {
+         "value": 2,
+         "label": "Side"
+        },
+        {
+         "value": 3,
+         "label": "Max"
+        }
+       ]
+      },
+      {
+       "id": 17,
+       "name": "Duck",
+       "module": "Duck",
+       "min": 0,
+       "max": 1,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 18,
+       "name": "Duck Range",
+       "module": "Duck",
+       "min": -40,
+       "max": 0,
+       "default": -12,
+       "flags": [
+        "stepped",
+        "automatable"
+       ]
+      },
+      {
+       "id": 19,
+       "name": "Release Mode",
+       "module": "Comp",
+       "min": 0,
+       "max": 2,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "automatable",
+        "enum"
+       ],
+       "labels": [
+        {
+         "value": 0,
+         "label": "Fixed"
+        },
+        {
+         "value": 1,
+         "label": "Opto"
+        },
+        {
+         "value": 2,
+         "label": "Auto"
+        }
+       ]
+      },
+      {
+       "id": 2147418112,
+       "name": "Bypass",
+       "module": "",
+       "min": 0,
+       "max": 1,
+       "default": 0,
+       "flags": [
+        "stepped",
+        "bypass",
+        "automatable"
+       ]
+      }
+     ],
+     "remote_controls": [
+      {
+       "id": 0,
+       "section": "Easy",
+       "name": "Easy",
+       "params": [
+        0,
+        1,
+        5,
+        6,
+        3,
+        4,
+        null,
+        null
+       ],
+       "forPreset": false
+      },
+      {
+       "id": 1,
+       "section": "Comp",
+       "name": "Comp",
+       "params": [
+        2,
+        15,
+        7,
+        8,
+        9,
+        19,
+        null,
+        null
+       ],
+       "forPreset": false
+      },
+      {
+       "id": 2,
+       "section": "Key",
+       "name": "Key",
+       "params": [
+        10,
+        11,
+        12,
+        13,
+        16,
+        14,
+        null,
+        null
+       ],
+       "forPreset": false
+      },
+      {
+       "id": 3,
+       "section": "Duck",
+       "name": "Duck",
+       "params": [
+        17,
+        18,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "forPreset": false
+      }
+     ],
+     "audio_ports": {
+      "inputs": [
+       {
+        "id": 0,
+        "name": "in",
+        "role": "main",
+        "channels": 2,
+        "port_type": "stereo"
+       },
+       {
+        "id": 1,
+        "name": "key",
+        "role": "aux",
+        "channels": 1,
+        "port_type": "mono"
+       }
+      ],
+      "outputs": [
+       {
+        "id": 0,
+        "name": "out",
+        "role": "main",
+        "channels": 2,
+        "port_type": "stereo"
+       }
+      ]
+     },
+     "note_ports": {
+      "inputs": 0,
+      "outputs": 0
+     },
+     "note_port_info": {
+      "inputs": [],
+      "outputs": []
+     },
+     "latency_extension": true
+    }
+   ]
+  }
+ ]
+}

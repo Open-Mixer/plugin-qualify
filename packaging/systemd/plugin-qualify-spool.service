@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The quick check of R-112 (plugin-qualify-spool(1)): plugin-hostd writes one request per plugin that has no verdict
+# into the qualify spool beside its pin store (<state>/plugin-hostd/qualify); this runner qualifies each one, isolated,
+# and puts the verdict, or the refusal of a check that crashed, ran out of memory or timed out, into the qualification
+# store, where the daemon reads it. A user service: plugin-hostd runs as the console's user, and the spool is under that
+# user's state directory, the one this unit's XDG_STATE_HOME (unset: ~/.local/state) names too.
+[Unit]
+Description=Answer plugin-hostd's quick-check requests
+Documentation=man:plugin-qualify-spool(1)
+
+[Service]
+# the interpreter named first, as plugin-qualify-sync.service does (Fedora's SELinux policy and an executed node script)
+ExecStart=/usr/bin/node /usr/bin/plugin-qualify-spool
+Restart=on-failure
+# another runner holds this spool (the system unit, #241): not a failure, not restarted
+SuccessExitStatus=75
+RestartPreventExitStatus=75
+RestartSec=10
+# the audio comes first: the lowest CPU priority, the disk only when nothing else wants it, no real-time scheduling
+Nice=19
+IOSchedulingClass=idle
+RestrictRealtime=yes
+MemoryMax=1000M
+
+[Install]
+WantedBy=default.target

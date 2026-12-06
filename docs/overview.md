@@ -7,8 +7,8 @@ Licence: GPL-3.0-or-later (`LICENSE`).
 
 ## Install
 
-plugin-qualify is published, signed, in the OpenMixer package channel, for Fedora 45 (x86_64)
-and for Debian bookworm and trixie, including Raspberry Pi OS (amd64, arm64).
+plugin-qualify is published, signed, in the OpenMixer package channel, for Fedora 45 (x86_64, aarch64)
+and for Debian trixie, including Raspberry Pi OS and Zynthian (amd64, arm64).
 
 Fedora:
 
@@ -144,6 +144,24 @@ ceiling and does not say the plugin fits. The other hosts have no budget, and re
 A soak (LV2; the CLAP prober has no continuous render yet) also reads the growth: past 10 MB per minute of audio over its
 second half, provisional, the rate fails as `leaks`.
 
+### Declared resource hints against the measurement
+
+A CLAP plugin may state its own footprint in `org.openmixer.resource-hints.draft/0` (omx-contract's `RESOURCE_HINTS`).
+omx-clap-scan prints what it states, and a hint is a claim: the record's `resourceHints` block holds, for each of the seven
+hints in the declaration's order, the declared figure, the measured one, the cell it was taken at and a verdict
+(`src/resource-hints-check.ts`):
+
+| Hint | Measured as | Verdict |
+|---|---|---|
+| `footprint-at-rest` | the largest `atRestKb` of a cell that ran to its end | `exceeds` past the declared figure plus 25 % and 256 KB (`RESOURCE_HINT_MEMORY_TOLERANCE`, `RESOURCE_HINT_MEMORY_SLACK_KB`), else `agrees` |
+| `footprint-per-voice` | what the notes held added over the rest figure, per note | the same |
+| `threads-spawned` | the threads the plugin started itself while the interposer watched (`rtSafety.ownThreads`) | `exceeds` above the declared count, else `agrees` |
+| `shared-load`, `streams-from-disk`, `opens-sockets`, `activate-time` | not measured | `unmeasured` |
+
+A hint the plugin does not state is `unknown`, never zero, and a stated hint no cell took a figure for is `unmeasured`,
+never agreed. A declaration the host refused (`hosting.resource-hints.*`) keeps its code and has no rows. A plugin that
+states no hint has no block. The comparison sits beside the verdicts and does not change them.
+
 Why each piece is built this way: the technical note
 [How a plugin's memory is judged](https://openmixer.org/notes/how-a-plugins-memory-is-judged). A plugin that returns with
 a callee-saved register changed is the note
@@ -224,8 +242,11 @@ reads (CLAP's, else MIDI's). An allocation, lock or syscall while it plays is **
 violation in the run (`hosting.rt-safety.violations-under-notes`); an instrument that could not be played under the
 interposer is **unknown** (`hosting.rt-safety.notes-unmeasured`). `--out` writes the qualification records and the probe outputs they judged (see
 "Judging a probe output" below), one pair per plugin binary and offered host extensions. Each plugin's pin is
-an `integrity` block in the probe output: the `.clap`'s SHA-256 by its file name and the parameter-layout
-fingerprint `omx-layout/1:<sha256>`, both computed through plugin-db's `pin.h`, which is what a console
+an `integrity` block in the probe output: the `.clap`'s digest by its file name (plugin-db's `elf-load/1`, the SHA-256 of
+the segments the loader maps, so a debug-only rebuild keeps it) and the parameter-layout fingerprint
+`omx-layout/1:<sha256>`, both computed through plugin-db's `pin.h` (each pinned file states the scheme of its digest: `elf-load/1`,
+or `file/1` for a file that is not ELF; a document of before states none, which reads as `file/1`); the sync digests a record's files the same way, through
+the package's `pin_digest` (`OMX_PIN_DIGEST`), and never hashes a file itself. That is what a console
 hands plugin-hostd as `pin_set` before it adds the plugin. `OMX_CLAP_QUALIFY` and `OMX_RT_INTERPOSE`
 name the prober and the interposer the runner starts when they are not the installed ones or the checkout's
 own build.
@@ -687,12 +708,10 @@ with -509. The verdict is the first `--host-profile`'s. A run that took no pin l
 ### Qualifying every plugin on a machine
 
 `plugin-qualify-sync` qualifies every plugin installed on the machine, and again each one whose files
-change. With its pin file in plugin-hostd's settings, the daemon runs in its default mode (`require_pins 1`)
-and chains any plugin that qualified, the image's own and any installed later:
-
-```
-pin_file /var/lib/omx/qualified.pins          # in plugin-hostd.conf
-```
+change, and puts each record in the qualification store. plugin-hostd reads every pin and verdict from that store
+(plugin-hostd's spec of 2026-11-28, the pins from the store), so the daemon runs in its default mode (`require_pins 1`)
+and chains any plugin that qualified, the image's own and any installed later, with no pin file and nothing in its
+settings; a record the sync writes while the daemon runs is read at the daemon's next idle tick.
 
 The package ships it as a service that runs two minutes after boot and whenever a plugin directory
 changes, once the directory has been quiet for a minute. A run finds every `.clap` under the CLAP
@@ -703,8 +722,8 @@ qualification record and its descriptor. The soak is not part of it, and every r
 `notMeasured` (`hosting.stability.unsoaked`).
 
 Each run of the runner (one cell of an LV2 plugin, one quantum of a CLAP one) has `budget_s` seconds, under `memory_limit`. One that crashes or hangs is recorded as `crashed` or `hung`, one that
-fails the sweep is pinned `verdict=refused`, and the run goes on to the next. The pin file and the state are
-written whole after every plugin, so a run cut short keeps what it finished. The last line counts the run:
+fails the sweep is pinned `verdict=refused`, and the run goes on to the next. The record and the state are
+written after every plugin, so a run cut short keeps what it finished. The last line counts the run:
 
 ```
 qualified 2, skipped 0, refused 0, crashed 1, hung 1, unmeasured 0, distributed 0, 4.6 s
@@ -715,11 +734,7 @@ record (with the probe output copied beside it) and its descriptor are removed. 
 stay, and nothing is removed in a run that could not read a bundle, so a half-written install is no uninstall.
 A run looks only where its settings point: a plugin outside every directory of its format that the run scans is
 kept as it is (a run scoped to LV2 keeps every CLAP pin), and only one missing from a directory it scans is gone.
-A running plugin-hostd is told with `pin_clear`.
-
-When plugin-hostd answers on `hostd_port`, the changed pins are also sent to it with `pin_set` and apply at
-once. plugin-hostd serves one controller at a time, so while one is connected the run says so and the pins
-apply at the daemon's next start.
+The sync sends plugin-hostd nothing: a record removed from the store is a pin the daemon no longer reads.
 
 The settings are `/etc/omx/qualify.conf`, one `key value` per line, and each is also a flag
 (`--budget-s 30`):
@@ -727,7 +742,6 @@ The settings are `/etc/omx/qualify.conf`, one `key value` per line, and each is 
 | key | default |
 | --- | --- |
 | `hostd_conf` | plugin-hostd's own settings file: `$XDG_CONFIG_HOME/plugin-hostd.conf`, else `~/.config/plugin-hostd.conf` |
-| `pin_file` | `/var/lib/omx/qualified.pins` |
 | `descriptor_dir` | `/var/lib/omx/descriptors` |
 | `state_file` | `/var/lib/omx/qualify-sync.json` |
 | `budget_s` | `60` |
@@ -736,7 +750,7 @@ The settings are `/etc/omx/qualify.conf`, one `key value` per line, and each is 
 | `cells_per_plugin_budget` | `0`, every cell of the grid |
 | `memory_limit` | half of the machine's RAM (`off` for none) |
 | `memory_notes` | `16`: the notes an instrument with no declared capacity holds in a `--memory-only` run |
-| `hostd_port`, `hostd_feedback_port` | `5555`, the next port |
+| `audio_cpus` | none: `plugin-qualify-spool`'s audio cpus on a host with no console (a cpu list, `1-3`, as plugin-hostd's `audio_cores`); the console's answer wins, and with neither a quick check waits |
 | `host_class` | the board's own, from the device tree (`rpi5`), else `x86-64` on an x86_64 machine; none elsewhere, and the run is refused until one is named |
 
 Those are the service's (`--system`); run by a user, the files go under `$XDG_STATE_HOME/omx`.
@@ -752,8 +766,8 @@ settings file makes them agree exactly, since the file is over the environment. 
 Every run starts by bringing each pin's files up to the ones `plugin-hostd --pin-files` names, measuring nothing: a pin
 written before 0.17.3 lacks the preset files an LV2's manifest names, which plugin-hostd 0.15.0 also checks, and its add
 answers -509 until then. The new list replaces the old one when no file both lists hold changed its hash, so the verdict
-stands; a changed file is measured again by the run. `--refresh-pins` does only that, writes the pin file and sends the
-changed pins to a running plugin-hostd; the package's upgrade runs it (plugin-qualify#239).
+stands; a changed file is measured again by the run. `--refresh-pins` does only that, in the state, measuring
+nothing (plugin-qualify#239).
 
 The path unit names the standard folders (`/usr/lib/lv2`, `/usr/lib64/lv2`, `/usr/local/lib/lv2`,
 `/usr/lib/clap`, `/usr/lib64/clap`). The other folders plugin-hostd searches (`plugin-hostd --search-path -c
@@ -829,6 +843,15 @@ plugin-qualify-sync --system --rejudge       # the verdicts they decide
 the probe, added alone under a plugin-hostd of its own on a private JACK server, with a sine through it for 3 seconds. The
 record's `run` keeps its id and gains the step, and the pin follows it; nothing else is measured. A step the machine could
 not run stays owed.
+
+**A timeout before the plugin instantiated is a load, not a run.** A plugin whose every cell timed out with no
+`instantiate` step reached (a soundfont instrument loading its bank, a convolution reverb planning its FFTs, Pianoteq, on
+a Raspberry Pi 5 under the 60 s budget: 38 of 1 425 plugins, 2026-12-02) is run once more, its first cell alone, under
+four times the budget (`SLOW_LOAD_FACTOR`). One that instantiates then is a slow load, measured whole under the longer
+clock, and its record's `limits` say so; one that times out again is a hang, recorded as the budget's run. Either way
+the record's `run` gains a `slow-load` step (`instantiated` or `timed-out`), and a record of every cell timed out that
+lacks the step, a judge's from before the run, is measured again (`rules-newer`). A hang costs a sweep one longer run
+beyond its cells, never a longer run per cell.
 
 **The CLAP thread pool is granted by measuring it.** omx-clap-host can run a plugin's `clap.thread-pool` tasks on helper
 threads, one per core of the worker's cpu set but one, and plugin-hostd starts a worker with the pool only for a plugin
@@ -916,6 +939,22 @@ record's list, layout and tested version (the probe output is not kept), its des
 ```
 stored: http://distrho.sf.net/plugins/3BandEQ: applied (zynthian-vangelis)
 ```
+
+Each entry of a record's `binary.files` states the scheme of its digest (`elf-load/1` of an ELF file, the segments the
+loader maps, so a debug-only rebuild keeps it; `file/1`, all the bytes, of every other file and of every record written
+before the schemes, which states none). The sync compares each stored entry with the installed file IN ITS SCHEME
+(`pin_digest` gives both: its own scheme by default, `pin_digest --scheme file/1 <file>...` the whole file's, one call for
+the files that need it; nothing in this package hashes a byte). A record whose `file/1` entries of ELF files are the
+installed files' whole-file digests was measured on those very bytes, so it is carried over, not measured: the same
+record with those entries' `elf-load/1` digests and scheme, under the key of the binary's new digest, the old row kept,
+and the run says
+
+```
+stored: <uri>: its file/1 digests are the installed files'; recorded as elf-load/1, not measured
+```
+
+and counts it in the summary (`recorded as elf-load/1 N`, beside `distributed`). A later run finds the `elf-load/1`
+record and takes it directly, putting nothing. A record whose files are other bytes is not carried over: the plugin is measured.
 
 A plugin with a stored record whose files differ is measured as before, and the run says
 `stored: <uri>: binary differs`; one with no stored record is measured without a word, and so is every plugin when the

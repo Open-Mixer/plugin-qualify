@@ -3,7 +3,7 @@
 /**
  * The pins file `--pins` writes. The pure tests need no binary: the line is plugin-hostd's `pin_set` line, read back
  * with the daemon's own rules, and the worse verdict wins. The live test qualifies a fixture plugin into a pins file
- * (the native build, as `clap-qualify.test.ts`). The daemon test starts plugin-hostd on that file with `pin_file` and
+ * (the native build, as `clap-qualify.test.ts`). The daemon test starts plugin-hostd on that file in a `pins_dir` and
  * require_pins on, adds the plugin with no `pin_set`, and corrupts one hash to get -509; it needs `PLUGIN_HOSTD` and
  * `PLUGIN_HOSTD_FAKE_HOST` (plugin-hostd's `tests/fake-host`) and skips visibly without them off CI; under CI their absence fails the test (the workflow installs plugin-hostd and plugin-hostd-tests).
  */
@@ -15,9 +15,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { pinDigests } from "./pin-digest.js";
 import type { RtSafetyDocument } from "./clap-qualify.js";
 import { qualifyClapTargets } from "./direct-prober.support.js";
-import { startDaemon } from "./hostd-daemon.support.js";
+import { pinsDirOf, startDaemon } from "./hostd-daemon.support.js";
 import { OPENMIXER_CONSOLE_PROFILE } from "./host-profiles.js";
 import {
   clapPinEntries,
@@ -48,7 +49,8 @@ const FAKE_HOST = process.env["PLUGIN_HOSTD_FAKE_HOST"];
 const scratch = mkdtempSync(join(tmpdir(), "pins-file-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+/** the digest a pin holds for the file, plugin-db's own (pin-digest.ts): elf-load/1 of an ELF build, file/1 of the rest */
+const sha256 = (path: string): string => pinDigests([path])[0]!;
 const A = "a".repeat(64);
 const B = "b".repeat(64);
 const C = "c".repeat(64);
@@ -340,7 +342,7 @@ describe("plugin-hostd on the file, with require_pins on and no pin_set", () => 
     if (HOSTD === undefined || FAKE_HOST === undefined) {
       if (process.env["CI"]) throw new Error("PLUGIN_HOSTD and PLUGIN_HOSTD_FAKE_HOST are needed: CI installs plugin-hostd and plugin-hostd-tests");
       // a visible skip, never a pass, off CI
-      ctx.skip("needs plugin-hostd with pin_file and its fake worker: PLUGIN_HOSTD, PLUGIN_HOSTD_FAKE_HOST (plugin-hostd-tests)");
+      ctx.skip("needs plugin-hostd with pins_dir and its fake worker: PLUGIN_HOSTD, PLUGIN_HOSTD_FAKE_HOST (plugin-hostd-tests)");
     }
     if (!BUILT) ctx.skip("native/build is missing: make -C native deps all");
     const { entries } = pinsOf(SAFE, SAFE_ID);
@@ -356,13 +358,13 @@ describe("plugin-hostd on the file, with require_pins on and no pin_set", () => 
     const uri = clapPinUri(SAFE, `urn:clap:${SAFE_ID}`);
     const base = { mod_host: FAKE_HOST!, clap_host: FAKE_HOST!, state_root: scratch, require_pins: 1, pin_mode: "strict", pin_store: join(scratch, "no-store") };
 
-    const withGood = await daemon({ ...base, pin_file: good });
+    const withGood = await daemon({ ...base, pins_dir: pinsDirOf(good) });
     try {
       expect(await withGood.control.send(`add ${uri} 0`)).toBe("resp 0");
     } finally {
       withGood.close();
     }
-    const withBad = await daemon({ ...base, pin_file: bad });
+    const withBad = await daemon({ ...base, pins_dir: pinsDirOf(bad) });
     try {
       expect(await withBad.control.send(`add ${uri} 0`)).toBe("resp -509");
     } finally {

@@ -60,6 +60,8 @@ const OUTCOME = /^probe\.[a-z][a-z0-9.-]*$/;
 export interface ProbeFile {
   readonly path: string;
   readonly sha256: string;
+  /** The scheme `sha256` is in (plugin-db's pin.h: `elf-load/1`, `file/1`); absent reads as `file/1`. */
+  readonly scheme?: string;
 }
 
 export interface ProbeCost {
@@ -462,7 +464,10 @@ function readBinary(v: unknown): ProbeOutput["binary"] {
   const o = record(v, "binary");
   const files = list(o, "files", "binary").map((f, i) => {
     const fo = record(f, `binary.files[${i}]`);
-    return { path: str(fo, "path", `binary.files[${i}]`), sha256: sha(fo, "sha256", `binary.files[${i}]`) };
+    const where = `binary.files[${i}]`;
+    const scheme = fo["scheme"] === undefined ? undefined : str(fo, "scheme", where);
+    if (scheme !== undefined && !/^[a-z][a-z0-9-]*\/[0-9]+$/.test(scheme)) invalid(`${where} scheme is not a name, a slash and a version`);
+    return { path: str(fo, "path", where), sha256: sha(fo, "sha256", where), ...(scheme === undefined ? {} : { scheme }) };
   });
   const layoutIn = o["layout"];
   let layout: { scheme: string; sha256: string } | undefined;

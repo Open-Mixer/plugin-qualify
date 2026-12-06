@@ -26,6 +26,8 @@ import {
   provenAlone,
   spawnedIsolatedRunner,
   stepsCalledFor,
+  SLOW_LOAD_RESULT,
+  timedOutEveryCell,
   type IsolatedRunFacts,
 } from "./qualify-isolated.js";
 import { hostdSearchEnv, isolatedPass, type SyncContext, type SyncState } from "./qualify-sync.js";
@@ -113,9 +115,17 @@ describe("the steps a record's outcome calls for", () => {
     const whole = [...baseSteps(record()), judgeIsolatedRun(WELL)];
     expect(missingSteps(record({ run: { id: "r", steps: whole } }))).toEqual([]);
     for (const dropped of Object.values(RUN_STEP)) {
+      if (dropped === RUN_STEP.slowLoad) continue; // called for by a record of every cell timed out only, below
       const run = { id: "r", steps: whole.filter((s) => s.step !== dropped) };
       expect(missingSteps(record({ run }))).toEqual([dropped]);
     }
+    // a record of every cell timed out is called for the slow-load step too (2026-12-02), and lacks it until a judge of today measures it
+    expect(timedOutEveryCell(record())).toBe(false);
+    const hung: QualificationRecord = { ...record({ rating: "unknown", outcome: "probe.timeout" }), measurements: { grid: [{ rate: 48000, quantum: 128, outcome: "probe.timeout" }] } } as unknown as QualificationRecord;
+    expect(timedOutEveryCell(hung)).toBe(true);
+    const hungWhole = [...baseSteps(hung), judgeIsolatedRun(WELL), { step: RUN_STEP.slowLoad, result: SLOW_LOAD_RESULT.timedOut }];
+    expect(missingSteps({ ...hung, run: { id: "r", steps: hungWhole } })).toEqual([]);
+    expect(missingSteps({ ...hung, run: { id: "r", steps: hungWhole.filter((s) => s.step !== RUN_STEP.slowLoad) } })).toEqual([RUN_STEP.slowLoad]);
   });
 
   it("a record from before the steps lacks none: it owes a completion, not a new measurement", () => {
