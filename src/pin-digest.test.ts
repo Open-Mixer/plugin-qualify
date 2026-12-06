@@ -88,8 +88,11 @@ describe("a file that changes while its digest is taken", () => {
       chmodSync(writing, 0o755);
       process.env["OMX_PIN_DIGEST"] = writing;
       expect(digestFiles(dir, ["plugin.ttl"])).toBeUndefined();
-      // a digest the stat before and after agree on is kept: the file as it is now, once nothing writes it
-      process.env["OMX_PIN_DIGEST"] = was;
+      // a digest the stat before and after agree on is kept: the file as it is now, once nothing writes it. The setting goes
+      // back to what it was, UNSET when it was unset: assigning undefined to process.env stores the string "undefined", a
+      // path that does not exist, and the digester is then not found (red on every runner that does not set it)
+      if (was === undefined) delete process.env["OMX_PIN_DIGEST"];
+      else process.env["OMX_PIN_DIGEST"] = was;
       expect(digestFiles(dir, ["plugin.ttl"])![0]!.sha256).toBe(whole(join(dir, "plugin.ttl")));
     } finally {
       if (was === undefined) delete process.env["OMX_PIN_DIGEST"];
