@@ -31,3 +31,15 @@ link-packaged:
 	@rm -rf node_modules/@openmixer/omx-contract
 	@ln -sfn $(OMX_CONTRACT_LIB) node_modules/@openmixer/omx-contract
 	@echo "link-packaged: @openmixer/omx-contract -> $(OMX_CONTRACT_LIB) ($$(node -p "require('$(OMX_CONTRACT_LIB)/package.json').version"))"
+
+# The contract ratchet (omx-contract's omx-contract-ratchet, installed with omx-contract; never a copy here): every
+# exported TypeScript function, every header-declared C function of native/ and every public Python function of
+# tools/ that a change touches carries a docstring with PRE and POST, its PRE checked. Judged against the merge base
+# with origin/devel (CONTRACT_BASE names another), red-first; existing code gets its contract when it is next touched.
+OMX_CONTRACT_RATCHET ?= omx-contract-ratchet
+.PHONY: contract-ratchet
+contract-ratchet:
+	$(OMX_CONTRACT_RATCHET) --self-test ts c py
+	$(OMX_CONTRACT_RATCHET) ts . --src src --src tools --src bin --src packaging
+	$(OMX_CONTRACT_RATCHET) c . --src native
+	$(OMX_CONTRACT_RATCHET) py . --src tools

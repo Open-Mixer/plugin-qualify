@@ -3,7 +3,7 @@
 name: lint
 
 # The ONE lint workflow of this repository (delivery pipeline §12): the only file that runs on a pull request, never
-# on a push. It is cheap and does nothing else: the shared trigger gate, which refuses a push or pull-request
+# on a push. It is cheap and does nothing else: the contract ratchet, the shared trigger gate, which refuses a push or pull-request
 # trigger in every other workflow, and the shared public-sources check (commit messages, private references). The
 # build and the tests are ci.yml's, dispatched on a pull request's head before it merges (gh workflow run ci.yml --ref <branch>).
 # The other workflows run on a tag or by workflow_dispatch. Both checks come from Open-Mixer/.github at openmixer-v1.
@@ -71,6 +71,42 @@ jobs:
         run: npm install -g pnpm@10.33.0
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: node packaging/check-clap-floor.mjs
+
+  # the contract ratchet (omx-contract-ratchet, from the omx-contract the OpenMixer channel installs; no copy here):
+  # every exported TypeScript, header-declared C and public Python function this pull request touches carries a
+  # docstring with PRE and POST, its PRE checked (make contract-ratchet, judged against the merge base with devel)
+  contract-ratchet:
+    name: every touched function carries its contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: fedora:45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: dnf install -y --setopt=install_weak_deps=False git libatomic make python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Add the OpenMixer channel
+        uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
+        with:
+          devel-channel: ${{ github.base_ref == 'devel' && vars.OMX_DEVEL_CHANNEL || '' }}
+          devel-base: ${{ github.base_ref == 'devel' && vars.OMX_DEVEL_BASE || '' }}
+      - run: dnf install -y --setopt=install_weak_deps=False omx-contract
+      - name: Install pnpm
+        run: npm install -g pnpm@10.33.0
+      # typescript for the ts judge, from this repository's own lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: |
+          set -euo pipefail
+          git fetch --no-tags origin devel
+          make contract-ratchet
 
   pr-fixes-issue:
     if: github.event_name == 'pull_request'
