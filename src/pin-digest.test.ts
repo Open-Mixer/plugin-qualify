@@ -6,13 +6,15 @@
  * 46370972504). With pin_digest built the ELF digest is plugin-db's elf-load/1; with the tests' stand-in it is refused.
  */
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { pinDigests, pinDigestsOf, wholeFileDigests } from "./pin-digest.js";
+import { PIN_DIGEST_TOOL_NAME } from "./qualify-declarations.js";
 import { digestFiles, fileSha256 } from "./qualify-sync.js";
+import { locateNativeTool } from "./tool-paths.js";
 
 const whole = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 
@@ -63,5 +65,36 @@ describe("the digest a pin holds, plugin-db's own", () => {
 
   it("names the tool when it refuses a file", () => {
     expect(() => pinDigests(["/nonexistent/plugin.clap"])).toThrow(/pin_digest/);
+  });
+});
+
+/**
+ * A digest is of a settled file only (#258): the Pi's sync started while an install was still writing a bundle. The
+ * run waits for quiet first (settle_s); a file that still changes while its digest is taken has no digest, and the run
+ * skips it until it is settled, never recording bytes the file no longer holds.
+ */
+describe("a file that changes while its digest is taken", () => {
+  it("has no digest; the same file left alone has one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pin-digest-settle-"));
+    const was = process.env["OMX_PIN_DIGEST"];
+    try {
+      writeFileSync(join(dir, "plugin.ttl"), "@prefix lv2: <http://lv2plug.in/ns/lv2core#> .\n");
+      const settled = digestFiles(dir, ["plugin.ttl"]);
+      expect(settled![0]!.sha256).toBe(whole(join(dir, "plugin.ttl")));
+      // a digester that reads the file while an install appends to it: its digest is of bytes the file no longer holds
+      const writing = join(dir, "pin-digest-while-writing");
+      const real = locateNativeTool(PIN_DIGEST_TOOL_NAME, process.env, existsSync).path!;
+      writeFileSync(writing, `#!/bin/sh\n"${real}" "$@"; for f in "$@"; do printf 'more' >> "$f"; done\n`);
+      chmodSync(writing, 0o755);
+      process.env["OMX_PIN_DIGEST"] = writing;
+      expect(digestFiles(dir, ["plugin.ttl"])).toBeUndefined();
+      // a digest the stat before and after agree on is kept: the file as it is now, once nothing writes it
+      process.env["OMX_PIN_DIGEST"] = was;
+      expect(digestFiles(dir, ["plugin.ttl"])![0]!.sha256).toBe(whole(join(dir, "plugin.ttl")));
+    } finally {
+      if (was === undefined) delete process.env["OMX_PIN_DIGEST"];
+      else process.env["OMX_PIN_DIGEST"] = was;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

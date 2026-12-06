@@ -62,6 +62,9 @@ export function refusalOf(record: QualificationRecord): { code: string; path: st
 }
 
 /**
+ * `refusePut`: a refusal the writer gives a record beside the ones of section 3.7 (a field no column holds, a word no item
+ * holds), as `refusalOf`'s are worded; undefined stores the record.
+ *
  * `validate: false` is for the unit tests of what a pass does to a record's run, whose records are not whole: the writer's
  * refusals (section 3.7) are not enforced and a record with no binary is stored under the key `0...0`.
  *
@@ -74,7 +77,7 @@ export function refusalOf(record: QualificationRecord): { code: string; path: st
  * (`qualification-db.unreadable`, `qualification-db.not-a-store`, `qualification-db.schema-other`); the writer is not
  * affected, since it never opens the base.
  */
-export function fakeStore(options: { readonly schemeless?: boolean; readonly baseAbsent?: boolean; readonly baseRefused?: string; readonly base?: readonly FakeBaseRecord[]; readonly validate?: boolean } = {}): FakeStore {
+export function fakeStore(options: { readonly schemeless?: boolean; readonly baseAbsent?: boolean; readonly baseRefused?: string; readonly base?: readonly FakeBaseRecord[]; readonly validate?: boolean; readonly refusePut?: (record: QualificationRecord) => { code: string; path: string; word: string } | undefined } = {}): FakeStore {
   const user: StoredRecord[] = [];
   const calls: string[] = [];
   const base: FakeBaseRecord[] = [...(options.base ?? [])];
@@ -110,7 +113,7 @@ export function fakeStore(options: { readonly schemeless?: boolean; readonly bas
     if (tool === "write") {
       if (verb === "put") {
         const record = JSON.parse(input ?? "{}") as QualificationRecord;
-        const bad = options.validate === false ? undefined : refusalOf(record);
+        const bad = options.refusePut?.(record) ?? (options.validate === false ? undefined : refusalOf(record));
         if (bad !== undefined) return { status: 1, stdout: "", stderr: `plugin-qualification-db-write: put: ${bad.code}: ${bad.path}: ${bad.word}` };
         // exported as the store exports a record: a scheme only where it is not file/1
         const exported: QualificationRecord = record.binary?.files === undefined ? record : { ...record, binary: { ...record.binary, files: record.binary.files.map(({ scheme, ...f }) => (scheme === undefined || scheme === "file/1" ? f : { ...f, scheme })) } };

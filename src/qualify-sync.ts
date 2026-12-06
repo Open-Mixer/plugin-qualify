@@ -83,6 +83,7 @@ export const SYNC_SETTINGS: readonly SyncSetting[] = [
   { key: "memory_limit", meaning: "the memory bound of every run: bytes, or with K, M, G; off for none; past it a cell is probe.oom", default: "half of the RAM, and under the unit's memory cap" },
   { key: "memory_notes", meaning: "the notes an instrument that declares no voice capacity holds in a --memory-only run, 1 to 128 (basis probe)", default: String(MEMORY_PASS_PROBE_NOTES) },
   { key: "settle_s", meaning: "wait until the plugin directories have been quiet this long before a run", default: "0" },
+  { key: "audio_cpus", meaning: "plugin-qualify-spool's audio cpus on a host with no console (a cpu list, 1-3): a quick check runs on the other cpus; the console's own answer wins when there is one; plugin-hostd's audio_cores, written the same", default: "none: the console's, else the check waits" },
   { key: "host_class", meaning: "the machine class the stored records are read and written for (a word of the store: rpi5, x86-64)", default: "the board's own from the device tree (rpi5 on a Raspberry Pi 5), else none" },
 ];
 
@@ -488,7 +489,8 @@ export function fileSha256(path: string): string {
 /**
  * The digests of the files under `root`, as a pin holds them (plugin-db's, pin-digest.ts). A file whose size,
  * modification time and inode are the ones `known` holds keeps that digest without being read again, so a run over an
- * unchanged machine reads no binary; the others are digested in one call. `undefined` when a file is gone or cannot be read.
+ * unchanged machine reads no binary; the others are digested in one call. `undefined` when a file is gone or cannot be read,
+ * or changed while it was read (its stat after the digest is not the one before: #258).
  */
 /**
  * Whether the digests of a recorded set are those of the files now, each compared IN ITS OWN SCHEME (store spec 3.8): an entry
@@ -537,6 +539,17 @@ export function digestFiles(root: string, files: readonly string[], known: reado
   } catch {
     return undefined;
   }
+  // a digest is of a settled file only: one whose stat after it was read is the stat it was taken at. A file an install
+  // is still writing has none here (the run waits for quiet first, settle_s; this is what it cannot see), never one of
+  // bytes the file no longer holds (#258)
+  for (const f of todo) {
+    try {
+      const st = statSync(f.full);
+      if (st.size !== f.size || st.mtimeMs !== f.mtimeMs || st.ino !== f.ino) return undefined;
+    } catch {
+      return undefined;
+    }
+  }
   todo.forEach((f, i) => {
     f.sha256 = digests[i]!.sha256;
     f.scheme = digests[i]!.scheme;
@@ -573,15 +586,20 @@ export const SYNC_CODE = {
   notMeasured: "qualify.sync.not-measured",
 } as const;
 
+/** The start of the reason of a plugin whose record the store's writer refused (#258): its measurement is in no store. */
+export const STORE_REFUSED = "the store's writer refused its record";
+
 /**
  * Why a plugin is unmeasured because of the machine it ran on rather than what it is (#192): an EACCES, EPERM or
- * ENOSPC the run hit, or a measurement that could not run or wrote no document. Such a plugin is measured again by
+ * ENOSPC the run hit, a measurement that could not run or wrote no document, or a record the store's writer refused
+ * (#258: the writer, not the plugin, said no, and it is said with the writer's code). Such a plugin is measured again by
  * the next run although its files are unchanged; a reason of the plugin's own (probe.limit.not-implemented, no such
  * plugin, a crash) is not. `undefined` for every other outcome.
  */
 export function machineReason(p: Pick<SyncPlugin, "outcome" | "code" | "detail">): string | undefined {
   if (p.outcome !== "unmeasured" || p.code !== SYNC_CODE.notMeasured) return undefined;
   const said = typeof p.detail === "string" ? p.detail : "";
+  if (said.startsWith(STORE_REFUSED)) return said;
   const errno = /\b(EACCES|EPERM|ENOSPC)\b/.exec(said)?.[1];
   if (errno !== undefined) return errno;
   if (said.startsWith(NO_JACK_SERVER)) return NO_JACK_SERVER;
@@ -623,6 +641,35 @@ export function figureOwed(entry: Pick<SyncEntry, "plugins">, store: Qualificati
     if (r !== undefined && r.schema === QUALIFICATION_RECORD_SCHEMA && latencyNeverTaken(r)) return "latency";
   }
   return undefined;
+}
+
+/** The reason a recorded entry is measured again when no record of its bytes is in the store (#258). */
+export const RECORD_LOST = "no record of its bytes is in the store";
+
+/** The binary digests of every record of the store's scope, the user layer and the base, read once per store. */
+const storedDigestsOf = new WeakMap<QualificationStore, ReadonlySet<string>>();
+function storedDigests(store: QualificationStore): ReadonlySet<string> {
+  let shas = storedDigestsOf.get(store);
+  if (shas === undefined) {
+    shas = new Set(store.scopeRecords().map((r) => r.sha256));
+    storedDigestsOf.set(store, shas);
+  }
+  return shas;
+}
+
+/**
+ * {@link RECORD_LOST} when an entry this machine measured has a plugin written `qualified` and no record of the store,
+ * in either layer, is of its bytes: neither of the binary its record key names nor of any file the entry holds. A run of
+ * plugin-qualify 0.23.4 and before wrote a plugin `qualified` whose record the writer had refused (#258): the state says
+ * recorded, the store holds nothing of those bytes, and plugin-hostd has no verdict; such an entry is measured again
+ * once, by the next run. An entry taken from the store (`distributed`) is never asked. One query of the store a run.
+ */
+export function recordLost(entry: Pick<SyncEntry, "plugins" | "distributed" | "files">, store: QualificationStore): typeof RECORD_LOST | undefined {
+  if (entry.distributed !== undefined) return undefined;
+  const qualified = entry.plugins.filter((p) => p.outcome === "qualified" && p.record !== undefined);
+  if (qualified.length === 0) return undefined;
+  const shas = storedDigests(store);
+  return qualified.some((p) => shas.has(p.record!.sha256)) || entry.files.some((f) => shas.has(f.sha256)) ? undefined : RECORD_LOST;
 }
 
 /**
@@ -907,9 +954,13 @@ function judgedPlugins(ctx: SyncContext, item: SyncItem, runs: readonly { bytes:
     // when plugin-hostd could not name them
     const files = pin?.integrity.files ?? schemed(item, record.binary.files);
     // figures measured under load are no quiet machine's: the store holds none of them (the planner's cost is unknown)
-    if (ctx.underLoad !== true) putRecord(ctx, key, storedForm({ ...record, binary: { ...record.binary, files }, run: { id: judgment.output.run.id, steps } }));
+    const refusal = ctx.underLoad === true ? undefined : putRecord(ctx, key, storedForm({ ...record, binary: { ...record.binary, files }, run: { id: judgment.output.run.id, steps } }));
+    const judgedHere = judgment.hosts.some((h) => h.verdict.host === host);
+    // a record the writer refused is in no store: nothing qualifies the plugin and no pin is taken from it, so it is left
+    // unmeasured by the machine and measured again by the next run, never skipped as qualified (#258)
+    if (refusal !== undefined) return { plugin: { uri: pin?.uri ?? judgment.output.plugin.id, outcome: "unmeasured" as const, code: SYNC_CODE.notMeasured, detail: refusal }, judgedHere };
     const plugin: SyncPlugin = { uri: pin?.uri ?? judgment.output.plugin.id, outcome, ...(code === undefined ? {} : { code }), ...(pin === undefined ? {} : { pin }), ...(ctx.underLoad === true ? {} : { record: key }) };
-    return { plugin, judgedHere: judgment.hosts.some((h) => h.verdict.host === host) };
+    return { plugin, judgedHere };
   });
   // The pass also judges the console's other tier, which writes its own record; that run is no second plugin of this
   // sweep, so only the runs that judged this host count, and a plugin none of them judged is counted once.
@@ -1319,7 +1370,7 @@ function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest
     const carried = entry.carry === undefined ? undefined : migratedRecord(record, [...entry.carry.whole, ...entry.carry.stated], entry.carry.now);
     if (carried !== undefined) {
       const newKey = { ...key, sha256: carried.sha256 };
-      if (putRecord(ctx, newKey, carried.record)) {
+      if (putRecord(ctx, newKey, carried.record) === undefined) {
         ctx.log(
           entry.carry!.whole.length > 0
             ? `stored: ${storedUri(item, result)}: its file/1 digests are the installed files'; recorded as elf-load/1, not measured`
@@ -1349,15 +1400,19 @@ function takeStored(ctx: SyncContext, item: SyncItem, files: readonly FileDigest
  * the context, and the run goes on (#205): one record the writer refuses never ends a sync nor costs another plugin its
  * pin. A writer that is missing or misused is no refusal of a record, and stops the run as before.
  */
-function putRecord(ctx: SyncContext, key: ShadowKey, record: QualificationRecord): boolean {
+/**
+ * The record put into the store: `undefined` when it is there, else the writer's refusal, `<STORE_REFUSED> (<code>)`, named
+ * in the log and in the run's summary. A refusal is no record: the caller never counts its plugin as qualified (#258).
+ */
+function putRecord(ctx: SyncContext, key: ShadowKey, record: QualificationRecord): string | undefined {
   try {
     ctx.store.put(key, record);
-    return true;
+    return undefined;
   } catch (e) {
     if (!(e instanceof StoreError) || e.code === "command-missing" || e.code === "usage") throw e;
     ctx.refusedRecords?.push(keyLabel(key));
-    ctx.log(`${keyLabel(key)}: the store's writer refused its record (${e.code}): ${e.message}; skipped, the run goes on`);
-    return false;
+    ctx.log(`${keyLabel(key)}: ${STORE_REFUSED} (${e.code}): ${e.message}; skipped, the run goes on`);
+    return `${STORE_REFUSED} (${e.code})`;
   }
 }
 
@@ -1758,7 +1813,7 @@ export function requalifyQueue(settings: SyncSettings, options: QueueOptions = {
     const entry = state.entries[item.key];
     const recorded = recordedAsIs(item, entry);
     if (recorded.same) {
-      const retry = entry!.runCondition === MEASURED_UNDER_LOAD ? MEASURED_UNDER_LOAD : machineRetry(entry!, preconditionNow);
+      const retry = entry!.runCondition === MEASURED_UNDER_LOAD ? MEASURED_UNDER_LOAD : (machineRetry(entry!, preconditionNow) ?? recordLost(entry!, ctx.store));
       const owed = retry === undefined ? figureOwed(entry!, ctx.store) : undefined;
       if (retry !== undefined) queue(item, "unmeasured-here", `left unmeasured here last run (${retry})`);
       else if (owed !== undefined) queue(item, "rules-newer", `its record never took the ${owed} figure (a probe from before that pass)`);
@@ -1928,7 +1983,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         // when its own files changed (plugin-qualify#264: a bundle written beside it made every pass measure the whole machine)
         const again = recorded.same && !measuredThisRun.has(item.key);
         const loaded = again && options.underLoad !== true && entries[item.key]!.runCondition === MEASURED_UNDER_LOAD;
-        const retry = again ? (loaded ? MEASURED_UNDER_LOAD : machineRetry(entries[item.key]!, preconditionNow)) : undefined;
+        const retry = again ? (loaded ? MEASURED_UNDER_LOAD : (machineRetry(entries[item.key]!, preconditionNow) ?? recordLost(entries[item.key]!, ctx.store))) : undefined;
         if (again && !loaded && retry === undefined && entries[item.key]!.plugins.some((p) => machineReason(p) === NO_JACK_SERVER)) heldNoJack.add(item.key);
         const owed = recorded.same && options.force !== true && retry === undefined ? figureOwed(entries[item.key]!, ctx.store) : undefined;
         // an entry recorded as it is whose record cannot be carried over to elf-load/1: measured here, from these digests (#224)
@@ -1971,11 +2026,12 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
           continue;
         }
         if (loaded) log(`${item.key}: measured last run with the engine playing (${MEASURED_UNDER_LOAD}); measured again`);
+        else if (recorded.same && retry === RECORD_LOST) log(`${item.key}: ${RECORD_LOST} (a run of 0.23.4 or before took a refused record for a qualification, #258); measured again`);
         else if (recorded.same && retry !== undefined) log(`${item.key}: unmeasured last run by the machine (${retry}); measured again`);
         if (owed !== undefined) log(`${item.key}: its record never took the ${owed} figure (a probe from before that pass); measured again`);
         const files = unmigrated ?? recorded.files ?? digestFiles(item.root, item.files);
         if (files === undefined) {
-          log(`${item.key}: a file of it cannot be read; skipped this run`);
+          log(`${item.key}: a file of it cannot be read, or changed while it was read; skipped this run`);
           continue;
         }
         // the store was asked once about an entry it could not carry over, and said no record of its bytes stands

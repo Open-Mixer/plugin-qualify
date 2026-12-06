@@ -66,8 +66,21 @@ export class StoreError extends Error {
   }
 }
 
-/** The refusals of the writer (section 3.7) and the reader's `qualification-db.*` names. */
-const CODE = /\b(path-absolute|binary-not-in-files|key-not-the-binary|file-scheme-unknown|files-unordered|files-duplicate|files-empty|field-unmapped|word-unknown|qualification-db\.[a-z-]+|contract\.[a-z.-]+)\b/;
+/**
+ * The writer's refusals of one record (plugin-db-qualification's tools/qualification_db.py, the names its record walk
+ * gives): what the record holds, never the store or the command. A pass that writes many records counts one of these as
+ * that plugin's failure and goes on (plugin-qualify#273); any other refusal is the store's and stops it.
+ */
+export const RECORD_REFUSAL_CODES: readonly string[] = [
+  "path-absolute", "binary-not-in-files", "key-not-the-binary", "file-scheme-unknown", "files-unordered", "files-duplicate", "files-empty",
+  "field-unmapped", "field-absent", "field-type", "file-name", "array-empty", "empty-object", "word-unknown",
+];
+
+/** The refusals of the writer (section 3.7 and the record's walk) and the reader's `qualification-db.*` names. */
+const CODE = new RegExp(`\\b(${RECORD_REFUSAL_CODES.join("|")}|qualification-db\\.[a-z-]+|contract\\.[a-z.-]+)\\b`);
+
+/** Whether `e` is the writer's refusal of one record (`RECORD_REFUSAL_CODES`), never the store's or the command's. */
+export const isRecordRefusal = (e: unknown): e is StoreError => e instanceof StoreError && RECORD_REFUSAL_CODES.includes(e.code);
 
 /** What a command that did not succeed said, as an error: its code and its last line, or what was missing. */
 function failure(tool: StoreTool, verb: string, r: StoreRunResult): StoreError {

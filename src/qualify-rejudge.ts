@@ -52,7 +52,7 @@ import { ISOLATED_RESULT, RUN_STEP, isolatedFinished, pinAfterStep } from "./qua
 import { pinAfterPool, poolStepOf } from "./qualify-pool.js";
 import { PI_CELLS, PROBE_MEMORY_ONLY_ENV, PROBE_NOTES_ENV } from "./qualify-declarations.js";
 import { SYNC_STATE_SCHEMA, digestFiles, type SyncContext, type SyncEntry, type SyncPlugin, type SyncState } from "./qualify-sync.js";
-import { keyId, keyLabel, shadowKeyOf, type ShadowKey, type StoredRecord } from "./qualification-store.js";
+import { isRecordRefusal, keyId, keyLabel, shadowKeyOf, type ShadowKey, type StoredRecord } from "./qualification-store.js";
 import { outputOfRows, rowsUnreadable } from "./row-judge.js";
 import { writeFileWhole } from "./whole-file.js";
 import type { SuitabilityRating } from "./rating.js";
@@ -441,9 +441,11 @@ export function memoryPass(ctx: SyncContext, state: SyncState, options: { readon
         count.measured++;
         ctx.log(`${plugin.uri}: footprint taken at ${MEMORY_PASS_CELLS.map(cellKey).join(", ")} in ${((Date.now() - started) / 1000).toFixed(1)} s`);
       } catch (e) {
-        if (!(e instanceof ProbeRunnerError)) throw e;
+        // the store's refusal of this one record is this plugin's, as a run that could not be read is (#273): the record
+        // stays as it was and the pass goes on; a refusal of no record (a store that cannot be written) still stops it
+        if (!(e instanceof ProbeRunnerError) && !isRecordRefusal(e)) throw e;
         count.failed++;
-        ctx.log(`${plugin.uri}: no footprint: ${e.message}`);
+        ctx.log(`${plugin.uri}: no footprint${isRecordRefusal(e) ? " stored, the store refused the record" : ""}: ${e.message}`);
       }
     }
   }

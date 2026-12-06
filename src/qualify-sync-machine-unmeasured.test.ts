@@ -14,10 +14,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { machineReason, parseSyncArgs, resolveSyncSettings, runSync, SYNC_CODE } from "./qualify-sync.js";
+import { machineReason, parseSyncArgs, RECORD_LOST, recordLost, resolveSyncSettings, runSync, STORE_REFUSED, SYNC_CODE } from "./qualify-sync.js";
+import { storedFixture, writeFakeClap } from "./distributed-records.support.js";
 import { TEXT_CODE } from "./text-codes.js";
 import { searchPathOf, splitPathFlags } from "./hostd-search-path.support.js";
-import { QualificationStore } from "./qualification-store.js";
+import { QualificationStore, type StoreRun } from "./qualification-store.js";
 import { fakeStore } from "./store-fake.support.js";
 import { DESCRIBE_STAND_IN } from "./describe-stand-in.support.js";
 
@@ -156,5 +157,90 @@ describe("a plugin the machine left unmeasured (#192)", () => {
     expect(machineReason(u(SYNC_CODE.notMeasured, "no JACK server: omx-clap-host could not open a JACK client (resp -201)"))).toBe("no JACK server");
     expect(machineReason(u("probe.limit.not-implemented"))).toBeUndefined();
     expect(machineReason({ outcome: "qualified" })).toBeUndefined();
+  });
+});
+
+/**
+ * A RECORD THE STORE'S WRITER REFUSES IS NO QUALIFICATION (#258). On the Zynthian Pi the writer refused Dexed's record
+ * (binary-not-in-files), the run still wrote the plugin as qualified, and every later run skipped it: the store never held
+ * a record of the new binary, and under first-use plugin-hostd held the plugin with no verdict. A refused record leaves
+ * the plugin unmeasured, said with the writer's code, and the next run measures it again.
+ */
+describe("a record the store's writer refuses (#258)", () => {
+  it("is never counted qualified: the plugin is unmeasured with the writer's code, and the next run measures it again", async () => {
+    const m = stands(["c.one"]);
+    const sp = splitPathFlags(m.flags);
+    const args = parseSyncArgs(sp.argv);
+    if (!args.ok) throw new Error(args.error);
+    const r = resolveSyncSettings(new Map(), args.args, m.env, "/home/u", undefined, undefined, sp.run);
+    if (!r.ok) throw new Error(r.error);
+    const refuse = join(m.out, "..", "refuse");
+    writeFileSync(refuse, "");
+    // the writer refuses every put while `refuse` exists, as the Pi's refused Dexed's record
+    const run: StoreRun = (tool, a, input, env) =>
+      tool === "write" && a[0] === "put" && existsSync(refuse)
+        ? { status: 1, stdout: "", stderr: "plugin-qualification-db-write put: refused: binary-not-in-files: record: binary.path: 'multi.clap' is no entry of binary.files\n" }
+        : fake.run(tool, a, input, env);
+    const lines: string[] = [];
+    const first = await runSync(r.settings, { qualificationStore: new QualificationStore("user", { run }), env: m.env, log: (l) => lines.push(l) });
+    const why = `${STORE_REFUSED} (binary-not-in-files)`;
+    expect(first, lines.join("\n")).toMatchObject({ qualified: 0, unmeasured: 1, machineFailure: why });
+    // the pass writes a record per tier it judged, and the writer refused each
+    expect(first!.refusedRecords!.length > 0 && first!.refusedRecords!.every((k) => k.startsWith("c.one ")), String(first!.refusedRecords)).toBe(true);
+    expect(fake.user()).toEqual([]);
+    const state = JSON.parse(readFileSync(r.settings.stateFile, "utf8")) as { entries: Record<string, { plugins: { outcome: string; code?: string; detail?: string; record?: unknown; pin?: unknown }[] }> };
+    const [plugin] = Object.values(state.entries).flatMap((e) => e.plugins);
+    expect(plugin).toMatchObject({ outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: why });
+    expect(plugin!.record === undefined && plugin!.pin === undefined, "no record key and no pin of a record that is in no store").toBe(true);
+    expect(lines.some((l) => l.includes("#c.one: unmeasured (qualify.sync.not-measured): ") && l.includes(why)), lines.join("\n")).toBe(true);
+    rmSync(refuse);
+    const again = await runSync(r.settings, { qualificationStore: new QualificationStore("user", { run }), env: m.env, log: () => {} });
+    expect(again).toMatchObject({ skipped: 0, qualified: 1 });
+    expect(again?.refusedRecords).toBeUndefined();
+    expect(fake.user()).toHaveLength(1);
+    const third = await runSync(r.settings, { qualificationStore: new QualificationStore("user", { run }), env: m.env, log: () => {} });
+    expect(third).toMatchObject({ skipped: 1, qualified: 0 });
+  });
+
+  it("an entry an earlier run wrote qualified whose record is in no store is measured again once, then skipped", async () => {
+    const m = stands(["d.one"]);
+    const sp = splitPathFlags(m.flags);
+    const args = parseSyncArgs(sp.argv);
+    if (!args.ok) throw new Error(args.error);
+    const r = resolveSyncSettings(new Map(), args.args, m.env, "/home/u", undefined, undefined, sp.run);
+    if (!r.ok) throw new Error(r.error);
+    expect(await runSync(r.settings, { qualificationStore: store(), env: m.env, log: () => {} })).toMatchObject({ qualified: 1 });
+    // the state of a 0.23.4 run whose record the writer refused: the plugin qualified, its record key, no record
+    const state = JSON.parse(readFileSync(r.settings.stateFile, "utf8")) as { entries: Record<string, { plugins: { outcome: string; record?: Parameters<QualificationStore["delete"]>[0] }[] }> };
+    const keys = Object.values(state.entries).flatMap((e) => e.plugins.map((p) => p.record!));
+    for (const k of keys) store().delete(k);
+    expect(fake.user()).toEqual([]);
+    const lines: string[] = [];
+    const again = await runSync(r.settings, { qualificationStore: store(), env: m.env, log: (l) => lines.push(l) });
+    expect(again, lines.join("\n")).toMatchObject({ skipped: 0, qualified: 1 });
+    expect(lines.some((l) => l.includes(RECORD_LOST)), lines.join("\n")).toBe(true);
+    expect(fake.user().length > 0).toBe(true);
+    expect(await runSync(r.settings, { qualificationStore: store(), env: m.env, log: () => {} })).toMatchObject({ skipped: 1, qualified: 0 });
+  });
+
+  it("a record of the entry's bytes in either layer, by its key or by a file's digest, is no loss; an entry taken from the store is never asked", () => {
+    const clap = join(scratch, "lost", "plate.clap");
+    const digest = writeFakeClap(clap);
+    const key = { sha256: digest, format: "clap" as const, uri: "org.example.plate", offer: "default", hostClass: "test-class" };
+    const entry = { plugins: [{ uri: "clap:x", outcome: "qualified" as const, record: key }], files: [{ path: "plate.clap", sha256: digest, size: 1, mtimeMs: 1, ino: 1 }] };
+    const inBase = new QualificationStore("user", { run: fakeStore({ base: [storedFixture(clap)] }).run });
+    expect(recordLost(entry, inBase)).toBeUndefined();
+    // the record key of a scheme the store no longer keys by, and a file whose digest a base record has
+    expect(recordLost({ ...entry, plugins: [{ ...entry.plugins[0]!, record: { ...key, sha256: "0".repeat(64) } }] }, inBase)).toBeUndefined();
+    const empty = new QualificationStore("user", { run: fakeStore().run });
+    expect(recordLost(entry, empty)).toBe(RECORD_LOST);
+    expect(recordLost({ ...entry, distributed: "store" }, empty)).toBeUndefined();
+    expect(recordLost({ ...entry, plugins: [{ uri: "clap:x", outcome: "refused" as const, record: key }] }, empty)).toBeUndefined();
+  });
+
+  it("the writer's refusal is a reason of the machine, said with its code", () => {
+    const why = `${STORE_REFUSED} (binary-not-in-files)`;
+    expect(machineReason({ outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: why })).toBe(why);
+    expect(machineReason({ outcome: "qualified", detail: why })).toBeUndefined();
   });
 });

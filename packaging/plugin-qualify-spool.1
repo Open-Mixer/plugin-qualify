@@ -8,17 +8,29 @@ plugin-qualify-spool \- answer plugin-hostd's quick-check requests
 plugin-hostd writes one request into its qualify spool for each plugin that has no verdict in the qualification
 store. The spool is the \fBqualify\fR directory beside the daemon's pin store, \fI$XDG_STATE_HOME/plugin\-hostd/qualify\fR
 (\fI~/.local/state/plugin\-hostd/qualify\fR when XDG_STATE_HOME is unset). \fBplugin\-qualify\-spool\fR takes each request,
-runs the quick qualification of that plugin alone with \fBplugin\-qualify\-sync \-\-plugin\fR, on the CPUs the console's
-audio does not use, under a wall clock, and puts the result into the qualification store. The result is the verdict,
+runs the quick qualification of that plugin alone with \fBplugin\-qualify\-sync \-\-plugin\fR, on the CPUs the audio does not use, under a wall clock, and puts the result into the qualification store. The result is the verdict,
 or the refusal of a check that crashed, ran out of memory or timed out. plugin-hostd reads it from the store.
 .PP
 Run by root, it writes the system scope of the store; run by a user, that user's. The package ships it as the user
 service \fBplugin\-qualify\-spool.service\fR, enabled for every user by its preset, because plugin-hostd runs as the
 console's user.
+.PP
+A user service runs only while its user has a session (or lingering is on). On a host where nobody logs in and the
+audio runs as a system service, such as a Zynthian, the package also installs \fBplugin\-qualify\-spool\-system.service\fR,
+not enabled: the device integrator enables it with \fBsystemctl enable \-\-now plugin\-qualify\-spool\-system.service\fR,
+and it serves root's spool. The two units never serve one spool: the runner holds a lock file
+(\fIqualify.lock\fR, beside the \fIqualify\fR directory) and a runner that finds a live holder exits with status 75,
+which neither unit treats as a failure or restarts.
 .SH OPTIONS
 .TP
 .B \-\-once
 Answer the requests in the spool now and exit; without it the spool is read again every five seconds.
+.SH AUDIO CPUS
+The check never runs on an audio CPU. The audio CPUs are the console's own answer (its API, \fBPLUGIN_QUALIFY_CONSOLE\fR)
+when it gives one; else, on a host with no console (a Zynthian with plugin\-hostd), the \fBaudio_cpus\fR setting of
+\fI/etc/omx/qualify.conf\fR, a CPU list such as \fB1\-3\fR (the list plugin\-hostd's \fBaudio_cores\fR takes). With neither, the request
+is left for the next pass and the spool says \fBthe audio cpus are not known\fR. A \fBaudio_cpus\fR that is not a CPU list is said
+at every pass and counts as not known.
 .SH ENVIRONMENT
 .TP
 .B PLUGIN_QUALIFY_CONSOLE
