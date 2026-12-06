@@ -31,7 +31,7 @@ describe("hostdPinFiles", () => {
     expect(r).toEqual({
       ok: true,
       root: bundle,
-      files: ["Piano.so", "Piano.ttl", "default-preset.ttl", "manifest.ttl", "presets.ttl"].map((p) => ({ path: p, sha256: sha(`bytes of ${p}`) })),
+      files: ["Piano.so", "Piano.ttl", "default-preset.ttl", "manifest.ttl", "presets.ttl"].map((p) => ({ path: p, sha256: sha(`bytes of ${p}`), scheme: "file/1" })),
     });
     expect(seen).toEqual([["/usr/lib/lv2", join(dir, "lv2")]]);
   });
@@ -39,7 +39,7 @@ describe("hostdPinFiles", () => {
   it("hashes the file a percent-encoded name decodes to, and keeps the name as the pin's word", () => {
     writeFileSync(join(bundle, "libSurge XT.so"), "bytes of the binary");
     const run: PinFilesRun = () => ({ status: 0, stderr: "", stdout: `root ${bundle}\nfile libSurge%20XT.so\n` });
-    expect(hostdPinFiles("urn:x", [], {}, run)).toEqual({ ok: true, root: bundle, files: [{ path: "libSurge%20XT.so", sha256: sha("bytes of the binary") }] });
+    expect(hostdPinFiles("urn:x", [], {}, run)).toEqual({ ok: true, root: bundle, files: [{ path: "libSurge%20XT.so", sha256: sha("bytes of the binary"), scheme: "file/1" }] });
   });
 
   it("names no files when plugin-hostd cannot, with its reason", () => {
@@ -63,6 +63,6 @@ describe("hostdPinFiles", () => {
     writeFileSync(stand, `#!/bin/sh\n[ "$1" = -c ] && [ "$3" = --pin-files ] || exit 9\ngrep -q "^lv2_path ${join(dir, "lv2")}$" "$2" || exit 8\necho "root ${bundle}"; echo "file presets.ttl"\n`);
     chmodSync(stand, 0o755);
     const r = hostdPinFiles("http://moddevices.com/plugins/mda/Piano", [join(dir, "lv2")], { ...process.env, [HOSTD_ENV]: stand });
-    expect(r).toEqual({ ok: true, root: bundle, files: [{ path: "presets.ttl", sha256: sha("bytes of presets.ttl") }] });
+    expect(r).toEqual({ ok: true, root: bundle, files: [{ path: "presets.ttl", sha256: sha("bytes of presets.ttl"), scheme: "file/1" }] });
   });
 });

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.23.4
+Version:        0.23.7
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -102,6 +102,8 @@ install -m 0644 packaging/systemd/plugin-qualify-sync.service packaging/systemd/
 install -m 0644 packaging/systemd/80-plugin-qualify.preset %{buildroot}%{_presetdir}/
 # the quick-check runner (plugin-qualify#221): a user service, since plugin-hostd runs as the console's user
 install -D -m 0644 packaging/systemd/plugin-qualify-spool.service %{buildroot}%{_userunitdir}/plugin-qualify-spool.service
+# the same runner as a system service (#241): installed, not enabled; the device integrator enables it
+install -m 0644 packaging/systemd/plugin-qualify-spool-system.service %{buildroot}%{_unitdir}/
 install -D -m 0644 packaging/systemd/80-plugin-qualify-user.preset %{buildroot}%{_userpresetdir}/80-plugin-qualify.preset
 install -D -m 0644 packaging/systemd/plugin-qualify.tmpfiles.conf %{buildroot}%{_tmpfilesdir}/plugin-qualify.conf
 install -m 0755 packaging/trigger-scan.sh %{buildroot}%{_libexecdir}/%{name}/trigger-scan
@@ -153,6 +155,7 @@ fi
 %{_unitdir}/plugin-qualify-sync.service
 %{_unitdir}/plugin-qualify-sync.timer
 %{_unitdir}/plugin-qualify-sync.path
+%attr(0644,root,root) %{_unitdir}/plugin-qualify-spool-system.service
 %{_systemdgeneratordir}/plugin-qualify-sync-generator
 %{_presetdir}/80-plugin-qualify.preset
 %attr(0644,root,root) %{_userunitdir}/plugin-qualify-spool.service
@@ -250,6 +253,20 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Wed Dec 02 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.7-1
+- a patch: plugin-qualify-spool learns the audio cpus from qualify.conf on a host with no console (#239);
+  plugin-qualify-spool-system.service shipped, installed and not enabled, a lock keeps one runner per spool (#241)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.6-1
+- docs: Open-Mixer and OpenMixer throughout, and tonight's changes
+  documented (#215)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.5-1
+- a patch: the sync and the measuring tools take plugin-db's elf-load/1 digest and the store's scheme (#224): every file entry
+  states its scheme; each stored entry is compared with the installed file in its own scheme; a stored file/1 record whose
+  files are the installed ones is carried over to elf-load/1, not measured, its old row kept (needs plugin-qualification-db
+  0.1.10, which prints scheme, and plugin-db 0.5.4, which has phd_pin_fd_digest_file)
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.4-1
 - release-matrix.json declares every arch of the set, and the install cells
   cover each one: fc45 aarch64 and trixie amd64 join (#210)

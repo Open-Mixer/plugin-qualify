@@ -1,3 +1,33 @@
+plugin-qualify (0.23.7) unstable; urgency=medium
+
+  * a patch: plugin-qualify-spool learns the audio cpus from qualify.conf on
+    a host with no console (#239); plugin-qualify-spool-system.service
+    shipped, installed and not enabled, a lock keeps one runner per spool
+    (#241)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Wed, 02 Dec 2026 21:11:47 +0100
+
+plugin-qualify (0.23.6) unstable; urgency=medium
+
+  * docs: Open-Mixer and OpenMixer throughout, and tonight's changes
+    documented (#215)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 22:53:35 +0100
+
+plugin-qualify (0.23.5) unstable; urgency=medium
+
+  * a patch: the sync and the measuring tools take plugin-db's elf-load/1
+    digest and the store's scheme (#224): every file entry states its scheme;
+    each stored entry is compared with the installed file in its own scheme;
+    a stored file/1 record whose files are the installed ones is carried over
+    to elf-load/1, not measured, its old row kept (needs
+    plugin-qualification-db 0.1.10, which prints scheme, and plugin-db 0.5.4,
+    which has phd_pin_fd_digest_file); an entry recorded as it is, whose
+    record still states file/1 for an ELF file, is carried over too, not
+    counted skipped (found by the Pi proof)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 19:30:00 +0100
+
 plugin-qualify (0.23.4) unstable; urgency=medium
 
   * release-matrix.json declares every arch of the set, and the install

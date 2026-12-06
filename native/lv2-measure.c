@@ -90,6 +90,7 @@
 #include "lv2-measure-options.h"
 #include "lv2-measure-path.h"
 #include "lv2-measure-pin.h"
+#include "instantiated-mark.h"
 #include <omxcontract/omx_contract_limits.h>
 #include <omxcontract/omx_json_write.h>
 #include <omxdsp/omx_units.h> /* omx_lin_to_db_d */
@@ -481,6 +482,7 @@ static struct rig *rig_open(struct host *h, double rate, uint32_t block) {
     free(r);
     return NULL;
   }
+  probe_mark_instantiated(); /* the first instance only; no counted window is open before it (rt_reset follows) */
   r->handle = lilv_instance_get_handle(r->inst);
   r->wk = m_extension_data(r->inst, LV2_WORKER__interface);
   if (r->wk != NULL) h->worker_interface = 1;

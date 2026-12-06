@@ -22,6 +22,7 @@
 struct pin_file {
   char *path;
   char sha256[PHD_SHA256_HEX_LEN + 1];
+  const char *scheme; /* pin.h's name for the digest: elf-load/1 of an ELF file, file/1 of any other */
 };
 
 /* a JSON string literal, spelled by omx-contract's one writer (<omxcontract/omx_json_write.h>) */
@@ -206,7 +207,8 @@ void omx_lv2_pin_print(FILE *out, LilvWorld *world, const LilvPlugin *plugin) {
     char path[4096];
     snprintf(path, sizeof path, "%s%s", bundle, files[i].path);
     const int fd = open(path, O_RDONLY | O_CLOEXEC);
-    if (fd < 0 || phd_pin_fd_digest(fd, files[i].sha256) != 0) why = "a file the plugin loads cannot be read";
+    files[i].scheme = fd < 0 ? NULL : phd_pin_fd_scheme(fd);
+    if (fd < 0 || !files[i].scheme || phd_pin_fd_digest(fd, files[i].sha256) != 0) why = "a file the plugin loads cannot be read";
     if (fd >= 0) close(fd);
   }
   if (!why && layout_digest(world, plugin, layout) != 0) why = "the layout could not be read";
@@ -221,7 +223,7 @@ void omx_lv2_pin_print(FILE *out, LilvWorld *world, const LilvPlugin *plugin) {
       char *word = pin_word(files[i].path);
       json_text(out, word ? word : files[i].path);
       free(word);
-      fprintf(out, ",\"sha256\":\"%s\"}", files[i].sha256);
+      fprintf(out, ",\"sha256\":\"%s\",\"scheme\":\"%s\"}", files[i].sha256, files[i].scheme);
     }
     fprintf(out, "],\"layout\":{\"scheme\":\"%s\",\"sha256\":\"%s\"}", PHD_PIN_LAYOUT_SCHEME, layout);
   }

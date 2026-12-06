@@ -404,6 +404,8 @@ describe("a sweep over a good CLAP, one that crashes at load, one that hangs and
     const judged = storedRecords(m.out).map((r) => r.record);
     // the hanger took the isolated step in this same pass, and its record says so
     expect(judged.filter((j) => j.probe.outcome === "probe.timeout").flatMap((j) => j.run.steps.map((x: { step: string }) => x.step))).toContain("isolated");
+    // it was made and spun in process(): no slow-load run, which only a load that never ended takes (#245)
+    expect(judged.filter((j) => j.probe.outcome === "probe.timeout").flatMap((j) => j.run.steps.map((x: { step: string }) => x.step))).not.toContain("slow-load");
     const good = storedRecords(m.out).find((r) => r.uri === GOOD_ID)!.record;
     expect(good.notMeasured).toEqual([{ dimension: "stability", code: "hosting.stability.unsoaked" }]);
     expect(good.verdicts[0].rating).toBe("suitable");
