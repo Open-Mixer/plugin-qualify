@@ -212,7 +212,7 @@ class DesignationWithNoWord(unittest.TestCase):
 
 
 class AudioRole(unittest.TestCase):
-    """An optional audio input (lv2:connectionOptional) is `aux` and no input count includes it (openmixer#1733)."""
+    """An optional audio input (lv2:connectionOptional) is `aux`, out of the row's `mainAudioInputs` (openmixer#1733)."""
 
     class FakePort:
         def __init__(self, *props, inp=True):

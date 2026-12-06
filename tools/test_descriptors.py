@@ -319,8 +319,9 @@ def lv2_row(doc, class_label):
     p = doc["plugin"]
     out = {
         "uri": p["uri"], "name": p["name"], "lv2Class": class_label(bag["rdf:type"]),
-        "audioInputs": sum(q.get("channels", 1) for q in ports
-                           if q["kind"] == "audio" and q["direction"] == "in" and q.get("role") != "aux"),
+        "audioInputs": sum(q.get("channels", 1) for q in ports if q["kind"] == "audio" and q["direction"] == "in"),
+        "mainAudioInputs": sum(q.get("channels", 1) for q in ports
+                               if q["kind"] == "audio" and q["direction"] == "in" and q.get("role", "main") == "main"),
         "audioOutputs": sum(q.get("channels", 1) for q in ports if q["kind"] == "audio" and q["direction"] == "out"),
         "hasMidiIn": any(q["kind"] == "midi" and q["direction"] == "in" for q in ports),
         "params": params,

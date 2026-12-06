@@ -321,13 +321,14 @@ class Scanner:
         return out
 
     def describe(self, plugin):
-        params, audio_in, audio_out, midi_in = [], 0, 0, False
+        params, audio_in, main_in, audio_out, midi_in = [], 0, 0, 0, False
         latency_symbol = None
         for i in range(plugin.get_num_ports()):
             port = plugin.get_port_by_index(i)
             if self.is_a(port, LV2 + "AudioPort"):
                 if self.is_a(port, LV2 + "InputPort"):
-                    audio_in += self.audio_role(port) != "aux"
+                    audio_in += 1
+                    main_in += self.audio_role(port) == "main"
                 else:
                     audio_out += 1
             elif self.is_a(port, LV2 + "ControlPort") and self.is_a(port, LV2 + "InputPort"):
@@ -352,6 +353,7 @@ class Scanner:
             "name": str(plugin.get_name()),
             "lv2Class": str(cls) if cls is not None else None,
             "audioInputs": audio_in,
+            "mainAudioInputs": main_in,
             "audioOutputs": audio_out,
             "hasMidiIn": midi_in,
             "params": params,
