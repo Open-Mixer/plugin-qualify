@@ -206,7 +206,7 @@ class Scanner:
             RDFS + "label", RDFS + "range", MIDI + "MidiEvent",
             LV2 + "designation", LATENCY, REPORTS_LATENCY,
             MINIMUM, MAXIMUM, DEFAULT,
-            LV2 + "isSideChain", LV2 + "name", PG + "group", TIME + "Position",
+            LV2 + "isSideChain", LV2 + "connectionOptional", LV2 + "name", PG + "group", TIME + "Position",
             "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
         )}
 
@@ -215,6 +215,16 @@ class Scanner:
 
     def has(self, port, uri):
         return bool(port.has_property(self.u[uri]))
+
+    def audio_role(self, port):
+        """An audio port's role in the descriptor: `sidechain` (lv2:isSideChain); `aux` for an input the plugin runs
+        without (lv2:connectionOptional: Pianoteq 9's `audio_in_1`), which no count of the plugin's inputs includes, so
+        an instrument with one still reads as an instrument (openmixer#1733); else `main`."""
+        if self.has(port, LV2 + "isSideChain"):
+            return "sidechain"
+        if self.is_a(port, LV2 + "InputPort") and self.has(port, LV2 + "connectionOptional"):
+            return "aux"
+        return "main"
 
     def unit_symbol(self, port):
         un = first(port.get_value(self.u[UNITS + "unit"]))
@@ -317,7 +327,7 @@ class Scanner:
             port = plugin.get_port_by_index(i)
             if self.is_a(port, LV2 + "AudioPort"):
                 if self.is_a(port, LV2 + "InputPort"):
-                    audio_in += 1
+                    audio_in += self.audio_role(port) != "aux"
                 else:
                     audio_out += 1
             elif self.is_a(port, LV2 + "ControlPort") and self.is_a(port, LV2 + "InputPort"):
@@ -502,7 +512,7 @@ class Scanner:
             direction = "in" if self.is_a(port, LV2 + "InputPort") else "out"
             if self.is_a(port, LV2 + "AudioPort"):
                 ports.append({"id": sym, "name": name, "kind": "audio", "direction": direction,
-                              "role": "sidechain" if self.has(port, LV2 + "isSideChain") else "main", "channels": 1})
+                              "role": self.audio_role(port), "channels": 1})
             elif self.is_a(port, LV2 + "CVPort"):
                 ports.append({"id": sym, "name": name, "kind": "cv", "direction": direction})
             elif self.is_a(port, LV2 + "ControlPort"):

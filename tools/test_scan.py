@@ -211,6 +211,33 @@ class DesignationWithNoWord(unittest.TestCase):
         self.assertEqual(self.meaning(), "unknown")
 
 
+class AudioRole(unittest.TestCase):
+    """An optional audio input (lv2:connectionOptional) is `aux` and no input count includes it (openmixer#1733)."""
+
+    class FakePort:
+        def __init__(self, *props, inp=True):
+            self.props, self.inp = set(props), inp
+
+    def role(self, port):
+        scanner = types.SimpleNamespace(
+            has=lambda p, uri: uri in p.props,
+            is_a=lambda p, uri: (uri == s.LV2 + "InputPort") == p.inp,
+        )
+        return s.Scanner.audio_role(scanner, port)
+
+    def test_an_optional_input_is_aux(self):
+        self.assertEqual(self.role(self.FakePort(s.LV2 + "connectionOptional")), "aux")
+
+    def test_a_required_input_is_main(self):
+        self.assertEqual(self.role(self.FakePort()), "main")
+
+    def test_a_sidechain_stays_sidechain_when_optional(self):
+        self.assertEqual(self.role(self.FakePort(s.LV2 + "isSideChain", s.LV2 + "connectionOptional")), "sidechain")
+
+    def test_an_optional_output_is_main(self):
+        self.assertEqual(self.role(self.FakePort(s.LV2 + "connectionOptional", inp=False)), "main")
+
+
 class ExitStatus(unittest.TestCase):
     """One refused plugin never hides the others: the run exits 0 while anything was described (plugin-qualify#284)."""
 
