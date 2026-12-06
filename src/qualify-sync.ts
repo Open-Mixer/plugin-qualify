@@ -1406,6 +1406,36 @@ export function pluginCountsLine(c: PluginCounts): string {
   return `plugins ${part(c.plugins)}, offered ${part(c.offered)}, not offered ${part(c.notOffered)}`;
 }
 
+/** Why a record is not offered, in the words the judgment's own `dimmed` uses: each judged tier's host and deciding code. */
+function dimmedReason(t: StoredRecord["record"]["tiers"]): string {
+  if (t.dimmed !== undefined) return t.dimmed;
+  const why = [t.inProcess, t.isolated].flatMap((x) => (x === undefined ? [] : [`${x.host}: ${x.deciding ?? x.rating}`]));
+  return why.length === 0 ? "no tier was judged" : why.join("; ");
+}
+
+/** Every plugin {@link pluginCounts} calls not offered, named with the reason, grouped by reason, largest first:
+ * `not offered: <reason> (<n>)` then one `  <format> <uri>` line per plugin. A plugin is offered when any of its
+ * records is, so only a plugin none of whose records is offered is named, with each distinct reason its records give. */
+export function notOfferedLines(store: QualificationStore): string[] {
+  const per = new Map<string, { format: string; uri: string; offered: boolean; why: Set<string> }>();
+  for (const r of store.userRecords()) {
+    const key = `${r.format}\0${r.uri}`;
+    const p = per.get(key) ?? { format: r.format, uri: r.uri, offered: false, why: new Set<string>() };
+    p.offered ||= r.record.tiers.offeredOn.length > 0;
+    p.why.add(dimmedReason(r.record.tiers));
+    per.set(key, p);
+  }
+  const groups = new Map<string, { format: string; uri: string }[]>();
+  for (const p of per.values()) {
+    if (p.offered) continue;
+    const reason = [...p.why].sort().join(" | ");
+    groups.set(reason, [...(groups.get(reason) ?? []), { format: p.format, uri: p.uri }]);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .flatMap(([reason, ps]) => [`not offered: ${reason} (${String(ps.length)})`, ...ps.sort((a, b) => (a.format + a.uri).localeCompare(b.format + b.uri)).map((x) => `  ${x.format} ${x.uri}`)]);
+}
+
 export function summaryLine(s: SyncSummary): string {
   return `qualified ${String(s.qualified)}, skipped ${String(s.skipped)}, refused ${String(s.refused)}, crashed ${String(s.crashed)}, hung ${String(s.hung)}, unmeasured ${String(s.unmeasured)}, distributed ${String(s.distributed)}${s.refreshed ? `, pins refreshed ${String(s.refreshed)}` : ""}${s.rejudge === undefined ? "" : `, rejudged ${String(s.rejudge.changed)}, unchanged ${String(s.rejudge.unchanged)}, owing ${String(s.rejudge.owing)}`}${s.memoryOnly === undefined ? "" : `, memory measured ${String(s.memoryOnly.measured)}, already ${String(s.memoryOnly.already)}, failed ${String(s.memoryOnly.failed)}, leaks not measured`}${s.poolOnly === undefined ? "" : `, pool granted ${String(s.poolOnly.cores)}, off ${String(s.poolOnly.off)}, not asked ${String(s.poolOnly.notAsked)}, not run ${String(s.poolOnly.notRun)}`}${s.adapterOnly === undefined ? "" : `, adapter run ${String(s.adapterOnly.measured)}, already ${String(s.adapterOnly.already)}, failed ${String(s.adapterOnly.failed)}`}, ${s.seconds.toFixed(1)} s`;
 }
