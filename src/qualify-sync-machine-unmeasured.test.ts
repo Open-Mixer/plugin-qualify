@@ -40,7 +40,7 @@ const plugin = (id: string) => ({
   params: [], audio_ports: { inputs: [], outputs: [] }, note_ports: { inputs: 0, outputs: 0 }, latency: 0,
 });
 
-function stands(ids: readonly string[]): { env: Record<string, string>; clap: string; out: string; flags: string[]; deny: string } {
+function stands(ids: readonly string[]): { env: Record<string, string>; clap: string; out: string; flags: string[]; deny: string; touch: string; runs: () => number } {
   const root = mkdtempSync(join(scratch, "m-"));
   const clap = join(root, "clap");
   const out = join(root, "out");
@@ -64,6 +64,8 @@ function stands(ids: readonly string[]): { env: Record<string, string>; clap: st
   const runner = script(
     "probe-runner",
     `${DESCRIBE_STAND_IN}
+echo x >> ${JSON.stringify(join(root, "runs"))}
+if [ -e ${JSON.stringify(join(root, "touch"))} ] && [ ! -e ${JSON.stringify(join(clap, "written-during-the-run"))} ]; then echo x > ${JSON.stringify(join(clap, "written-during-the-run"))}; fi
 if [ -e ${JSON.stringify(join(root, "deny"))} ]; then echo "cannot open /dev/shm/probe: EACCES" >&2; exit 2; fi
 while [ "$1" != "--out" ]; do shift; done; o="$2"; shift 2; while [ "\${1#--}" != "$1" ]; do shift 2; done; f="$1"; id="$2"
 s=$(sha256sum "$f" | cut -d" " -f1)
@@ -76,6 +78,9 @@ sed -e "s|\\"id\\": \\"org.example.plate\\"|\\"id\\": \\"$id\\"|" -e "s|/usr/lib
     clap,
     out,
     deny: join(root, "deny"),
+    // present: the first probe writes a file into the CLAP directory, as a bundle written during a run does (#264)
+    touch: join(root, "touch"),
+    runs: () => (existsSync(join(root, "runs")) ? readFileSync(join(root, "runs"), "utf8").split("\n").filter((l) => l !== "").length : 0),
     flags: [
       "--config", "/dev/null", "--clap-path", clap, "--lv2-path", join(root, "lv2"), "--lv2-extra", "",
       "--descriptor-dir", join(out, "descriptors"), "--state-file", join(out, "state.json"),
@@ -120,6 +125,28 @@ describe("a plugin the machine left unmeasured (#192)", () => {
     expect(again?.machineFailure).toBeUndefined();
     const third = await runSync(r.settings, { qualificationStore: store(), env: m.env, log: () => {} });
     expect(third).toMatchObject({ skipped: 2, qualified: 0 });
+  });
+
+  it("a plugin directory that changes during the run sends it round again, and a plugin it measured is not measured again (#264)", async () => {
+    const m = stands(["c.one"]);
+    writeFileSync(m.deny, "");
+    writeFileSync(m.touch, "");
+    const sp = splitPathFlags(m.flags);
+    const args = parseSyncArgs(sp.argv);
+    if (!args.ok) throw new Error(args.error);
+    const r = resolveSyncSettings(new Map(), args.args, m.env, "/home/u", undefined, undefined, sp.run);
+    if (!r.ok) throw new Error(r.error);
+    const lines: string[] = [];
+    const summary = await runSync(r.settings, { qualificationStore: store(), env: m.env, log: (l) => lines.push(l) });
+    expect(lines).toContain("the plugin directories changed during the run; looking again");
+    // one measurement of the one plugin, the probe runner asked once: the second pass measured nothing
+    const measures = m.runs();
+    expect(summary).toMatchObject({ unmeasured: 1 });
+    expect(lines.filter((l) => l.endsWith("; measured again"))).toEqual([]);
+    expect(lines.filter((l) => /#c\.one: unmeasured \(/.test(l))).toHaveLength(1);
+    // the next run measures it again, as #192 rules for an errno: once
+    await runSync(r.settings, { qualificationStore: store(), env: m.env, log: () => {} });
+    expect(m.runs()).toBe(2 * measures);
   });
 
   it("only the machine's reasons count: an errno, or a measurement that wrote no document", () => {
