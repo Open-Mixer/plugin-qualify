@@ -107,6 +107,11 @@ release. Pull requests build both package kinds, install each in its distributio
 `packaging/check-installed.sh` there, and pack the tarball, as a dry run that publishes nothing;
 `node packaging/check-tarball.mjs <tarball>` checks it carries every `exports` target.
 
-A version tag also publishes the npm package: `.github/workflows/publish.yml` publishes it by npm
-trusted publishing (no token), with provenance; npmjs.com names this repository and that workflow file as
-the package's trusted publisher. Run by hand, the workflow is a dry run unless asked otherwise.
+The npm package is published by `.github/workflows/publish.yml`, by npm trusted publishing (no token),
+with provenance; npmjs.com names this repository and that workflow file as the package's trusted publisher.
+A tag alone does not run it: the organisation's npm-publish playbook
+dispatches it at the release tag, waits for the run and verifies the version on npm. Dispatched by hand, it is a
+dry run unless asked otherwise. It reads no package channel: it builds the tagged tree from its committed files,
+packs it, checks the tarball (`packaging/check-tarball.mjs`), imports every module subpath from an empty
+directory (`node packaging/import-tarball.mjs <tarball>`) and publishes that tarball. The suite that needs
+plugin-hostd and the native tools is `ci.yml`'s and `release.yml`'s, never the npm job's.
