@@ -22,7 +22,7 @@ jobs:
   # alone (owner 2026-11-09). release.yml builds on a v* tag; fast-release dispatches this workflow on a release head.
   changes:
     name: what the pull request changes
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       packages: ${{ steps.diff.outputs.packages }}
@@ -37,7 +37,7 @@ jobs:
 
   test:
     name: build and test
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     # plugin-hostd 0.21 and its contract packages come from the channel for Fedora x86_64 (no amd64 Debian suite carries
     # them): the job runs in a fedora:45 container with the channel added, as publish.yml's does; the suite's private JACK
@@ -119,7 +119,7 @@ jobs:
   # the build and test job above leaves them out
   container-tests:
     name: tests that need omx-contract and the store's commands installed
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     container:
       image: fedora:45
