@@ -1,3 +1,12 @@
+plugin-qualify (0.23.9) unstable; urgency=medium
+
+  * a patch: a designation with no meaning word reads `unknown`, so
+    Pianoteq 9 and four more plugins are described instead of refused,
+    and the scan exits 0 while anything was described (#284); an optional
+    audio input is role `aux` and no input count includes it (#288)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 07 Dec 2026 00:45:00 +0100
+
 plugin-qualify (0.23.8) unstable; urgency=medium
 
   * a patch: the npm publish reads no package channel and runs only on the

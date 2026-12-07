@@ -186,6 +186,71 @@ class MeaningsFromTheContract(unittest.TestCase):
                 desc.meaning_words({desc.DESCRIPTOR_SCHEMA_ENV: os.path.join(root, "absent.json")})
 
 
+class DesignationWithNoWord(unittest.TestCase):
+    """A designation the contract has no meaning word for (lv2:freeWheeling, port-groups#center) is `unknown`, never
+    absent: the schema requires a meaning, and one absent refused the whole plugin (Pianoteq 9, plugin-qualify#284)."""
+
+    class FakePort:
+        def __init__(self, designations):
+            self.designations = designations
+
+        def get_value(self, _uri):
+            return self.designations
+
+    def meaning(self, *designations):
+        scanner = types.SimpleNamespace(u={s.LV2 + "designation": "designation"})
+        return s.Scanner.designation_meaning(scanner, self.FakePort(list(designations)))
+
+    def test_a_designation_with_no_word_is_unknown(self):
+        self.assertEqual(self.meaning(s.LV2 + "freeWheeling"), "unknown")
+
+    def test_a_named_designation_keeps_its_word(self):
+        self.assertEqual(self.meaning(s.LV2 + "freeWheeling", s.LV2 + "enabled"), "enabled")
+
+    def test_no_designation_is_unknown(self):
+        self.assertEqual(self.meaning(), "unknown")
+
+
+class AudioRole(unittest.TestCase):
+    """An optional audio input (lv2:connectionOptional) is `aux`, out of the row's `mainAudioInputs`."""
+
+    class FakePort:
+        def __init__(self, *props, inp=True):
+            self.props, self.inp = set(props), inp
+
+    def role(self, port):
+        scanner = types.SimpleNamespace(
+            has=lambda p, uri: uri in p.props,
+            is_a=lambda p, uri: (uri == s.LV2 + "InputPort") == p.inp,
+        )
+        return s.Scanner.audio_role(scanner, port)
+
+    def test_an_optional_input_is_aux(self):
+        self.assertEqual(self.role(self.FakePort(s.LV2 + "connectionOptional")), "aux")
+
+    def test_a_required_input_is_main(self):
+        self.assertEqual(self.role(self.FakePort()), "main")
+
+    def test_a_sidechain_stays_sidechain_when_optional(self):
+        self.assertEqual(self.role(self.FakePort(s.LV2 + "isSideChain", s.LV2 + "connectionOptional")), "sidechain")
+
+    def test_an_optional_output_is_main(self):
+        self.assertEqual(self.role(self.FakePort(s.LV2 + "connectionOptional", inp=False)), "main")
+
+
+class ExitStatus(unittest.TestCase):
+    """One refused plugin never hides the others: the run exits 0 while anything was described (plugin-qualify#284)."""
+
+    def test_refusals_beside_written_descriptors_exit_0(self):
+        self.assertEqual(s.exit_status(written=744, refused=1), 0)
+
+    def test_nothing_written_and_something_refused_exits_2(self):
+        self.assertEqual(s.exit_status(written=0, refused=1), 2)
+
+    def test_a_clean_run_exits_0(self):
+        self.assertEqual(s.exit_status(written=3, refused=0), 0)
+
+
 class UnitsFromTheSheet(unittest.TestCase):
     """A port's unit is spelled by plugin-db's lv2 domain (its LV2_UNIT_IDS), the owner of the words; no table of units is kept here."""
 

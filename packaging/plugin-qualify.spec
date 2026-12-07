@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.23.8
+Version:        0.23.9
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -253,6 +253,10 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Mon Dec 07 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.9-1
+- a patch: a designation with no meaning word reads `unknown`, so Pianoteq 9 and four more plugins are described
+  instead of refused, and the scan exits 0 while anything was described (#284); an optional audio input is role
+  `aux` and no input count includes it (#288)
 * Sun Dec 06 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.8-1
 - a patch: the npm publish reads no package channel and runs only on the playbook's dispatch (#270, 0.21.5 on
   main, merged into devel, #280); a record the store refuses is that plugin's failure and the memory-only pass goes on (#273)

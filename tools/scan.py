@@ -206,7 +206,7 @@ class Scanner:
             RDFS + "label", RDFS + "range", MIDI + "MidiEvent",
             LV2 + "designation", LATENCY, REPORTS_LATENCY,
             MINIMUM, MAXIMUM, DEFAULT,
-            LV2 + "isSideChain", LV2 + "name", PG + "group", TIME + "Position",
+            LV2 + "isSideChain", LV2 + "connectionOptional", LV2 + "name", PG + "group", TIME + "Position",
             "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
         )}
 
@@ -215,6 +215,16 @@ class Scanner:
 
     def has(self, port, uri):
         return bool(port.has_property(self.u[uri]))
+
+    def audio_role(self, port):
+        """An audio port's role in the descriptor: `sidechain` (lv2:isSideChain); `aux` for an input the plugin runs
+        without (lv2:connectionOptional: Pianoteq 9's `audio_in_1`), which no count of the plugin's inputs includes, so
+        an instrument with one still reads as an instrument; else `main`."""
+        if self.has(port, LV2 + "isSideChain"):
+            return "sidechain"
+        if self.is_a(port, LV2 + "InputPort") and self.has(port, LV2 + "connectionOptional"):
+            return "aux"
+        return "main"
 
     def unit_symbol(self, port):
         un = first(port.get_value(self.u[UNITS + "unit"]))
@@ -311,13 +321,14 @@ class Scanner:
         return out
 
     def describe(self, plugin):
-        params, audio_in, audio_out, midi_in = [], 0, 0, False
+        params, audio_in, main_in, audio_out, midi_in = [], 0, 0, 0, False
         latency_symbol = None
         for i in range(plugin.get_num_ports()):
             port = plugin.get_port_by_index(i)
             if self.is_a(port, LV2 + "AudioPort"):
                 if self.is_a(port, LV2 + "InputPort"):
                     audio_in += 1
+                    main_in += self.audio_role(port) == "main"
                 else:
                     audio_out += 1
             elif self.is_a(port, LV2 + "ControlPort") and self.is_a(port, LV2 + "InputPort"):
@@ -342,6 +353,7 @@ class Scanner:
             "name": str(plugin.get_name()),
             "lv2Class": str(cls) if cls is not None else None,
             "audioInputs": audio_in,
+            "mainAudioInputs": main_in,
             "audioOutputs": audio_out,
             "hasMidiIn": midi_in,
             "params": params,
@@ -378,14 +390,13 @@ class Scanner:
     # ---- the scanned descriptor ----
 
     def designation_meaning(self, port):
-        """The meaning an lv2:designation names; `unknown` with none; absent (None) for one with no word."""
-        des = [str(d) for d in each(port.get_value(self.u[LV2 + "designation"]))]
-        if not des:
-            return "unknown"
-        for d in des:
+        """The meaning an lv2:designation names, else `unknown`: with no designation, and with one the contract has no
+        word for (lv2:freeWheeling, port-groups#center). Never absent: the schema requires a meaning, and an absent one
+        refused the whole plugin (Pianoteq 9, plugin-qualify#284)."""
+        for d in (str(d) for d in each(port.get_value(self.u[LV2 + "designation"]))):
             if d in designated_meanings():
                 return designated_meanings()[d]
-        return None
+        return "unknown"
 
     def port_group(self, port):
         """The pg:group a port belongs to, by its name, as a one-step group path."""
@@ -444,10 +455,9 @@ class Scanner:
         meaning = self.designation_meaning(port)
         # a toggle named bypass with no designation of its own is the plugin's bypass (EQ10Q's eq1qm..eq10qm): a
         # panel leaves it to the header, which draws one bypass per panel (plugin-qualify#27)
-        if c["kind"] == "toggle" and sym.lower() == "bypass" and meaning in ("unknown", None):
+        if c["kind"] == "toggle" and sym.lower() == "bypass" and meaning == "unknown":
             meaning = "bypass"
-        if meaning is not None:
-            c["meaning"] = meaning
+        c["meaning"] = meaning
         if self.has(port, PP + "notOnGUI"):
             c["hidden"] = True
         if readonly:
@@ -504,7 +514,7 @@ class Scanner:
             direction = "in" if self.is_a(port, LV2 + "InputPort") else "out"
             if self.is_a(port, LV2 + "AudioPort"):
                 ports.append({"id": sym, "name": name, "kind": "audio", "direction": direction,
-                              "role": "sidechain" if self.has(port, LV2 + "isSideChain") else "main", "channels": 1})
+                              "role": self.audio_role(port), "channels": 1})
             elif self.is_a(port, LV2 + "CVPort"):
                 ports.append({"id": sym, "name": name, "kind": "cv", "direction": direction})
             elif self.is_a(port, LV2 + "ControlPort"):
@@ -663,6 +673,13 @@ def annotate(catalog, scanner):
     return changed, absent
 
 
+def exit_status(written, refused):
+    """The run's exit status: 0 while anything was described, refusals beside it named on stderr and in the catalog
+    (`refused`); 2 only when something was refused and nothing written. One refused plugin never hides the others: the
+    console's installed-instrument scan read exit 2 as "no instrument at all" (plugin-qualify#284)."""
+    return 2 if refused and not written else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Scan installed LV2 plugins -> JSON.")
     ap.add_argument("uris", nargs="*", help="specific plugin URIs (default: all)")
@@ -690,6 +707,7 @@ def main():
     scanner = Scanner()
     catalog = scanner.scan(args.uris or None)
     refused = 0
+    written = []
     if not args.no_descriptors:
         try:
             validator = desc.SchemaValidator()
@@ -717,7 +735,10 @@ def main():
     else:
         print(text)
     if refused:
-        sys.exit(2)
+        sys.stderr.write(f"{refused} plugin(s) refused, named above; the rest are described\n")
+    status = exit_status(len(written) if not args.no_descriptors else len(catalog), refused)
+    if status:
+        sys.exit(status)
 
 
 if __name__ == "__main__":
