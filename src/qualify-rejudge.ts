@@ -56,6 +56,7 @@ import { isRecordRefusal, keyId, keyLabel, shadowKeyOf, type ShadowKey, type Sto
 import { outputOfRows, rowsUnreadable } from "./row-judge.js";
 import { writeFileWhole } from "./whole-file.js";
 import type { SuitabilityRating } from "./rating.js";
+import { clapUri } from "./hosting-suitability.js";
 
 /** The codes of a measurement a record owes. */
 export const OWED_CODE = {
@@ -454,5 +455,5 @@ export function memoryPass(ctx: SyncContext, state: SyncState, options: { readon
 
 function clapTarget(key: string, entry: SyncEntry, record: QualificationRecord): PluginTarget {
   const file = key.startsWith("clap:") ? key.slice("clap:".length) : join(entry.root, record.binary.files[0]?.path ?? "");
-  return { format: "clap", uri: `urn:clap:${record.plugin.id}`, bundle: entry.root, binary: basename(file), binaryPath: file };
+  return { format: "clap", uri: clapUri(record.plugin.id), bundle: entry.root, binary: basename(file), binaryPath: file };
 }

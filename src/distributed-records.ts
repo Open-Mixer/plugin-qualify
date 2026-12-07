@@ -13,7 +13,7 @@ import { machine } from "node:os";
 import { join, resolve } from "node:path";
 
 import { cellKey, type GridCell } from "./measurement-grid.js";
-import { clapPinUri, pinVerdictOf, type PinEntry } from "./pins-file.js";
+import { pinVerdictOf, type PinEntry } from "./pins-file.js";
 import { integrityOfProbeOutput } from "./probe-judge.js";
 import { readProbeOutput, sha256Hex } from "./probe-output.js";
 import { QUALIFICATION_RECORD_SCHEMA, type QualificationRecord, type RecordVerdict } from "./qualification-record.js";

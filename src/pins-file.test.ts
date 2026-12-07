@@ -23,6 +23,7 @@ import { OPENMIXER_CONSOLE_PROFILE } from "./host-profiles.js";
 import {
   clapPinEntries,
   clapPinUri,
+  pinKeyOf,
   measuredPinEntries,
   parsePinLine,
   pinLine,
@@ -95,6 +96,14 @@ describe("pinLine — hostd's pin_set line", () => {
       layout: { scheme: "omx-layout/1", sha256: B },
       verdict: "isolated",
     });
+  });
+});
+
+describe("pinKeyOf — hostd's key of a plugin, one place", () => {
+  it("a CLAP is keyed by its resolved file and id, an LV2 by its uri", () => {
+    expect(pinKeyOf({ format: "clap", id: "a.b" }, "rel/x.clap")).toBe(clapPinUri("rel/x.clap", "a.b"));
+    expect(pinKeyOf({ format: "clap", id: "a.b" }, "rel/x.clap")).toBe(clapPinUri("rel/x.clap", "urn:clap:a.b"));
+    expect(pinKeyOf({ format: "lv2", id: "http://x/y" }, "/lib/lv2/y.lv2/y.so")).toBe("http://x/y");
   });
 });
 

@@ -18,6 +18,7 @@
 import { resolve } from "node:path";
 
 import type { RtSafetyDocument } from "./clap-qualify.js";
+import { clapIdOf } from "./hosting-suitability.js";
 import type { IntegrityMeasurement, MeasuredPlugin } from "./measurement/format.js";
 import { integrityOfProbeOutput, type Judgment } from "./probe-judge.js";
 import type { QualifyVerdict } from "./qualify-cli.js";
@@ -153,8 +154,17 @@ export function pinLine(entry: PinEntry): string | undefined {
 
 /** hostd's uri of a CLAP plugin the prober loaded: its file as it was handed, made absolute, and its id. */
 export function clapPinUri(binaryPath: string, pluginUri: string): string {
-  const id = pluginUri.startsWith("urn:clap:") ? pluginUri.slice("urn:clap:".length) : pluginUri;
+  const id = clapIdOf(pluginUri) ?? pluginUri;
   return `clap:${resolve(binaryPath)}#${id}`;
+}
+
+/**
+ * plugin-hostd's key of a plugin: a CLAP's pin uri (its resolved file and id), an LV2's uri.
+ * The ONE place that chooses by format.
+ * @pre `binaryPath` is the file a CLAP's pin names (unused for another format).
+ */
+export function pinKeyOf(plugin: { readonly format: string; readonly id: string }, binaryPath: string): string {
+  return plugin.format === "clap" ? clapPinUri(binaryPath, plugin.id) : plugin.id;
 }
 
 /** What went into a pins file and what did not. */
@@ -233,7 +243,7 @@ export function judgmentPinEntries(judgment: Judgment, host: string): PinEntry[]
   const judged = judgment.hosts.find((h) => h.verdict.host === host);
   if (judged === undefined) return [];
   const o = judgment.output;
-  const uri = o.plugin.format === "clap" ? clapPinUri(o.binary.path, `urn:clap:${o.plugin.id}`) : o.plugin.id;
+  const uri = pinKeyOf(o.plugin, o.binary.path);
   const verdict = judged.verdict.measured ? pinVerdictOf(judged.verdict.rating, judged.reasons) : undefined;
   return [{ uri, integrity: integrityOfProbeOutput(o), ...(verdict === undefined ? {} : { verdict }) }];
 }

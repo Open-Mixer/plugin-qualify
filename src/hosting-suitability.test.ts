@@ -24,8 +24,11 @@ import {
   classifyPluginHosting,
   clapLatencyReasons,
   contributedHostingRating,
+  clapIdOf,
+  clapUri,
   isClapPlugin,
   isClapUri,
+  pluginUri,
   realisedHosting,
   rtSafetyMeasured,
   soakFindings,
@@ -836,6 +839,15 @@ describe("the CLAP arm — the §3 verdict over CLAP facts", () => {
     expect(isClapPlugin("urn:x", { format: "clap" }), "the declared format wins over the key").toBe(true);
     expect(isClapPlugin("urn:clap:x", { format: "lv2" }), "a declared lv2 format is not re-derived from the key").toBe(false);
     expect(isClapPlugin("urn:openmixer:delay", undefined)).toBe(false);
+  });
+
+  it("identity: one codec for the urn:clap: key, both ways", () => {
+    expect(clapUri("com.example.x")).toBe("urn:clap:com.example.x");
+    expect(clapIdOf("urn:clap:com.example.x")).toBe("com.example.x");
+    expect(clapIdOf(clapUri("a.b")), "round trip").toBe("a.b");
+    expect(clapIdOf("http://lsp-plug.in/plugins/lv2/comp_stereo"), "an LV2 uri has no CLAP id").toBeUndefined();
+    expect(pluginUri({ format: "clap", id: "com.example.x" })).toBe("urn:clap:com.example.x");
+    expect(pluginUri({ format: "lv2", id: "http://x/y" }), "an LV2 id is its uri").toBe("http://x/y");
   });
 
   it("realised: a suitable CLAP is still isolated while the switch is off or no body exists, and the reason says which", () => {

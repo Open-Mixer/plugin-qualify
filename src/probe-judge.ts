@@ -34,6 +34,8 @@ import {
   rtSafetyReasons,
   contributedHostingRating,
   type HostingReason,
+  clapUri,
+  pluginUri,
 } from "./hosting-suitability.js";
 import type { HostProfile } from "./host-profiles.js";
 import { admissionRating, runDecides, type HostAdmission } from "./host-admission.js";
@@ -163,7 +165,7 @@ export function clapLineFromProbeOutput(output: ProbeOutput, facts: JudgeFacts =
   }
   const withRt = points.filter((p) => p.rtSafety !== undefined);
   return {
-    uri: `urn:clap:${output.plugin.id}`,
+    uri: clapUri(output.plugin.id),
     id: output.plugin.id,
     binary: { path: output.binary.path, sha256: output.binary.sha256 },
     hostExtensions: output.offer.clapExtensions ?? [],
@@ -291,7 +293,7 @@ export function failedOutcome(output: ProbeOutput): string | undefined {
  * ended well (a plugin with no note input has no note sweep).
  */
 export function judgeProbeOutput(output: ProbeOutput, profiles: readonly HostProfile[], facts: JudgeFacts = {}): Judgment {
-  const uri = output.plugin.format === "clap" ? `urn:clap:${output.plugin.id}` : output.plugin.id;
+  const uri = pluginUri(output.plugin);
   const failure = failedOutcome(output);
   if (failure !== undefined) {
     const reason: RecordReason = { dimension: "rtSafety", rating: "unknown", code: failure, params: {} };

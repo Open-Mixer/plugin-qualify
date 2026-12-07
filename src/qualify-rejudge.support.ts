@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parsePinLine } from "./pins-file.js";
+import { parsePinLine, pinKeyOf } from "./pins-file.js";
 import { readProbeOutput, sha256Hex } from "./probe-output.js";
 import { QualificationStore, keyId, shadowKeyOf, type ShadowKey, type StoredRecord } from "./qualification-store.js";
 import { fakeStore, type FakeStore } from "./store-fake.support.js";
@@ -76,7 +76,7 @@ export function device(stems: readonly string[], options: { patch?: (r: Qualific
     writeFileSync(join(bundle, "plugin.bin"), stem);
     const st = statSync(join(bundle, "plugin.bin"));
     const file = { path: "plugin.bin", sha256: sha256Hex(Buffer.from(stem)), size: st.size, mtimeMs: st.mtimeMs, ino: st.ino };
-    const uri = record.plugin.format === "clap" ? `clap:${join(bundle, "plugin.clap")}#${record.plugin.id}` : record.plugin.id;
+    const uri = pinKeyOf(record.plugin, join(bundle, "plugin.clap"));
     const was = record.verdicts.find((v) => v.host === "omx-clap-host")!;
     const plugin: SyncPlugin = {
       uri,
