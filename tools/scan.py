@@ -219,7 +219,7 @@ class Scanner:
     def audio_role(self, port):
         """An audio port's role in the descriptor: `sidechain` (lv2:isSideChain); `aux` for an input the plugin runs
         without (lv2:connectionOptional: Pianoteq 9's `audio_in_1`), which no count of the plugin's inputs includes, so
-        an instrument with one still reads as an instrument (openmixer#1733); else `main`."""
+        an instrument with one still reads as an instrument; else `main`."""
         if self.has(port, LV2 + "isSideChain"):
             return "sidechain"
         if self.is_a(port, LV2 + "InputPort") and self.has(port, LV2 + "connectionOptional"):
