@@ -606,6 +606,25 @@ describe("the lock", () => {
     expect(existsSync(`${settings.stateFile}.again`)).toBe(false);
   });
 
+  it("a timer's ask while a run holds the lock is not a second run when the plugin directories did not change (Pi 2026-12-06)", async () => {
+    const settings = lockedSettings("0");
+    const events: string[] = [];
+    let asked = false;
+    // what plugin-qualify-sync.timer's --no-wait run leaves while the holder runs: the marker, nothing else
+    const log = (line: string): void => {
+      if (line !== "sync run begins") return;
+      events.push("begins");
+      if (!asked) {
+        asked = true;
+        mkdirSync(dirname(settings.stateFile), { recursive: true });
+        writeFileSync(`${settings.stateFile}.again`, "");
+      }
+    };
+    expect(await runSync(settings, { qualificationStore: own(), log })).toBeDefined();
+    expect(events).toEqual(["begins"]);
+    expect(existsSync(`${settings.stateFile}.again`)).toBe(false);
+  });
+
   it("a lone --no-wait run takes the lock and runs once, leaving no marker", async () => {
     const settings = lockedSettings("0");
     const events: string[] = [];
