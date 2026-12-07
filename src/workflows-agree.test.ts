@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * ci.yml and publish.yml run the same suite, so they must prepare the runner the same way. The preparation lives
- * once, as composite actions under `.github/actions/`; a workflow that copies the steps inline instead of using the
- * action, or leaves them out, drifts from the other (publish.yml once lacked plugin-hostd and failed a tag at
- * src/pins-file.test.ts, #84). This test reads both workflows as text and fails on that drift, and on an action
- * that no longer sets the variables the suite asks for.
+ * ci.yml runs the suite, and prepares the runner through the composite actions under `.github/actions/`, once each;
+ * a workflow that copies the steps inline instead of using the action drifts from it. This test reads the workflow as
+ * text and fails on that drift, and on an action that no longer sets the variables the suite asks for. publish.yml
+ * once ran the same suite (and once lacked plugin-hostd and failed a tag at src/pins-file.test.ts, #84); it runs no
+ * suite and reads no channel now (src/publish-off-channel.test.ts).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const SHARED = ['build-native', 'install-plugin-hostd', 'install-scanners'] as const;
-const WORKFLOWS = ['ci.yml', 'publish.yml'] as const;
+const WORKFLOWS = ['ci.yml'] as const;
 
 /** The `uses:` lines of a workflow, in order, and the index of the step that runs the suite. */
 function usesOf(workflow: string): string[] {
@@ -24,7 +24,7 @@ function indexOfLine(text: string, needle: RegExp): number {
   return text.split('\n').findIndex((line) => needle.test(line));
 }
 
-describe('ci.yml and publish.yml prepare the runner alike', () => {
+describe('ci.yml prepares the runner through the shared actions', () => {
   for (const workflow of WORKFLOWS) {
     const text = read(`.github/workflows/${workflow}`);
     for (const action of SHARED) {
@@ -79,9 +79,8 @@ describe('ci.yml and publish.yml prepare the runner alike', () => {
     expect(job).toMatch(/OMX_CONTAINER_TESTS: '1'/);
     expect(job).toContain(`grep -v '^#' .github/container-tests.txt`);
     expect(job).not.toMatch(/src\/[\w.-]+\.test\.ts/);
-    // the other workflows run the ordinary suite: neither names the files itself
+    // the ordinary suite's job does not name the files itself
     for (const w of WORKFLOWS) expect(read(`.github/workflows/${w}`)).not.toMatch(new RegExp(list.map((f) => f.replace(/[.]/g, '\\.')).join('|')));
-    expect(read('.github/workflows/publish.yml')).toContain('.github/container-tests.txt');
   });
 
   it('publish.yml publishes by OIDC: no token, no secret', () => {

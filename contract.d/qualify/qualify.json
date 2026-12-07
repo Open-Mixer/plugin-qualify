@@ -426,6 +426,17 @@
             "x-name": "pinHostdNoRootOrFile"
           },
           {
+            "const": "qualify.pin.hostd-no-binary",
+            "title": "pinHostdNoBinary",
+            "description": "plugin-hostd --pin-files named a list that holds no entry of the plugin's binary, so it is no pin of that plugin (plugin-qualify#274)",
+            "x-code": 118,
+            "x-text": "plugin-hostd --pin-files named no {binary}: a list without the plugin's binary is no pin of it",
+            "x-args": [
+              "binary"
+            ],
+            "x-name": "pinHostdNoBinary"
+          },
+          {
             "const": "qualify.pin.file-unreadable",
             "title": "pinFileUnreadable",
             "description": "a file plugin-hostd named for the pin could not be read (and so hashed) from the bundle",

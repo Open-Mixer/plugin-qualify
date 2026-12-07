@@ -372,6 +372,16 @@
       },
       "args": []
     },
+    "pinHostdNoBinary": {
+      "code": "qualify.pin.hostd-no-binary",
+      "doc": "plugin-hostd --pin-files named a list that holds no entry of the plugin's binary, so it is no pin of that plugin (plugin-qualify#274)",
+      "text": {
+        "en": "plugin-hostd --pin-files named no {binary}: a list without the plugin's binary is no pin of it"
+      },
+      "args": [
+        "binary"
+      ]
+    },
     "pinFileUnreadable": {
       "code": "qualify.pin.file-unreadable",
       "doc": "a file plugin-hostd named for the pin could not be read (and so hashed) from the bundle",

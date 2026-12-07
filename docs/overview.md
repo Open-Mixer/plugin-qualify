@@ -215,7 +215,13 @@ the document it writes, the probe output. Nothing in plugin-qualify times a prob
 The files a pin holds are plugin-hostd's: the sync writes each pin with the files `plugin-hostd --pin-files <uri>`
 prints for the device's LV2 directories (plugin-hostd 0.15.0 or later; `PLUGIN_HOSTD` names the daemon when it is not
 on `PATH`), the list an add checks, and hashes exactly those. When plugin-hostd cannot name them, or is older, the
-plugin gets no pin, the log says why, and the daemon pins it on its first add (`pin_mode first-use`).
+plugin gets no pin, the log says why, and the daemon pins it on its first add (`pin_mode first-use`). A list that holds
+no entry of the plugin's binary (the record's `binary.path`) is no pin of that plugin and is taken the same way
+(`qualify.pin.hostd-no-binary`): a pin of it checks no code, and the store refuses a record whose binary is no entry of
+its files (`binary-not-in-files`, the store spec's section 3.7). The record then keeps the probe's own list, which holds
+the binary. plugin-hostd 0.23.9 names such a list for an LV2 whose `lv2:binary` is in a `rdfs:seeAlso` file, and roots
+it in another bundle whose manifest names the plugin (plugin-hostd#445; 20 Zynthian records, plugin-qualify#274). A pin
+whose list plugin-hostd now names without its binary is kept as it is by the refresh below.
 
 `--all` walks the standard CLAP search path through the same scanner: each directory `CLAP_PATH`
 names (colon-separated), then `~/.clap`, then `/usr/lib/clap`, which is the system directory on every
@@ -765,8 +771,8 @@ settings file makes them agree exactly, since the file is over the environment. 
 
 Every run starts by bringing each pin's files up to the ones `plugin-hostd --pin-files` names, measuring nothing: a pin
 written before 0.17.3 lacks the preset files an LV2's manifest names, which plugin-hostd 0.15.0 also checks, and its add
-answers -509 until then. The new list replaces the old one when no file both lists hold changed its hash, so the verdict
-stands; a changed file is measured again by the run. `--refresh-pins` does only that, in the state, measuring
+answers -509 until then. The new list replaces the old one when no file both lists hold changed its hash and it still
+holds the plugin's binary, so the verdict stands; a changed file is measured again by the run. `--refresh-pins` does only that, in the state, measuring
 nothing (plugin-qualify#239).
 
 The path unit names the standard folders (`/usr/lib/lv2`, `/usr/lib64/lv2`, `/usr/local/lib/lv2`,
