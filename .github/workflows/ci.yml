@@ -50,7 +50,8 @@ jobs:
         shell: bash
     steps:
       # git before the checkout, so the tree is a git checkout (src/shipped-scripts-executable.test.ts reads its modes)
-      - run: dnf install -y --setopt=install_weak_deps=False git
+      # libatomic: the node setup-node puts here (26.x) links libatomic.so.1, which fedora:45 does not carry (#234)
+      - run: dnf install -y --setopt=install_weak_deps=False git libatomic
 
       - uses: actions/checkout@v4
       # the checkout is owned by the runner's uid, the container runs as root: git refuses it as dubious ownership
@@ -74,6 +75,14 @@ jobs:
       - uses: ./.github/actions/install-plugin-hostd
 
       - uses: ./.github/actions/install-scanners
+
+      # the base this job ran on (channel, bases, every omx-*/plugin-* EVR), recorded for the wave's merge door: a devel wave
+      # merges a line only when its green run's fingerprint equals the base its merge builds on (Open-Mixer/.github#395)
+      - name: Record the base fingerprint
+        uses: Open-Mixer/.github/.github/actions/base-fingerprint@openmixer-v1
+        with:
+          channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
+          bases: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
 
       - name: Install pnpm
         run: npm install -g pnpm@10.33.0
@@ -182,15 +191,18 @@ jobs:
       # plugin-hostd-protocol#27: a stale staged contract package outranked the channel)
       - name: Every omx package comes from the channel
         env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.base_ref }}
+          # staging is expected exactly where the step above added it: the devel-channel condition, word for word (a
+          # dispatch off main is a wave line or the end-of-wave verify, wave-verify/<wave>-<sha12>: n20 run 46587820581
+          # refused omx-contract 0.25.0 from staging there, #236)
+          STAGED: ${{ (startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
         run: |
           set -euo pipefail
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-*' 'plugin-*' | tee /tmp/from-repo
-          # a pull request into devel builds against the staging channel (devel -> staging -> prod,
-          # Open-Mixer/.github add-openmixer): there a package from staging is expected; elsewhere refused
-          case $EVENT:$BASE in
-            pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
+          # a wave's run (a pull request into devel, a dispatch off main) builds against the staging channel beneath the
+          # wave's (devel -> staging -> prod, Open-Mixer/.github add-openmixer): there a package from staging is expected;
+          # elsewhere refused
+          case $STAGED in
+            true) echo "a wave's run: a package from the staging channel is expected here" ;;
             *) if grep staging /tmp/from-repo; then echo "a package above came from the staging channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: Open-Mixer/.github/.github/actions/langpacks@openmixer-v1
@@ -204,8 +216,10 @@ jobs:
   # the catalogs' gaps fill themselves on the organisation's own pool, where the router answers (Open-Mixer/.github#177,
   # owner ruling 2026-11-20): dispatched on a lane branch that heads one open pull request of this repository, the shared
   # workflow makes the missing entries through the router, signs them and pushes them to that branch only
+  # never on the chain's end-of-wave verify (devel-chain.sh test_commit): its ref, wave-verify/<wave>-<sha12>, heads no pull
+  # request, it verifies a merged devel commit and nothing may be pushed to it (n20 run 46587820581, #236)
   fill:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/heads/wave-verify/')
     permissions:
       contents: write
     uses: Open-Mixer/.github/.github/workflows/langpacks-fill.yml@openmixer-v1

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.23.1
+Version:        0.23.9
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -102,6 +102,8 @@ install -m 0644 packaging/systemd/plugin-qualify-sync.service packaging/systemd/
 install -m 0644 packaging/systemd/80-plugin-qualify.preset %{buildroot}%{_presetdir}/
 # the quick-check runner (plugin-qualify#221): a user service, since plugin-hostd runs as the console's user
 install -D -m 0644 packaging/systemd/plugin-qualify-spool.service %{buildroot}%{_userunitdir}/plugin-qualify-spool.service
+# the same runner as a system service (#241): installed, not enabled; the device integrator enables it
+install -m 0644 packaging/systemd/plugin-qualify-spool-system.service %{buildroot}%{_unitdir}/
 install -D -m 0644 packaging/systemd/80-plugin-qualify-user.preset %{buildroot}%{_userpresetdir}/80-plugin-qualify.preset
 install -D -m 0644 packaging/systemd/plugin-qualify.tmpfiles.conf %{buildroot}%{_tmpfilesdir}/plugin-qualify.conf
 install -m 0755 packaging/trigger-scan.sh %{buildroot}%{_libexecdir}/%{name}/trigger-scan
@@ -153,6 +155,7 @@ fi
 %{_unitdir}/plugin-qualify-sync.service
 %{_unitdir}/plugin-qualify-sync.timer
 %{_unitdir}/plugin-qualify-sync.path
+%attr(0644,root,root) %{_unitdir}/plugin-qualify-spool-system.service
 %{_systemdgeneratordir}/plugin-qualify-sync-generator
 %{_presetdir}/80-plugin-qualify.preset
 %attr(0644,root,root) %{_userunitdir}/plugin-qualify-spool.service
@@ -250,6 +253,42 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Mon Dec 07 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.9-1
+- a patch: a designation with no meaning word reads `unknown`, so Pianoteq 9 and four more plugins are described
+  instead of refused, and the scan exits 0 while anything was described (#284); an optional audio input is role
+  `aux` and no input count includes it (#288)
+* Sun Dec 06 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.8-1
+- a patch: the npm publish reads no package channel and runs only on the playbook's dispatch (#270, 0.21.5 on
+  main, merged into devel, #280); a record the store refuses is that plugin's failure and the memory-only pass goes on (#273)
+
+* Wed Dec 02 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.7-1
+- a patch: plugin-qualify-spool learns the audio cpus from qualify.conf on a host with no console (#239);
+  plugin-qualify-spool-system.service shipped, installed and not enabled, a lock keeps one runner per spool (#241)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.6-1
+- docs: Open-Mixer and OpenMixer throughout, and tonight's changes
+  documented (#215)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.5-1
+- a patch: the sync and the measuring tools take plugin-db's elf-load/1 digest and the store's scheme (#224): every file entry
+  states its scheme; each stored entry is compared with the installed file in its own scheme; a stored file/1 record whose
+  files are the installed ones is carried over to elf-load/1, not measured, its old row kept (needs plugin-qualification-db
+  0.1.10, which prints scheme, and plugin-db 0.5.4, which has phd_pin_fd_digest_file)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.4-1
+- release-matrix.json declares every arch of the set, and the install cells
+  cover each one: fc45 aarch64 and trixie amd64 join (#210)
+
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.3-1
+- a patch: the end-of-wave verify of devel-wave-2026-11-30-n20 reads green
+  (#236): the worker-allocates fixture meets its thread inside process(), so
+  every armed run holds the thread's allocations; the catalogs job expects
+  staging where it added it; no fill on a wave-verify ref
+
+* Mon Nov 30 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.2-1
+- rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+  layouts change, omx-clap-core#278), in the devel wave that builds it
+
 * Sun Nov 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.23.1-1
 - sync: a record's files are digested as a pin holds them, plugin-db's own
   (pin_digest over pin.h: elf-load/1 of an ELF binary), so the store's writer

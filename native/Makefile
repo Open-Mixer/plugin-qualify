@@ -38,7 +38,8 @@ BUILD ?= build
 CLAP_REF := 1.2.6
 # protocol.h (the pin path codec, phd_pin_path_encode) is plugin-hostd-protocol's: the packages' floor
 PLUGIN_HOSTD_PROTOCOL_REF := v0.5.9
-PLUGIN_DB_REF := v0.4.4
+# pin.h's PHD_PIN_FILE_SCHEME_FILE and phd_pin_fd_digest_file (#224) are plugin-db 0.5.4's
+PLUGIN_DB_REF := v0.5.4
 # the omx-contract `make deps` fetches where no omx-contract-devel is installed: the packages' floor, so the build
 # reads the contract the packages do (3.20.0, the floor: the installer's domain mode and %{omx_contract_domain_dir};
 # 3.9.1 was the first with <omxcontract/omx_json_write.h>, the one JSON string writer every tool here spells its
@@ -125,11 +126,11 @@ $(BUILD) $(BUILD)/fixtures $(BUILD)/fixtures-faulty:
 	mkdir -p $@
 
 # -rdynamic is not needed: the interposer's symbols are found through the preload, never exported by the prober
-$(BUILD)/clap-qualify: clap-qualify.c pool-host.c pool-host.h rt-interpose.h rss-kb.h timing-sched.h note-onset.h | $(BUILD)
+$(BUILD)/clap-qualify: clap-qualify.c pool-host.c pool-host.h rt-interpose.h rss-kb.h timing-sched.h note-onset.h instantiated-mark.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(CLAP_CFLAGS) $(PLUGIN_HOSTD_CFLAGS) $(OMX_CONTRACT_CFLAGS) $(LDFLAGS) -o $@ clap-qualify.c pool-host.c $(PLUGIN_HOSTD_LIBS) -ldl -lm -lpthread
 
 LV2_MEASURE_SRC := lv2-measure.c lv2-measure-options.c lv2-measure-pin.c lv2-measure-path.c
-LV2_MEASURE_HDR := lv2-measure-options.h lv2-measure-pin.h lv2-measure-path.h rt-interpose.h rss-kb.h timing-sched.h note-onset.h
+LV2_MEASURE_HDR := lv2-measure-options.h lv2-measure-pin.h lv2-measure-path.h rt-interpose.h rss-kb.h timing-sched.h note-onset.h instantiated-mark.h
 
 # as openmixer built it: no FMA contraction, so a figure is the same on every architecture and compiler
 $(BUILD)/lv2_measure: $(LV2_MEASURE_SRC) $(LV2_MEASURE_HDR) | $(BUILD)

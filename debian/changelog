@@ -1,3 +1,74 @@
+plugin-qualify (0.23.9) unstable; urgency=medium
+
+  * a patch: a designation with no meaning word reads `unknown`, so
+    Pianoteq 9 and four more plugins are described instead of refused,
+    and the scan exits 0 while anything was described (#284); an optional
+    audio input is role `aux` and no input count includes it (#288)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 07 Dec 2026 00:45:00 +0100
+
+plugin-qualify (0.23.8) unstable; urgency=medium
+
+  * a patch: the npm publish reads no package channel and runs only on the
+    playbook's dispatch (#270, 0.21.5 on main, merged into devel, #280);
+    a record the store refuses is that plugin's failure and the
+    memory-only pass goes on (#273)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sun, 06 Dec 2026 22:35:00 +0100
+
+plugin-qualify (0.23.7) unstable; urgency=medium
+
+  * a patch: plugin-qualify-spool learns the audio cpus from qualify.conf on
+    a host with no console (#239); plugin-qualify-spool-system.service
+    shipped, installed and not enabled, a lock keeps one runner per spool
+    (#241)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Wed, 02 Dec 2026 21:11:47 +0100
+
+plugin-qualify (0.23.6) unstable; urgency=medium
+
+  * docs: Open-Mixer and OpenMixer throughout, and tonight's changes
+    documented (#215)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 22:53:35 +0100
+
+plugin-qualify (0.23.5) unstable; urgency=medium
+
+  * a patch: the sync and the measuring tools take plugin-db's elf-load/1
+    digest and the store's scheme (#224): every file entry states its scheme;
+    each stored entry is compared with the installed file in its own scheme;
+    a stored file/1 record whose files are the installed ones is carried over
+    to elf-load/1, not measured, its old row kept (needs
+    plugin-qualification-db 0.1.10, which prints scheme, and plugin-db 0.5.4,
+    which has phd_pin_fd_digest_file); an entry recorded as it is, whose
+    record still states file/1 for an ELF file, is carried over too, not
+    counted skipped (found by the Pi proof)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 19:30:00 +0100
+
+plugin-qualify (0.23.4) unstable; urgency=medium
+
+  * release-matrix.json declares every arch of the set, and the install
+    cells cover each one: fc45 aarch64 and trixie amd64 join (#210)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 08:03:45 +0100
+
+plugin-qualify (0.23.3) unstable; urgency=medium
+
+  * a patch: the end-of-wave verify of devel-wave-2026-11-30-n20 reads green
+    (#236): the worker-allocates fixture meets its thread inside process(),
+    so every armed run holds the thread's allocations; the catalogs job
+    expects staging where it added it; no fill on a wave-verify ref
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 07:25:13 +0100
+
+plugin-qualify (0.23.2) unstable; urgency=medium
+
+  * rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
+    layouts change, omx-clap-core#278), in the devel wave that builds it
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 11:40:11 +0100
+
 plugin-qualify (0.23.1) unstable; urgency=medium
 
   * sync: a record's files are digested as a pin holds them, plugin-db's own

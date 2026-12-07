@@ -15,7 +15,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { OMX_CLAP_HOST_PROFILE, OPENMIXER_CONSOLE_PROFILE } from "./host-profiles.js";
 import { judgementRules } from "./judgement-line.js";
 import type { PluginDbRun } from "./plugin-db-cli.js";
-import { storeJudgedLayers } from "./plugin-db-store.js";
+import { perFileAddress, storeJudgedLayers } from "./plugin-db-store.js";
 import { judgeProbeOutput } from "./probe-judge.js";
 import { fixtureJson } from "./probe-output-fixtures.js";
 import { readProbeOutput } from "./probe-output.js";
@@ -139,6 +139,29 @@ describe("the sync's store pass", () => {
     expect(db.calls.map((c) => c.args[1])).toEqual(["pin", "pin", "put"]);
     expect(out).toMatchObject({ stored: 1, refused: 1 });
     expect(out.lines.join("\n")).toMatch(/plugin-db: the layout does not read/);
+  });
+
+  it("two files share a CLAP id: plugin-db refuses the id's address by name, and the plugin is pinned and put by its file, clap@<sha256>:<id> (MVerb on a Zynthian, 2026-12-02)", () => {
+    const rec = recordOf();
+    const key = written(rec);
+    const byId = `clap:${rec.plugin.id}`;
+    const byFile = `clap@${key.sha256}:${rec.plugin.id}`;
+    const refusal = `/usr/lib/clap/MVerb.clap and /zynthian/zynthian-plugins/clap/MVerb.clap share the CLAP id ${rec.plugin.id}: address each as clap@<sha256>:${rec.plugin.id}`;
+    const answer = (args: readonly string[]) => (args[1] === "pin" && args[2] === byId ? { status: 1, stderr: `plugin-db: ${refusal}` } : { status: 0 });
+    const state = stateOf(plugin(key, true, `clap:/zynthian/zynthian-plugins/clap/MVerb.clap#${rec.plugin.id}`));
+    const stampFile = join(dir, "shared-id.stamp");
+    const db = fakeDb(answer);
+    const out = storeJudgedLayers(state, { ...base, run: db.run, stampFile });
+    expect(db.calls.map((c) => [c.args[1], c.args[2]])).toEqual([["pin", byId], ["pin", byFile], ["put", byFile]]);
+    expect(db.calls[1]!.args.slice(3, 5)).toEqual(["--file", "/zynthian/zynthian-plugins/clap/MVerb.clap"]);
+    expect(out).toMatchObject({ stored: 1, refused: 0 });
+    expect(out.lines.join("\n")).toMatch(/1 record addressed by their file, their CLAP id being several files': .*share the CLAP id/);
+    // the next run finds its stamp under the file's address: plugin-db is asked nothing
+    const again = fakeDb(answer);
+    expect(storeJudgedLayers(state, { ...base, run: again.run, stampFile })).toMatchObject({ stored: 0, already: 1 });
+    expect(again.calls).toEqual([]);
+    // the address by file takes a digest and nothing else
+    expect(() => perFileAddress(rec, "not-a-digest")).toThrow(/is not a sha256 digest/);
   });
 
   it("no plugin-db installed: one line, and nothing more is tried", () => {

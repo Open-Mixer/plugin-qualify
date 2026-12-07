@@ -457,6 +457,7 @@ struct port_set {
 #include "timing-sched.h"
 #include "note-onset.h"
 #include "note-restrike.h"
+#include "instantiated-mark.h"
 
 /* how the cost arm chose how many notes to hold */
 enum voice_basis { BASIS_NONE, BASIS_DECLARED, BASIS_PROBE };
@@ -1116,6 +1117,7 @@ static void footprint_measure(const clap_plugin_factory_t *factory, const clap_p
   g_host.plugin = p;
   g_host.plugin_thread_pool = p->get_extension(p, CLAP_EXT_THREAD_POOL);
   fp->instantiate = grew(base) + g_load_kb, fp->got |= FP_INSTANTIATE;
+  probe_mark_instantiated(); /* after the reading: the mark is no part of what the instance grew */
   const clap_plugin_audio_ports_t *ports = p->get_extension(p, CLAP_EXT_AUDIO_PORTS);
   if (ports_open(p, ports, true, frames, &ins, &main_in, &others) != 0 || ports_open(p, ports, false, frames, &outs, &main_out, &others) != 0 ||
       !p->activate(p, rate, frames, frames)) {
@@ -1445,6 +1447,9 @@ out:
   free(infos);
 }
 
+/* the scheme the binary's digest was taken in (pin.h's phd_pin_fd_scheme: elf-load/1 of an ELF file), set where it is hashed */
+static const char *g_file_scheme = PHD_PIN_FILE_SCHEME_FILE;
+
 static void put_integrity(const char *named, const char *version, const char *sha256, const struct integrity *pin) {
   const char *base = strrchr(named, '/');
   base = base ? base + 1 : named;
@@ -1470,6 +1475,8 @@ static void put_integrity(const char *named, const char *version, const char *sh
     put_string(word);
     fprintf(g_out, ",\"sha256\":");
     put_string(sha256);
+    fprintf(g_out, ",\"scheme\":");
+    put_string(g_file_scheme);
     fprintf(g_out, "}],\"layout\":{\"scheme\":\"%s\",\"sha256\":\"%s\"}", PHD_PIN_LAYOUT_SCHEME, pin->layout);
   }
   fputc_out('}');
@@ -1960,6 +1967,7 @@ static int qualify_plugin(const clap_plugin_factory_t *factory, const clap_plugi
     return 2;
   }
   f.headless_ok = 1;
+  probe_mark_instantiated(); /* before the interposer is reset: the mark is never one of the counts */
   g_host.plugin = p;
   g_host.plugin_thread_pool = p->get_extension(p, CLAP_EXT_THREAD_POOL);
   integrity_layout(p, &pin);
@@ -2182,7 +2190,9 @@ int main(int argc, char **argv) {
   }
   char sha256[PHD_SHA256_HEX_LEN + 1];
   const int fd = open(path, O_RDONLY | O_CLOEXEC);
-  const int hashed = fd >= 0 && phd_pin_fd_digest(fd, sha256) == 0;
+  const char *scheme = fd >= 0 ? phd_pin_fd_scheme(fd) : NULL;
+  const int hashed = scheme && phd_pin_fd_digest(fd, sha256) == 0;
+  if (hashed) g_file_scheme = scheme;
   if (fd >= 0) close(fd);
   if (!hashed) {
     fprintf(stderr, "%s: %s: cannot be read\n", argv[0], path);

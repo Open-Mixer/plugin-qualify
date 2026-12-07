@@ -24,6 +24,7 @@ import { sha256Hex, probeNotAttempted, probeOk, type ProbeGridPoint, type ProbeO
 import type { VoicesHeld } from "./measurement/format.js";
 import { packageOwnerOf, type PackageOwner } from "./package-owner.js";
 import { writeFileWhole } from "./whole-file.js";
+import { FILE_SCHEME_FILE, fileSchemeOf } from "./qualify-declarations.js";
 import { HOSTING_CODE } from "./hosting-codes.js";
 import { qualificationDomain } from "./qualification-domain.js";
 import { judgementRules, latencyMsOf, LATENCY_LINE_MS } from "./judgement-line.js";
@@ -543,7 +544,8 @@ const byBytes = (a: string, b: string): number => Buffer.compare(Buffer.from(a),
  * path the probe measured.
  */
 export function storedBinary(b: ProbeOutput["binary"]): ProbeOutput["binary"] {
-  const files = [...b.files].sort((x, y) => byBytes(x.path, y.path));
+  // an entry states its scheme only when it is not `file/1`, as the store exports a record (its spec's section 3.8)
+  const files = b.files.map(({ scheme, ...f }) => (fileSchemeOf({ scheme }) === FILE_SCHEME_FILE ? f : { ...f, scheme })).sort((x, y) => byBytes(x.path, y.path));
   const below = b.path.startsWith("/") ? b.path.slice(b.path.lastIndexOf("/") + 1) : b.path;
   // a probe that named the bundle (not its binary) leaves the path no entry of the list: the binary is the entry of the key
   const path = files.some((f) => f.path === below) ? below : (files.find((f) => f.sha256 === b.sha256)?.path ?? below);

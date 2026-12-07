@@ -227,8 +227,8 @@ describe("the verdict reads the host's own cell", () => {
 describe("the memory bound", () => {
   it("is half of the RAM by default, a size or off when named, and travels as the runner's data limit", () => {
     expect(MEMORY_LIMIT_RAM_FRACTION).toBe(0.5);
-    expect(defaultMemoryLimit(4 * 2 ** 30)).toBe(2 * 2 ** 30);
-    expect(memoryBoundOf(undefined, 4 * 2 ** 30)).toEqual({ bytes: 2 * 2 ** 30, mechanism: MEMORY_BOUND_MECHANISM });
+    expect(defaultMemoryLimit(4 * 2 ** 30, "none")).toBe(2 * 2 ** 30);
+    expect(memoryBoundOf(undefined, 4 * 2 ** 30, "none")).toEqual({ bytes: 2 * 2 ** 30, mechanism: MEMORY_BOUND_MECHANISM });
     expect(memoryBoundOf("off")).toBeUndefined();
     expect(parseMemoryLimit("2G")).toEqual({ ok: true, bytes: 2 * 2 ** 30 });
     expect(parseMemoryLimit("512M")).toEqual({ ok: true, bytes: 512 * 2 ** 20 });

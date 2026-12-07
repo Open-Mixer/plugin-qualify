@@ -12,6 +12,9 @@ Documentation=man:plugin-qualify-spool(1)
 # the interpreter named first, as plugin-qualify-sync.service does (Fedora's SELinux policy and an executed node script)
 ExecStart=/usr/bin/node /usr/bin/plugin-qualify-spool
 Restart=on-failure
+# another runner holds this spool (the system unit, #241): not a failure, not restarted
+SuccessExitStatus=75
+RestartPreventExitStatus=75
 RestartSec=10
 # the audio comes first: the lowest CPU priority, the disk only when nothing else wants it, no real-time scheduling
 Nice=19

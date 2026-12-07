@@ -19,6 +19,7 @@ import {
   parseSyncArgs,
   parseSyncConf,
   pluginCounts,
+  notOfferedLines,
   pluginCountsLine,
   pruneStale,
   readSyncState,
@@ -252,5 +253,36 @@ describe("an absent base is an empty base layer (the store spec, section 6.1)", 
     const ctx: SyncContext = { settings: settingsOf(), env: {}, log: () => {}, store };
     expect(() => rejudgeState(ctx, { schema: SYNC_STATE_SCHEMA, entries: {} })).toThrow(new RegExp(code.replace(/[.]/g, "\\.")));
     expect(() => pluginCounts(store)).toThrow(new RegExp(code.replace(/[.]/g, "\\.")));
+  });
+});
+
+describe("not offered plugins are named with their reason", () => {
+  const dimmedBy = (r: StoredRecord, rating: "unsuitable" | "unknown", deciding: string): StoredRecord => {
+    const tier = { measured: true, qualified: false, rating, deciding };
+    const tiers = { offeredOn: [] as ("in-process" | "isolated")[], inProcess: { host: "openmixer-console", ...tier }, isolated: { host: "omx-clap-host", ...tier } };
+    return { ...r, record: { ...r.record, tiers } } as StoredRecord;
+  };
+
+  it("lists every plugin the counts line calls not offered, grouped by reason, uri and format", () => {
+    const offeredRec = exported(LV2_CLEAN);
+    const a = dimmedBy(exported(CLAP_RT), "unknown", "probe.timeout");
+    const b = dimmedBy(exported(LV2_RT), "unsuitable", "omx-clap-host.resp-102");
+    const fake = fakeStore();
+    const store = new QualificationStore("user", { run: fake.run });
+    for (const r of [offeredRec, a, b]) store.put(keyed(r), r.record);
+    const lines = notOfferedLines(store);
+    const counted = pluginCounts(store).notOffered;
+    expect(lines.filter((l) => l.startsWith("  ")).length).toBe(Object.values(counted).reduce((n, v) => n + v, 0));
+    expect(lines.join("\n")).toContain("not offered: openmixer-console: probe.timeout; omx-clap-host: probe.timeout (1)");
+    expect(lines.join("\n")).toContain(`  ${a.format} ${a.uri}`);
+    expect(lines.join("\n")).not.toContain(offeredRec.uri);
+  });
+
+  it("names nothing when every plugin is offered", () => {
+    const fake = fakeStore();
+    const store = new QualificationStore("user", { run: fake.run });
+    const r = exported(LV2_CLEAN);
+    store.put(keyed(r), r.record);
+    expect(notOfferedLines(store)).toEqual([]);
   });
 });

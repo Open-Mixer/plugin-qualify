@@ -124,3 +124,73 @@ describe("the set compared is plugin-hostd's pin list, not the sync's own discov
     expect(matchStored([r], discovered, "omx-clap-host", undefined as never, CELLS).status).toBe("ignored");
   });
 });
+
+describe("each stored entry is compared in its own scheme (the store spec's section 3.8)", () => {
+  const item = lv2Item(["manifest.ttl", "amp.so"]);
+  // the machine: the binary is ELF (its digest is elf-load/1, here `e`), the manifest is not (file/1, `c`)
+  const now = [{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }];
+  const record = (files: { path: string; sha256: string; scheme?: string }[]): StoredResult => result({ format: "lv2", uri: "urn:amp", binary_path: "amp.so", files });
+  const wholeOf = (digests: Record<string, string>, asked: (readonly string[])[] = []) => (words: readonly string[]) => {
+    asked.push(words);
+    return new Map(words.map((w) => [w, digests[w]!] as const));
+  };
+
+  it("an elf-load/1 entry is compared with the installed file's elf-load/1 digest, and the whole-file digest is never asked", () => {
+    const asked: (readonly string[])[] = [];
+    const m = matchStored([record([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c") }])], item, "omx-clap-host", now, CELLS, wholeOf({}, asked));
+    expect(m.status).toBe("applies");
+    expect(asked).toEqual([]);
+    expect((m as { viaWhole: ReadonlyMap<string, readonly string[]> }).viaWhole.size).toBe(0);
+  });
+
+  it("a debug-only rebuild: the installed file's elf-load/1 digest is the record's, whatever its whole file is", () => {
+    const m = matchStored([record([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c") }])], item, "omx-clap-host", now, CELLS, wholeOf({ "amp.so": sha("1") }));
+    expect(m.status).toBe("applies");
+  });
+
+  it("a file/1 entry of an ELF file is compared with the installed file's whole-file digest, in one call for the files that need it", () => {
+    const asked: (readonly string[])[] = [];
+    const r = record([{ path: "amp.so", sha256: sha("w"), scheme: "file/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }]);
+    const m = matchStored([r], item, "omx-clap-host", now, CELLS, wholeOf({ "amp.so": sha("w") }, asked));
+    expect(m.status).toBe("applies");
+    // the manifest is no ELF file: it has the one digest and is not hashed twice
+    expect(asked).toEqual([["amp.so"]]);
+    expect([...(m as { viaWhole: ReadonlyMap<string, readonly string[]> }).viaWhole.values()]).toEqual([["amp.so"]]);
+  });
+
+  it("a file/1 entry whose whole file is not the installed one is another build: ignored", () => {
+    const r = record([{ path: "amp.so", sha256: sha("w"), scheme: "file/1" }, { path: "manifest.ttl", sha256: sha("c") }]);
+    const m = matchStored([r], item, "omx-clap-host", now, CELLS, wholeOf({ "amp.so": sha("x") }));
+    expect(m.status).toBe("ignored");
+    expect((m as unknown as { lines: string[] }).lines.join("\n")).toContain("binary differs");
+  });
+
+  it("an elf-load/1 entry of a file that is not ELF now is never matched with its file/1 digest", () => {
+    const r = record([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "elf-load/1" }]);
+    expect(matchStored([r], item, "omx-clap-host", now, CELLS, wholeOf({})).status).toBe("ignored");
+  });
+
+  it("with no way to read the whole file a file/1 entry of an ELF file is not matched", () => {
+    const r = record([{ path: "amp.so", sha256: sha("w"), scheme: "file/1" }, { path: "manifest.ttl", sha256: sha("c") }]);
+    expect(matchStored([r], item, "omx-clap-host", now, CELLS, () => undefined).status).toBe("ignored");
+    expect(matchStored([r], item, "omx-clap-host", now, CELLS).status).toBe("ignored");
+  });
+
+  it("an entry that states no scheme is file/1: the reader of before the schemes says none (f)", () => {
+    const r = record([{ path: "amp.so", sha256: sha("w") }, { path: "manifest.ttl", sha256: sha("c") }]);
+    expect(matchStored([r], item, "omx-clap-host", now, CELLS, wholeOf({ "amp.so": sha("w") })).status).toBe("applies");
+  });
+
+  it("(D2) a file/1 entry holding the installed file's elf-load/1 digest matches directly, whatever it states, without the whole-file digest", () => {
+    const asked: (readonly string[])[] = [];
+    const r = record([{ path: "amp.so", sha256: sha("e"), scheme: "file/1" }, { path: "manifest.ttl", sha256: sha("c") }]);
+    const m = matchStored([r], item, "omx-clap-host", now, CELLS, wholeOf({ "amp.so": sha("w") }, asked));
+    expect(m.status).toBe("applies");
+    expect(asked).toEqual([]);
+  });
+
+  it("the pin of a carried-over record states the schemes of its files", () => {
+    const r = record([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }]);
+    expect(pinOfStored(item, r, "omx-clap-host")?.integrity.files).toEqual([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }]);
+  });
+});

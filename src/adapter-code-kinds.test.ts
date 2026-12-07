@@ -197,7 +197,8 @@ describe("x-since names the version of the domain document that first carried th
   // every domain started again at 0.1.0, info.version and each x-since (owner ruling 2026-11-25, plugin-hostd cb7f8b51):
   // the items the domain carried before 1.0.0, the record store's (1.2.0), the adapter's (1.3.0), its hosts' (1.4.0) and the
   // unit provenances (1.5.0) are all 0.1.0 now; the document rose to 0.1.1 by a word of its own (be53b5c1, unmeasuredReason),
-  // and to 0.1.2 with two items of its own (plugin-hostd 0.23): the groupable conditional codes and the no-figures reasons
+  // to 0.1.2 with two items of its own (plugin-hostd 0.23): the groupable conditional codes and the no-figures reasons, and to
+  // 0.1.3 with words in items it already had (plugin-hostd-contract 0.23.12): three reason params and a memory-limit mechanism
   const V120 = [
     "HOST_CLASSES", "SET_TIERS", "HOST_PROFILES", "SYNC_SETTINGS", "OFFERS", "PACKAGE_FORMATS", "PACKAGE_DISTROS", "PACKAGE_ARCHES",
     "VERDICT_HOSTINGS", "VERDICT_ARMS", "REASON_PARAMS", "REASON_PARAM_WORDS", "RECORD_TIERS", "MEMORY_LIMIT_MECHANISMS", "NOTE_SWEEP_DIALECTS",
@@ -228,7 +229,7 @@ describe("x-since names the version of the domain document that first carried th
     for (const item of [...V120, ...V130, ...V140, ...V150]) expect(original.components.schemas[item], item).toBeDefined();
     expect(original.components.schemas.QUALIFICATION_MACHINE_CLASSES).toBeUndefined();
   });
-  it("the domain is 0.1.2", () => {
-    expect(original.info.version).toBe("0.1.2");
+  it("the domain is 0.1.3", () => {
+    expect(original.info.version).toBe("0.1.3");
   });
 });

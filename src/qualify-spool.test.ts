@@ -17,6 +17,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   audioCpusOf,
+  learnAudioCpus,
+  parseCpuList,
   defaultProbe,
   noFiguresArgv,
   storeKeyOf,
@@ -202,5 +204,50 @@ describe("the spool's files are written by temporary file and rename", () => {
     expect(readFileSync(target, "utf8")).toBe("new\n");
     // a rename puts a NEW file in place: a reader that had the old one open never sees half of the new (sabotage: write in place -> same inode -> red)
     expect(statSync(target).ino).not.toBe(before);
+  });
+});
+
+describe("a host with no console learns the audio cpus from qualify.conf (#239)", () => {
+  const down: typeof fetch = async () => { throw new Error("connection refused"); };
+  const answers = (driverCpu: number, workers: number[]): typeof fetch =>
+    (async () => new Response(JSON.stringify({ facts: { driverCpu, perWorker: workers.map((cpu) => ({ cpu })) } }))) as typeof fetch;
+
+  it("reads a cpu list: single cpus and ranges, refusing anything else by name", () => {
+    expect(parseCpuList("1-3")).toEqual({ ok: true, cpus: [1, 2, 3] });
+    expect(parseCpuList("3, 1,1-2")).toEqual({ ok: true, cpus: [1, 2, 3] });
+    for (const bad of ["", "a", "3-1", "1-", "-2", "1;2"]) expect(parseCpuList(bad).ok, bad).toBe(false);
+  });
+
+  it("no console and audio_cpus 1-3: the check runs isolated on the other cpus, exactly as with the console's answer", async () => {
+    const got = await learnAudioCpus("http://x/api", "audio_cpus 1-3\n", down);
+    expect(got).toEqual({ cpus: [1, 2, 3], source: "audio_cpus" });
+    const { cfg } = desk();
+    const ran: (readonly number[])[] = [];
+    const out = await runSpoolOnce(cfg, deps({ kind: "exited", code: 0 }, { audioCpus: () => got.cpus, probe: async (_r, iso) => (ran.push(iso.cpus), { kind: "exited", code: 0 }) }));
+    expect(ran).toEqual([[0]]);
+    expect(out).toEqual([{ uri: URI, stored: true }]);
+  });
+
+  it("no console and no setting: nothing known, and the request is deferred in the same words", async () => {
+    for (const conf of [undefined, "# nothing\nbudget_s 60\n", "audio_cpus\n"]) {
+      const got = await learnAudioCpus("http://x/api", conf, down);
+      expect(got.cpus, String(conf)).toBeUndefined();
+    }
+    const { cfg } = desk();
+    const out = await runSpoolOnce(cfg, deps({ kind: "timeout" }, { audioCpus: () => undefined }));
+    expect(out).toEqual([{ uri: URI, deferred: "the audio cpus are not known" }]);
+  });
+
+  it("the console, when it answers, wins over the setting", async () => {
+    expect(await learnAudioCpus("http://x/api", "audio_cpus 1-3\n", answers(2, [3]))).toEqual({ cpus: [2, 3], source: "console" });
+  });
+
+  it("a setting that cannot be read is said, and is no cpu list: the request stays deferred", async () => {
+    const bad = await learnAudioCpus("http://x/api", "audio_cpus 3-1\n", down);
+    expect(bad.cpus).toBeUndefined();
+    expect(bad.error).toMatch(/audio_cpus/);
+    const unknown = await learnAudioCpus("http://x/api", "pin_file /x\n", down);
+    expect(unknown.cpus).toBeUndefined();
+    expect(unknown.error).toMatch(/pin_file is not a setting/);
   });
 });

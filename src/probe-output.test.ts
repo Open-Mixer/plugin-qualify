@@ -220,3 +220,23 @@ describe("readProbeOutput: a document that is not a probe output", () => {
     expect(readProbeOutput(JSON.stringify(doc)).ok).toBe(true);
   });
 });
+
+describe("readProbeOutput: the scheme of a file's digest (plugin-qualify#224)", () => {
+  const withFiles = (files: object[]) => {
+    const doc = fixtureJson("success-msi");
+    doc["binary"] = { ...doc["binary"], files };
+    return readProbeOutput(JSON.stringify(doc));
+  };
+  const A = "a".repeat(64);
+
+  it("keeps the scheme a file states; a probe output of before states none and reads as it did", () => {
+    const stated = withFiles([{ path: "a.clap", sha256: A, scheme: "elf-load/1" }]);
+    expect(stated.ok && stated.output.binary.files).toEqual([{ path: "a.clap", sha256: A, scheme: "elf-load/1" }]);
+    const none = withFiles([{ path: "a.clap", sha256: A }]);
+    expect(none.ok && none.output.binary.files).toEqual([{ path: "a.clap", sha256: A }]);
+  });
+
+  it("refuses a scheme that is not a name, a slash and a version", () => {
+    expect(withFiles([{ path: "a.clap", sha256: A, scheme: "Elf" }]).ok).toBe(false);
+  });
+});
