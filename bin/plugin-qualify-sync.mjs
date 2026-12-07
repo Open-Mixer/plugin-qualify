@@ -10,7 +10,7 @@
 import "../dist/qualification-cli-start.js";
 import { readFileSync } from "node:fs";
 
-import { QualificationStore, SYNC_CONF, localeOf, parseSyncArgs, parseSyncConf, pluginCounts, pluginCountsLine, queueText, requalifyQueue, resolveSyncSettings, runSync, summaryLine, syncHelpText, textOf } from "../dist/index.js";
+import { QualificationStore, SYNC_CONF, localeOf, parseSyncArgs, parseSyncConf, notOfferedLines, pluginCounts, pluginCountsLine, queueText, requalifyQueue, resolveSyncSettings, runSync, summaryLine, syncHelpText, textOf } from "../dist/index.js";
 
 const log = (line) => process.stderr.write(`plugin-qualify-sync: ${line}\n`);
 
@@ -70,7 +70,10 @@ try {
   if (summary !== undefined) {
     process.stdout.write(`${summaryLine(summary)}\n`);
     // the records counted per plugin over its offers: a CLAP plugin has a record per offer
-    process.stdout.write(`${pluginCountsLine(pluginCounts(new QualificationStore(s.system ? "system" : "user")))}\n`);
+    const countedStore = new QualificationStore(s.system ? "system" : "user");
+    process.stdout.write(`${pluginCountsLine(pluginCounts(countedStore))}\n`);
+    // everything not taken is named, with its reason: each plugin none of whose records is offered, by reason
+    for (const line of notOfferedLines(countedStore)) process.stdout.write(`${line}\n`);
     // every plugin left unmeasured by one reason of the machine: the run failed, and the unit says so (#192)
     if (summary.machineFailure !== undefined) process.exit(1);
     // --plugin with a target no plugin on the search path is: the ask could not run
