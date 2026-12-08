@@ -37,6 +37,9 @@ link-packaged:
 # tools/ that a change touches carries a docstring with PRE and POST, its PRE checked. Judged against the merge base
 # with origin/devel (CONTRACT_BASE names another), red-first; existing code gets its contract when it is next touched.
 OMX_CONTRACT_RATCHET ?= omx-contract-ratchet
+# typescript comes from this repository's own lockfile; the ratchet's self-test judges scratch repositories in a temporary
+# directory, which only NODE_PATH lets resolve it (a self-test that cannot load typescript is NOT MEASURED, exit 2)
+export NODE_PATH := $(CURDIR)/node_modules$(if $(NODE_PATH),:$(NODE_PATH))
 .PHONY: contract-ratchet
 contract-ratchet:
 	$(OMX_CONTRACT_RATCHET) --self-test ts c py
