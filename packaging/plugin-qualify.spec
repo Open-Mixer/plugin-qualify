@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 Name: plugin-qualify
-Version:        0.24.0
+Version:        0.25.0
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
@@ -253,6 +253,10 @@ the English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 08 2026 Pau Aliagas <linuxnow@gmail.com> - 0.25.0-1
+- Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/plugin-qualify #290
+  #294
+
 * Tue Dec 08 2026 Pau Aliagas <linuxnow@gmail.com> - 0.24.0-1
 - Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/plugin-qualify #294
 
