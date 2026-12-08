@@ -871,12 +871,20 @@ export function refreshPins(ctx: SyncContext, state: SyncState): { state: SyncSt
         return plugin;
       }
       const old = new Map(pin.integrity.files.map((f) => [f.path, f.sha256]));
+      const oldFiles = new Map(pin.integrity.files.map((f) => [f.path, f]));
       const changed = r.files.filter((f) => old.has(f.path) && old.get(f.path) !== f.sha256).map((f) => f.path);
       const same = r.files.length === old.size && r.files.every((f) => old.get(f.path) === f.sha256);
       if (same) return plugin;
       if (changed.length > 0) {
         ctx.log(`${pin.uri}: ${changed.join(", ")} changed since it was qualified; its pin waits for the sync`);
-        waiting.add(key);
+        // a pin of whole files' digests (file/1, or none stated) against an ELF file's elf-load/1 digest is the same bytes when the
+        // whole file is the pin's: the sync carries that over without a measurement (#224), it is no pin waiting to be measured
+        const moved = changed.filter((path) => {
+          const was = oldFiles.get(path)!;
+          const now = r.files.find((f) => f.path === path)!;
+          return !(wholeKind(was as FileDigest, now as FileDigest) && wholeFileDigests([pinFileOf(r.root, path)])[0] === was.sha256);
+        });
+        if (moved.length > 0) waiting.add(key);
         return plugin;
       }
       const added = r.files.filter((f) => !old.has(f.path)).map((f) => f.path);
