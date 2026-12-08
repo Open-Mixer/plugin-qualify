@@ -20,7 +20,7 @@ concurrency:
 jobs:
   trigger-gate:
     name: trigger gate
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
   # deps-render, at the same openmixer-v1 ref every shared action of this repository uses)
   deps-render:
     name: the packaging states floors only
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
   # Fedora 45 only: a workflow that names the dropped release is refused here
   fedora:
     name: no Fedora 44 reference in the workflows
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
   # run with omx-contract's isMain, @openmixer/omx-contract/entry: the dependencies are installed first)
   clap-floor:
     name: the spec and debian/control agree on the CLAP floor
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
