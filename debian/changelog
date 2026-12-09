@@ -1,3 +1,17 @@
+plugin-qualify (0.25.0) unstable; urgency=medium
+
+  * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/plugin-qualify
+    #290 #294
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 08 Dec 2026 18:49:06 +0100
+
+plugin-qualify (0.24.0) unstable; urgency=medium
+
+  * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/plugin-qualify
+    #294
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 08 Dec 2026 17:04:14 +0100
+
 plugin-qualify (0.23.9) unstable; urgency=medium
 
   * a patch: a designation with no meaning word reads `unknown`, so

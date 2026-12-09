@@ -11,7 +11,15 @@ pnpm test               # the TypeScript tests
 pnpm lint               # type-check everything, tests included
 pnpm check:generated    # tools/_declarations.py and src/hosting-codes.generated.ts are current
 pnpm test:py            # the Python tools' tests
+make contract-ratchet   # every touched function states its PRE and POST and checks them
 ```
+
+`make contract-ratchet` runs omx-contract's `omx-contract-ratchet` (installed with omx-contract, see its
+docs/contract-ratchet.md): every exported TypeScript function, header-declared C function of `native/` and public
+Python function of `tools/` that your change touches needs a docstring with `PRE:` and `POST:` lines, its PRE checked
+(TS: a throw, assert or refusal; C: an assertion such as `OMXC_PRE` from `<omxcontract/omx_check.h>`, `OMXC_RT_PRE` on
+the real-time path; Python: `assert` or `raise`), and a TS test naming it. Only touched functions; old code gets its
+contract when it is next changed. The lint workflow runs it on every pull request.
 
 `tools/_declarations.py` is generated from `src/qualify-declarations.ts` so the Python scanner and
 benchmark read the same rates, quanta and timeouts as the TypeScript code. After changing the

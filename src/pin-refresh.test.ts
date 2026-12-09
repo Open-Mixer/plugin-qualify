@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { pinDigests } from "./pin-digest.js";
@@ -99,6 +99,29 @@ function settingsFor(lv2: string) {
 
 const pinOf = (state: SyncState): PinEntry => Object.values(state.entries)[0]!.plugins[0]!.pin!;
 
+describe("a pin that waits for the sync is settled by the run it waits in (Pi 2026-12-06)", () => {
+  it("an entry recorded as the disk is, whose pin holds other bytes, is not skipped: the run takes the pin's files", async () => {
+    const lv2 = join(scratch, "lv2-waiting");
+    const dir = bundle("waiting-a", lv2);
+    const pin = oldPin(dir);
+    writeFileSync(join(dir, "refresh.so"), "another build of the plugin\n");
+    // the entry holds the bytes now on disk; the pin holds the old ones
+    const state = stateOf(dir, pin);
+    const entry = Object.values(state.entries)[0]!;
+    const now = ["manifest.ttl", "presets.ttl", "refresh.so", "refresh.ttl"].map((path) => ({ path, sha256: createHash("sha256").update(readFileSync(join(dir, path))).digest("hex") }));
+    const settings = settingsFor(lv2);
+    mkdirSync(dirname(settings.stateFile), { recursive: true });
+    writeFileSync(settings.stateFile, JSON.stringify({ ...state, entries: { [`lv2:${URI}`]: { ...entry, files: now, plugins: entry.plugins.map((p) => ({ ...p, outcome: "unmeasured" })) } } }));
+    const logs: string[] = [];
+    await runSync(settings, { qualificationStore: new QualificationStore("user", { run: fakeStore().run }), pinFilesRun: standIn(dir), env: {}, log: (l) => logs.push(l) });
+    expect(logs.filter((l) => l.includes("changed since it was qualified"))).toHaveLength(1);
+    logs.length = 0;
+    await runSync(settings, { qualificationStore: new QualificationStore("user", { run: fakeStore().run }), pinFilesRun: standIn(dir), env: {}, log: (l) => logs.push(l) });
+    // the second run finds nothing waiting: the first settled it
+    expect(logs.filter((l) => l.includes("changed since it was qualified"))).toEqual([]);
+  });
+});
+
 describe("refreshPins: a pin from before 0.17.3, brought up to plugin-hostd's files", () => {
   it("takes the preset file the manifest names, keeps the verdict, and says so", () => {
     const dir = bundle("refresh-a");
@@ -129,10 +152,12 @@ describe("refreshPins: a pin from before 0.17.3, brought up to plugin-hostd's fi
     writeFileSync(join(dir, "refresh.so"), "another build of the plugin\n");
     const logs: string[] = [];
     const before = stateOf(dir, pin);
-    const { state, refreshed } = refreshPins(ctxOf(dir, logs), before);
+    const { state, refreshed, waiting } = refreshPins(ctxOf(dir, logs), before);
     expect(refreshed).toEqual([]);
     expect(state).toBe(before);
     expect(logs).toEqual([`${URI}: refresh.so changed since it was qualified; its pin waits for the sync`]);
+    // and names the entry, so the run it opens measures it instead of skipping it as recorded
+    expect(waiting).toEqual([`lv2:${dir}`]);
   });
 
   it("changes nothing when the pin already holds plugin-hostd's files", () => {

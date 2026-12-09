@@ -857,8 +857,10 @@ const noBinary = (binary: string): ReasonText => ({ code: TEXT_CODE.pinHostdNoBi
  * hold changed its hash, so the verdict stands for the same bytes; a changed file is the sync's to measure again,
  * and that pin is left as it is. A plugin plugin-hostd cannot name the files of keeps its pin.
  */
-export function refreshPins(ctx: SyncContext, state: SyncState): { state: SyncState; refreshed: string[] } {
+export function refreshPins(ctx: SyncContext, state: SyncState): { state: SyncState; refreshed: string[]; waiting: string[] } {
   const refreshed: string[] = [];
+  // the keys of the entries whose pin holds other bytes than plugin-hostd now names: the run this refresh opens measures them
+  const waiting = new Set<string>();
   const entries: Record<string, SyncEntry> = {};
   for (const [key, entry] of Object.entries(state.entries)) {
     const plugins = entry.plugins.map((plugin) => {
@@ -870,11 +872,20 @@ export function refreshPins(ctx: SyncContext, state: SyncState): { state: SyncSt
         return plugin;
       }
       const old = new Map(pin.integrity.files.map((f) => [f.path, f.sha256]));
+      const oldFiles = new Map(pin.integrity.files.map((f) => [f.path, f]));
       const changed = r.files.filter((f) => old.has(f.path) && old.get(f.path) !== f.sha256).map((f) => f.path);
       const same = r.files.length === old.size && r.files.every((f) => old.get(f.path) === f.sha256);
       if (same) return plugin;
       if (changed.length > 0) {
         ctx.log(`${pin.uri}: ${changed.join(", ")} changed since it was qualified; its pin waits for the sync`);
+        // a pin of whole files' digests (file/1, or none stated) against an ELF file's elf-load/1 digest is the same bytes when the
+        // whole file is the pin's: the sync carries that over without a measurement (#224), it is no pin waiting to be measured
+        const moved = changed.filter((path) => {
+          const was = oldFiles.get(path)!;
+          const now = r.files.find((f) => f.path === path)!;
+          return !(wholeKind(was as FileDigest, now as FileDigest) && wholeFileDigests([pinFileOf(r.root, path)])[0] === was.sha256);
+        });
+        if (moved.length > 0) waiting.add(key);
         return plugin;
       }
       const added = r.files.filter((f) => !old.has(f.path)).map((f) => f.path);
@@ -891,7 +902,7 @@ export function refreshPins(ctx: SyncContext, state: SyncState): { state: SyncSt
     });
     entries[key] = refreshed.length === 0 ? entry : { ...entry, plugins };
   }
-  return { state: refreshed.length === 0 ? state : { schema: SYNC_STATE_SCHEMA, entries }, refreshed };
+  return { state: refreshed.length === 0 ? state : { schema: SYNC_STATE_SCHEMA, entries }, refreshed, waiting: [...waiting] };
 }
 
 /** A judged run's outcome for the host: qualified, refused, or why it was not measured. */
@@ -1818,12 +1829,22 @@ export async function runSync(settings: SyncSettings, options: SyncRunOptions = 
   }
   try {
     let total: SyncSummary | undefined;
+    const dirs = [...settings.clapDirs, ...settings.lv2Dirs];
     for (;;) {
       rmSync(marker, { force: true });
+      const signature = directoriesSignature(dirs);
       const one = await runLocked(settings, options);
       total = total === undefined ? one : addSummaries(total, one);
       if (!existsSync(marker)) {
         // a pass that went through settles what the trigger left behind (#237)
+        rmSync(pendingMarker(settings.stateFile), { force: true });
+        return total;
+      }
+      // a request is for a look at what changed: the timer's rescan asks every 15 minutes, and a run of hours that ran
+      // once more for each ask never ended (the Pi, 2026-12-06: 37 runs again, 1640 pins "waiting for the sync")
+      if (directoriesSignature(dirs) === signature) {
+        log("a run was asked for while this one ran; the plugin directories are as they were when it began, so it does not run again");
+        rmSync(marker, { force: true });
         rmSync(pendingMarker(settings.stateFile), { force: true });
         return total;
       }
@@ -1963,6 +1984,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
     // the pins first, before the quiet wait and any measurement: an upgrade of plugin-hostd that collects more files
     // than the pins on disk hold refuses those plugins until their pins name them (plugin-qualify#239)
     const fresh = refreshPins(ctx, readSyncState(settings.stateFile, log));
+    const waiting = new Set(fresh.waiting);
     if (fresh.refreshed.length > 0) {
       writeFileWhole(settings.stateFile, `${JSON.stringify(fresh.state, null, 1)}\n`);
     }
@@ -2036,7 +2058,10 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         } else log(`${key}: gone, its pin is dropped`);
       }
       for (const item of items) {
-        const recorded = recordedAsIs(item, entries[item.key]);
+        const asRecorded = recordedAsIs(item, entries[item.key]);
+        // a pin that waits for the sync is settled by the run it waits in: its bytes are taken again, from the store when
+        // the store has them, and never skipped as recorded (else the pin waits for ever and every run says so again)
+        const recorded = waiting.has(item.key) && !measuredThisRun.has(item.key) ? { ...asRecorded, same: false } : asRecorded;
         // measured under load is measured again by a run that is not (descriptions-store section 7)
         // an item this run measured already is as it was measured: a pass over a changed directory measures it again only
         // when its own files changed (plugin-qualify#264: a bundle written beside it made every pass measure the whole machine)

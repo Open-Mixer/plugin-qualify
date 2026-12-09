@@ -50,8 +50,8 @@ const calls = readdirSync(WORKFLOWS)
   .flatMap((f) => develCalls(f, readFileSync(join(WORKFLOWS, f), "utf8")));
 
 describe("a job that reads a wave's devel channel reads its base wave too", () => {
-  it("there are devel-channel calls to judge (ci.yml, release.yml; publish.yml reads no channel since #270)", () => {
-    expect(new Set(calls.map((c) => c.at.split(":")[0]))).toEqual(new Set(["ci.yml", "release.yml"]));
+  it("there are devel-channel calls to judge (ci.yml, lint.yml's contract-ratchet job, release.yml; publish.yml reads no channel since #270)", () => {
+    expect(new Set(calls.map((c) => c.at.split(":")[0]))).toEqual(new Set(["ci.yml", "lint.yml", "release.yml"]));
   });
   it("every devel-channel call names devel-base under the same condition, from OMX_DEVEL_BASE", () => {
     for (const c of calls) {
