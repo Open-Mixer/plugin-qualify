@@ -46,7 +46,24 @@ export function runCwd(): string {
   return join(runScratch(), "cwd");
 }
 
+/** `env` with HOME set to `home`. The one place an environment's HOME is written. */
+function withHome(env: Readonly<Record<string, string | undefined>>, home: string): Record<string, string | undefined> {
+  return { ...env, HOME: home };
+}
+
 /** `env` with HOME set to the run's scratch HOME. */
 export function withRunHome(env: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
-  return { ...env, HOME: runHome() };
+  return withHome(env, runHome());
+}
+
+/**
+ * `env` with HOME set to a home of its own under `dir` (`<dir>/home`, made here), for one process whose scratch
+ * directory is `dir` and goes with it (a probe's: nothing it writes reaches the next probe).
+ * @pre `dir` exists.
+ * @post `<dir>/home` is a directory and the result's HOME names it.
+ */
+export function withHomeIn(dir: string, env: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
+  const home = join(dir, "home");
+  mkdirSync(home, { recursive: true });
+  return withHome(env, home);
 }
