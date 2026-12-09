@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * ONE OWNER OF THE HOME A PLUGIN PROCESS STARTS WITH (openmixer-ops audits 2026-12-07 and 2026-12-09, HOME row).
+ * ONE OWNER OF THE HOME A PLUGIN PROCESS STARTS WITH (#301; the HOME row of the 2026-12-07 and 2026-12-09 audits).
  *
  * Every process that loads a plugin is given a scratch HOME (Surge XT dies without one, and a probe must never write
  * into the caller's real home). run-home.ts makes it; probe-runner.ts made its own beside it. This file holds the

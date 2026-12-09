@@ -51,7 +51,11 @@ function withHome(env: Readonly<Record<string, string | undefined>>, home: strin
   return { ...env, HOME: home };
 }
 
-/** `env` with HOME set to the run's scratch HOME. */
+/**
+ * `env` with HOME set to the run's scratch HOME.
+ * PRE: none (any environment; `env` itself is not changed).
+ * POST: a copy of `env` whose HOME is `runHome()`, every other entry as it was.
+ */
 export function withRunHome(env: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
   return withHome(env, runHome());
 }
@@ -59,8 +63,8 @@ export function withRunHome(env: Readonly<Record<string, string | undefined>>): 
 /**
  * `env` with HOME set to a home of its own under `dir` (`<dir>/home`, made here), for one process whose scratch
  * directory is `dir` and goes with it (a probe's: nothing it writes reaches the next probe).
- * @pre `dir` exists.
- * @post `<dir>/home` is a directory and the result's HOME names it.
+ * PRE: none (`dir` need not exist; `<dir>/home` is made with its parents).
+ * POST: `<dir>/home` is a directory and the result is a copy of `env` whose HOME names it.
  */
 export function withHomeIn(dir: string, env: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
   const home = join(dir, "home");
