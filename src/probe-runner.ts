@@ -12,13 +12,14 @@
  * unavailable, an output that could not be written), 3 is no such plugin.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { availableParallelism, loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { checkResourceHints } from "./resource-hints-check.js";
 import { ClapQualifyError, clapQualifyTools, proberOffer, type RtSafetyDocument } from "./clap-qualify.js";
 import { locateNativeTool } from "./tool-paths.js";
+import { withHomeIn } from "./run-home.js";
 import type { HostProfile } from "./host-profiles.js";
 import { OPENMIXER_CONSOLE_PROFILE, shippedHostProfile } from "./host-profiles.js";
 import { IN_PROCESS_TIER_HOST, ISOLATED_TIER_HOST } from "./qualification-record.js";
@@ -196,11 +197,9 @@ function runOne(target: PluginTarget, options: ProbeTargetOptions, invocation: R
   const mark = join(work, "instantiated");
   try {
     let args: string[];
-    // a HOME of the run's own, under its scratch directory: a plugin that reads its user data from HOME (Surge XT) dies
-    // or stays silent without one, and a probe must never write into the caller's real home
-    const home = join(work, "home");
-    mkdirSync(home);
-    let runEnv: Record<string, string | undefined> = { ...env, HOME: home };
+    // a HOME of the probe's own, under its scratch directory (run-home.ts): a plugin that reads its user data from HOME
+    // (Surge XT) dies or stays silent without one, and a probe must never write into the caller's real home
+    let runEnv = withHomeIn(work, env);
     let expectedId: string;
     const wall = options.wallS === undefined ? {} : { wallS: options.wallS };
     const bound = options.memory === undefined ? {} : { dataBytes: options.memory.bytes };
