@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { cellKey, type GridCell } from "./measurement-grid.js";
 import type { PinFileDigest } from "./pin-digest.js";
-import { clapPinUri, pinVerdictOf, type PinEntry } from "./pins-file.js";
+import { pinKeyOf, pinVerdictOf, type PinEntry } from "./pins-file.js";
 import { keyId, type ShadowKey, type StoredResult } from "./qualification-store.js";
 import { FILE_SCHEME_ELF_LOAD, FILE_SCHEME_FILE, fileSchemeOf } from "./qualify-declarations.js";
 import { outcomeOfVerdict } from "./distributed-records.js";
@@ -58,8 +58,15 @@ function entryIs(f: { readonly path: string; readonly sha256: string; readonly s
 const keyOf = (r: StoredResult): ShadowKey => ({ sha256: r.sha256, format: r.format, uri: r.uri, offer: r.offer, hostClass: r.host_class });
 const idOf = (r: StoredResult): string => [r.layer, r.sha256, r.uri, r.offer, r.host_class].join("\0");
 
-/** The uri a record's plugin has on this machine: the installed `.clap`'s path and the id, or the LV2 uri. */
-export const storedUri = (item: SyncItem, r: Pick<StoredResult, "uri" | "format">): string => (item.format === "clap" ? clapPinUri(join(item.root, item.files[0]!), `urn:clap:${r.uri}`) : r.uri);
+/**
+ * The uri a record's plugin has on this machine: the installed `.clap`'s path and the id, or the LV2 uri.
+ * PRE: a CLAP item holds at least one file (its first is the `.clap`); an LV2 item needs none. A CLAP item with none throws.
+ * POST: `pinKeyOf({ format: item.format, id: r.uri }, join(item.root, item.files[0]))`.
+ */
+export function storedUri(item: SyncItem, r: Pick<StoredResult, "uri" | "format">): string {
+  if (item.format === "clap" && item.files[0] === undefined) throw new Error(`${r.uri}: the CLAP item at ${item.root} holds no file, so its pin uri has no .clap to name`);
+  return pinKeyOf({ format: item.format, id: r.uri }, join(item.root, item.files[0] ?? ""));
+}
 
 /**
  * Whether the item is taken from the records the reader gave for it. A record counts only when the files plugin-hostd

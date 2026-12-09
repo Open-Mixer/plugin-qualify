@@ -47,6 +47,7 @@ import {
   PROBE_RUNNER_ENV,
   QUALIFY_QUANTA,
 } from "./qualify-declarations.js";
+import { clapIdOf } from "./hosting-suitability.js";
 
 export class ProbeRunnerError extends Error {
   constructor(message: string) {
@@ -206,7 +207,7 @@ function runOne(target: PluginTarget, options: ProbeTargetOptions, invocation: R
     const at = { rates: invocation.rates, quantum: invocation.quantum, ...bound };
     if (target.format === "clap") {
       if (target.binaryPath === undefined) throw new ProbeRunnerError(`${target.uri}: no .clap to load; name the file or a directory holding it`);
-      expectedId = target.uri.startsWith("urn:clap:") ? target.uri.slice("urn:clap:".length) : target.uri;
+      expectedId = clapIdOf(target.uri) ?? target.uri;
       const { tool: child, interposer } = clapQualifyTools(env, options.exists ?? existsSync);
       args = clapRunnerArgs(
         { ...at, ...(options.blocks === undefined ? {} : { blocks: options.blocks }), ...(options.offer === undefined ? {} : { offer: options.offer }), ...wall, out, log, child },

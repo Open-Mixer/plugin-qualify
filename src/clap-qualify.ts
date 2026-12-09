@@ -27,6 +27,7 @@ import {
   type PluginRtSafetyMeasurement,
   type PluginStabilityMeasurement,
   type QualifiedPlugin,
+  clapUri,
 } from "./hosting-suitability.js";
 import {
   OMX_CLAP_HOST_CONFIGURED_EXTENSIONS,
@@ -390,7 +391,11 @@ export function qualifiedPluginOfClapLine(line: ClapQualifyLine, stability?: Plu
   };
 }
 
-/** One line of the prober's stdout, or a {@link ClapQualifyError} saying how it differs. */
+/**
+ * One line of the prober's stdout, or a {@link ClapQualifyError} saying how it differs.
+ * PRE: none (any text; text that is not a prober line is refused by throw, never half-read).
+ * POST: a line whose `uri` is `clapUri(id)` and whose binary sha256 is 64 lowercase hex digits; every other text throws.
+ */
 export function parseClapQualifyLine(text: string): ClapQualifyLine {
   let v: unknown;
   try {
@@ -402,7 +407,7 @@ export function parseClapQualifyLine(text: string): ClapQualifyLine {
   if (v["format"] !== "clap") return bad(`format is ${JSON.stringify(v["format"])}`);
   const id = str(v, "id", "the line");
   const uri = str(v, "uri", "the line");
-  if (uri !== `urn:clap:${id}`) return bad(`uri ${uri} is not urn:clap:${id}`);
+  if (uri !== clapUri(id)) return bad(`uri ${uri} is not ${clapUri(id)}`);
   const binary = v["binary"];
   if (!isRecord(binary)) return bad("no binary");
   const sha256 = str(binary, "sha256", "binary");

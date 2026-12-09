@@ -19,7 +19,7 @@ import { basename, join } from "node:path";
 import { withRunHome } from "./run-home.js";
 import { ADAPTER_PASS_CELLS, startPrivateJack, type JackStarter } from "./qualify-adapter-pass.js";
 import type { GridCell } from "./measurement-grid.js";
-import { clapPinUri, type PinEntry } from "./pins-file.js";
+import { pinKeyOf, type PinEntry } from "./pins-file.js";
 import { probeOk, readProbeOutput } from "./probe-output.js";
 import { HOSTING_CODE } from "./hosting-codes.js";
 import type { IsolatedFigures, QualificationRecord, RecordVerdict, RunBlock, RunStep } from "./qualification-record.js";
@@ -134,6 +134,9 @@ export function owesIsolated(record: QualificationRecord): boolean {
 /**
  * The pin a record can give back to a plugin whose state lost it: the bytes the probe pinned, and the word of a decided
  * isolated step (`isolated` or `refused`). `undefined` when the record holds no whole pin or the step decided nothing.
+ * PRE: none (a record with no isolated step, a step not run, or no whole pin is answered `undefined`).
+ * POST: `undefined` as said; else an entry keyed `pinKeyOf(record.plugin, join(root, record.binary.path))` over the files sorted by
+ * path and the layout, whose verdict word follows the step as `pinAfterStep` gives it.
  */
 export function pinFromRecord(record: QualificationRecord, root: string): PinEntry | undefined {
   const step = record.run?.steps.find((s) => s.step === RUN_STEP.isolated);
@@ -141,7 +144,7 @@ export function pinFromRecord(record: QualificationRecord, root: string): PinEnt
   const { files, layout } = record.binary;
   if (files === undefined || files.length === 0 || layout === undefined) return undefined;
   const sorted = [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  const uri = record.plugin.format === "clap" ? clapPinUri(join(root, record.binary.path), record.plugin.id) : record.plugin.id;
+  const uri = pinKeyOf(record.plugin, join(root, record.binary.path));
   return pinAfterStep({ uri, integrity: { files: sorted, layout } }, step);
 }
 

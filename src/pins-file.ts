@@ -18,6 +18,7 @@
 import { resolve } from "node:path";
 
 import type { RtSafetyDocument } from "./clap-qualify.js";
+import { clapIdOf } from "./hosting-suitability.js";
 import type { IntegrityMeasurement, MeasuredPlugin } from "./measurement/format.js";
 import { integrityOfProbeOutput, type Judgment } from "./probe-judge.js";
 import type { QualifyVerdict } from "./qualify-cli.js";
@@ -151,10 +152,24 @@ export function pinLine(entry: PinEntry): string | undefined {
   return `${PIN_VERB} ${uri} ${list} ${layout.scheme}:${layout.sha256}${verdict}${pool}`;
 }
 
-/** hostd's uri of a CLAP plugin the prober loaded: its file as it was handed, made absolute, and its id. */
+/**
+ * hostd's uri of a CLAP plugin the prober loaded: its file as it was handed, made absolute, and its id.
+ * PRE: none (any path; `pluginUri` may be a `urn:clap:` uri or a bare id).
+ * POST: `clap:<resolved binaryPath>#<id>`, the id being what `clapIdOf(pluginUri)` names, else `pluginUri` itself.
+ */
 export function clapPinUri(binaryPath: string, pluginUri: string): string {
-  const id = pluginUri.startsWith("urn:clap:") ? pluginUri.slice("urn:clap:".length) : pluginUri;
+  const id = clapIdOf(pluginUri) ?? pluginUri;
   return `clap:${resolve(binaryPath)}#${id}`;
+}
+
+/**
+ * plugin-hostd's key of a plugin: a CLAP's pin uri (its resolved file and id), an LV2's uri.
+ * The ONE place that chooses by format.
+ * PRE: none (`binaryPath` is the file a CLAP's pin names; another format does not read it).
+ * POST: `clapPinUri(binaryPath, plugin.id)` for a CLAP, `plugin.id` for any other format.
+ */
+export function pinKeyOf(plugin: { readonly format: string; readonly id: string }, binaryPath: string): string {
+  return plugin.format === "clap" ? clapPinUri(binaryPath, plugin.id) : plugin.id;
 }
 
 /** What went into a pins file and what did not. */
@@ -228,12 +243,15 @@ export function clapPinEntries(documents: readonly RtSafetyDocument[], host: str
 /**
  * The entry of one judged probe output for one host, CLAP or LV2: the pin the run took and the verdict that host's
  * judgment gives it. A run that did not finish has no verdict word; a host the judgment does not hold, no entry.
+ * PRE: none (a host the judgment does not hold is answered with no entry).
+ * POST: `[]` when no judged host has `verdict.host === host`; else one entry keyed `pinKeyOf(output.plugin, output.binary.path)`,
+ * carrying a verdict word only when that host's verdict was measured.
  */
 export function judgmentPinEntries(judgment: Judgment, host: string): PinEntry[] {
   const judged = judgment.hosts.find((h) => h.verdict.host === host);
   if (judged === undefined) return [];
   const o = judgment.output;
-  const uri = o.plugin.format === "clap" ? clapPinUri(o.binary.path, `urn:clap:${o.plugin.id}`) : o.plugin.id;
+  const uri = pinKeyOf(o.plugin, o.binary.path);
   const verdict = judged.verdict.measured ? pinVerdictOf(judged.verdict.rating, judged.reasons) : undefined;
   return [{ uri, integrity: integrityOfProbeOutput(o), ...(verdict === undefined ? {} : { verdict }) }];
 }

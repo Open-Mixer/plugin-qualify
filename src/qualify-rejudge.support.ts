@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parsePinLine } from "./pins-file.js";
+import { parsePinLine, pinKeyOf } from "./pins-file.js";
 import { readProbeOutput, sha256Hex } from "./probe-output.js";
 import { QualificationStore, keyId, shadowKeyOf, type ShadowKey, type StoredRecord } from "./qualification-store.js";
 import { fakeStore, type FakeStore } from "./store-fake.support.js";
@@ -57,6 +57,8 @@ export function exportedFixture(stem: string, record: QualificationRecord = stor
  * A device holding the given records in the user layer of its store, with a state that names each by its shadow key, its
  * files on disk as they were recorded and its pin the word the record's run gave. `patch` changes a record before it is
  * stored (an adapter run a later plugin-qualify took).
+ * PRE: none (a stem must name a stored fixture; a stem that does not throws from the fixture reader).
+ * POST: every stem's record is in the store under its shadow key, and its bundle file exists under a fresh scratch root.
  */
 export function device(stems: readonly string[], options: { patch?: (r: QualificationRecord) => QualificationRecord; host?: string; baseAbsent?: boolean; refusePut?: (r: QualificationRecord) => { code: string; path: string; word: string } | undefined } = {}): Device {
   const root = join(scratch, `device-${String(++devices)}`);
@@ -76,7 +78,7 @@ export function device(stems: readonly string[], options: { patch?: (r: Qualific
     writeFileSync(join(bundle, "plugin.bin"), stem);
     const st = statSync(join(bundle, "plugin.bin"));
     const file = { path: "plugin.bin", sha256: sha256Hex(Buffer.from(stem)), size: st.size, mtimeMs: st.mtimeMs, ino: st.ino };
-    const uri = record.plugin.format === "clap" ? `clap:${join(bundle, "plugin.clap")}#${record.plugin.id}` : record.plugin.id;
+    const uri = pinKeyOf(record.plugin, join(bundle, "plugin.clap"));
     const was = record.verdicts.find((v) => v.host === "omx-clap-host")!;
     const plugin: SyncPlugin = {
       uri,

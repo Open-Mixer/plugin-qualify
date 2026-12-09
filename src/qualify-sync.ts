@@ -37,7 +37,7 @@ import { VERSION } from "./judgement-line.js";
 import { iriPath, lv2BundlesOnPath, manifestPlugins } from "./lv2-loader.js";
 import type { PluginDbRun } from "./plugin-db-cli.js";
 import { storeJudgedLayers } from "./plugin-db-store.js";
-import { clapPinUri, judgmentPinEntries, pinClearLine, pinLineUri, pinsFile, type PinEntry } from "./pins-file.js";
+import { judgmentPinEntries, pinClearLine, pinLineUri, pinsFile, type PinEntry } from "./pins-file.js";
 import { POOL_RESULT, completePool, judgePoolRun, pinAfterPool, pinFromRecordWithPool, poolEnv, spawnedPoolRunner, type PoolRunner } from "./qualify-pool.js";
 import { SPAWNED_PIN_FILES, hostdPinFiles, type PinFilesRun } from "./hostd-pin-files.js";
 import { migratedFrom, migratedRecord } from "./elf-migration.js";
@@ -58,6 +58,7 @@ import { writeFileWhole } from "./whole-file.js";
 import { withContractPathHelp } from "./qualification-domain.js";
 import { type ReasonText, TEXT_CODE, type TextRef } from "./text-codes.js";
 import { probeOutcome } from "./probe-domain.js";
+import { clapUri } from "./hosting-suitability.js";
 
 // --- the settings -----------------------------------------------------------------------------------------------------
 
@@ -1150,7 +1151,7 @@ function qualifyClap(ctx: SyncContext, item: SyncItem): SyncPlugin[] {
       out.push({ uri, outcome: "unmeasured", code: SYNC_CODE.scanRefused, detail: p.error });
       continue;
     }
-    const { pass, slowLoad } = measuredPass(ctx, uri, { format: "clap", uri: `urn:clap:${p.id}`, bundle: item.root, binary: item.files[0]!, binaryPath: file }, ctx.env);
+    const { pass, slowLoad } = measuredPass(ctx, uri, { format: "clap", uri: clapUri(p.id), bundle: item.root, binary: item.files[0]!, binaryPath: file }, ctx.env);
     for (const f of pass.failures) out.push({ uri, outcome: "unmeasured", code: SYNC_CODE.notMeasured, detail: f.problem });
     const problem = descriptorFailed.get(p.id);
     out.push(...judgedPlugins(ctx, item, pass.runs, problem, slowLoad).map((j) => (problem === undefined ? j : { ...j, descriptorProblem: problem })));
@@ -1312,7 +1313,7 @@ function storedDecision(ctx: SyncContext, item: SyncItem): { readonly taken: rea
   const results = ctx.store.results({ format: item.format, hostClass: ctx.settings.hostClass, ...(item.format === "clap" ? { binaryPath: item.files[0]! } : { uri: item.uri! }) });
   if (results.length === 0) return noRecord;
   // the set compared is plugin-hostd's pin list for the item, as withHostdFiles takes it (the store spec's section 3.7), not the sync's own discovery
-  const named = hostdPinFiles(item.format === "clap" ? clapPinUri(join(item.root, item.files[0]!), `urn:clap:${results[0]!.uri}`) : item.uri!, ctx.settings.lv2Dirs, ctx.env, ...(ctx.pinFilesRun === undefined ? [] : [ctx.pinFilesRun]));
+  const named = hostdPinFiles(storedUri(item, results[0]!), ctx.settings.lv2Dirs, ctx.env, ...(ctx.pinFilesRun === undefined ? [] : [ctx.pinFilesRun]));
   const root = named.ok ? named.root : undefined;
   const match = matchStored(results, item, host, named.ok ? named.files : undefined, syncCells(ctx.settings), root === undefined ? undefined : (words) => wholeDigestsUnder(root, words));
   if (match.status === "none") return noRecord;

@@ -19,6 +19,7 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import { readScanResourceHints, type DeclaredResourceHints } from "./resource-hints-check.js";
 import { withRunHome } from "./run-home.js";
+import { clapIdOf, clapUri } from "./hosting-suitability.js";
 import type { PluginLoader, PluginTarget } from "./loader.js";
 import { lv2BundlesOnPath, lv2Loader } from "./lv2-loader.js";
 import {
@@ -35,7 +36,6 @@ import {
 const SCANNER_NAME = "omx-clap-scan";
 /** The same document from plugin-qualify's own prober (`native/clap-qualify --json`). */
 const SCANNER_NAMES: readonly string[] = [SCANNER_NAME, "clap-qualify"];
-const CLAP_URI = /^urn:clap:(\S+)$/;
 const CLAP_SUFFIX = ".clap";
 /** A `.clap` directory listing can be tens of megabytes of JSON. */
 const MAX_SCAN_BYTES = 1 << 30;
@@ -321,6 +321,9 @@ const channels = (ports: readonly ClapScanPort[]): number => ports.reduce((n, p)
  * The rows for every plugin the scanner created. A hidden or read-only parameter is not a
  * control anyone may set, so it is not offered as one. Nothing here claims a qualification:
  * the `clap` measurement stays absent, which the verdict reads as `unknown`.
+ * PRE: none (a file of the document that holds no plugins is skipped).
+ * POST: one row per plugin of the document, in order, keyed `clapUri(id)`, format `clap`, `binaryPath` the resolved file; a
+ * hidden or read-only parameter is not in its `params`.
  */
 export function clapScanDescriptors(doc: ClapScanDocument): ClapDescriptorRow[] {
   const rows: ClapDescriptorRow[] = [];
@@ -330,7 +333,7 @@ export function clapScanDescriptors(doc: ClapScanDocument): ClapDescriptorRow[] 
     for (const p of file.plugins) {
       if (!isPlugin(p)) continue;
       rows.push({
-        uri: `urn:clap:${p.id}`,
+        uri: clapUri(p.id),
         name: p.name,
         lv2Class: null,
         audioInputs: channels(p.audio_ports.inputs),
@@ -420,12 +423,18 @@ function scan(target: string, options: ClapLoaderOptions): ClapScanDocument {
   return parseClapScan(r.stdout);
 }
 
+/**
+ * The loader of the CLAP format. `resolve` answers a `urn:clap:<id>` target as itself (no whitespace in the id), `undefined` for a
+ * path that does not exist, is a file that is no `.clap` or a directory holding none, else one target per plugin the scanner finds.
+ * PRE: none (every option has a default).
+ * POST: `format` is `clap`; `resolve` returns a target whose `uri` is the row's `clapUri` for each scanned plugin, with its bundle,
+ * binary and resource hints; a scanner that fails throws {@link ClapScanError}.
+ */
 export function clapLoader(options: ClapLoaderOptions = {}): PluginLoader {
   return {
     format: "clap",
     resolve(target: string): readonly PluginTarget[] | undefined {
-      const named = CLAP_URI.exec(target);
-      if (named !== null) return [{ format: "clap", uri: target }];
+      if (/^\S+$/.test(clapIdOf(target) ?? "")) return [{ format: "clap", uri: target }];
       if (!existsSync(target)) return undefined;
       const st = statSync(target);
       if (st.isFile() ? !target.endsWith(CLAP_SUFFIX) : !st.isDirectory() || !holdsClap(target)) return undefined;

@@ -28,6 +28,7 @@ import { OPENMIXER_CONSOLE_PROFILE } from "./host-profiles.js";
 import type { PluginTarget } from "./loader.js";
 import type { QualifyVerdict } from "./qualify-cli.js";
 import { CLAP_QUALIFY_TIMEOUT_S, CLAP_SWEEP_BLOCKS, CLAP_SWEEP_FRAMES } from "./qualify-declarations.js";
+import { clapIdOf } from "./hosting-suitability.js";
 
 // --- running the prober --------------------------------------------------------------------------
 
@@ -125,6 +126,9 @@ export interface ClapQualifyPass {
  * only that plugin), and judge each line under every host profile, from the run that offered that
  * profile's extensions. A target without a binary path (a bare `urn:clap:` id) has nothing to load
  * and is a failure, never a pass.
+ * PRE: none (a target that cannot be measured is a failure row, not a throw; only a non-prober error is rethrown).
+ * POST: each target is either measured, giving a document and a verdict per profile, or listed in `failures` with its problem and
+ * given an `unknown`, unmeasured verdict per profile.
  */
 export function qualifyClapTargets(
   targets: readonly PluginTarget[],
@@ -135,7 +139,7 @@ export function qualifyClapTargets(
   const verdicts: QualifyVerdict[] = [];
   const failures: { uri: string; problem: string }[] = [];
   for (const target of targets) {
-    const id = target.uri.startsWith("urn:clap:") ? target.uri.slice("urn:clap:".length) : undefined;
+    const id = clapIdOf(target.uri);
     // one run per distinct offer, the console's (none) for a profile the prober cannot stand in for
     const offers = new Map<string, readonly string[]>();
     for (const profile of profiles) {

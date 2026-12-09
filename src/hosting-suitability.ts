@@ -108,6 +108,34 @@ export function isClapUri(uri: string): boolean {
 }
 
 /**
+ * The catalog key of the CLAP whose descriptor id is `id`. The ONE writer of the grammar.
+ * PRE: none (`id` is a `clap_plugin_descriptor.id`, without the `urn:clap:` prefix; any string is prefixed as it is).
+ * POST: `clapIdOf(clapUri(id)) === id`.
+ */
+export function clapUri(id: string): string {
+  return `${CLAP_URI_PREFIX}${id}`;
+}
+
+/**
+ * The descriptor id a CLAP catalog key names; `undefined` for a key of another format.
+ * The ONE reader of the grammar.
+ * PRE: none (any string).
+ * POST: defined exactly when `isClapUri(uri)`.
+ */
+export function clapIdOf(uri: string): string | undefined {
+  return isClapUri(uri) ? uri.slice(CLAP_URI_PREFIX.length) : undefined;
+}
+
+/**
+ * The catalog uri of a plugin by its declared format: a CLAP's `urn:clap:<id>`, an LV2's own uri.
+ * PRE: none (any format; a format other than `clap` keeps its id).
+ * POST: `clapUri(plugin.id)` when `plugin.format === "clap"`, else `plugin.id`.
+ */
+export function pluginUri(plugin: { readonly format: string; readonly id: string }): string {
+  return plugin.format === "clap" ? clapUri(plugin.id) : plugin.id;
+}
+
+/**
  * Whether the plugin `uri` names is hosted through the CLAP path: the descriptor's DECLARED
  * format where the catalog holds one, else the key grammar (a `urn:clap:` uri the catalog never
  * scanned is still a CLAP the console has no LV2 host for).

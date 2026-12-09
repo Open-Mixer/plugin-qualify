@@ -23,6 +23,7 @@ import {
   missingSteps,
   owesIsolated,
   pinAfterStep,
+  pinFromRecord,
   provenAlone,
   spawnedIsolatedRunner,
   stepsCalledFor,
@@ -372,5 +373,23 @@ describe("two plugins owing the step in one run, whichever comes first (#319)", 
     expect(ran).toEqual(stems.map((s) => before(s).plugin.id));
     expect(done).toMatchObject({ isolated: 2, refused: 0, notRun: 0 });
     expect(done.state.entries["k"]!.plugins.map((p) => [p.outcome, p.pin?.verdict])).toEqual([["qualified", "isolated"], ["qualified", "isolated"]]);
+  });
+});
+
+describe("pinFromRecord — the pin a record gives back", () => {
+  const bytes = { files: [{ path: "b.ttl", sha256: "b".repeat(64) }, { path: "a.so", sha256: "a".repeat(64) }], layout: { scheme: "omx-layout/1", sha256: "c".repeat(64) } };
+  const withStep = (result: string): QualificationRecord =>
+    ({ ...record(), binary: { path: "a.so", ...bytes }, run: { id: "r", steps: [{ step: "isolated", result }] } }) as unknown as QualificationRecord;
+
+  it("keys the pin by the installed file, sorts its files by path and carries the word the step earned", () => {
+    const pinned = pinFromRecord(withStep("isolated"), "/b/amp.lv2");
+    expect(pinned).toEqual({ uri: "urn:p", integrity: { files: [bytes.files[1], bytes.files[0]], layout: bytes.layout }, verdict: "isolated" });
+    expect(pinFromRecord(withStep("refused"), "/b/amp.lv2")?.verdict).toBe("refused");
+  });
+
+  it("gives nothing when no step decided, or the record holds no whole pin", () => {
+    expect(pinFromRecord(withStep("not-run"), "/b")).toBeUndefined();
+    expect(pinFromRecord(record(), "/b")).toBeUndefined();
+    expect(pinFromRecord({ ...withStep("isolated"), binary: { path: "a.so", files: [] } } as unknown as QualificationRecord, "/b")).toBeUndefined();
   });
 });

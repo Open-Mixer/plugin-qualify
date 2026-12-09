@@ -13,7 +13,7 @@ import { findHistory, historyClasses, readHistory, type HistoryRead, type Histor
 import { adjustVerdict, summariseHistory, type Adjustment } from "./history-adjust.js";
 import type { HostProfile } from "./host-profiles.js";
 import { OPENMIXER_CONSOLE_PROFILE } from "./host-profiles.js";
-import { clapPinUri, pinVerdictOf, type PinEntry, type PinVerdict } from "./pins-file.js";
+import { pinKeyOf, pinVerdictOf, type PinEntry, type PinVerdict } from "./pins-file.js";
 import { type HistoryBlock, type QualificationRecord, type RecordVerdict } from "./qualification-record.js";
 import { shadowKeyOf, type QualificationStore, type ShadowKey } from "./qualification-store.js";
 import type { SyncItem } from "./qualify-sync.js";
@@ -141,11 +141,13 @@ export function installedRootOf(items: readonly SyncItem[], key: ShadowKey, reco
   return item?.root;
 }
 
-/** plugin-hostd's key of a record's plugin: its uri (the installed `.clap`'s path is `root` and the record's relative path) and the digest of the first file of its pin (files sorted by path, as the pin lists them). `undefined` when the record holds no whole pin. */
+/** plugin-hostd's key of a record's plugin: its uri (the installed `.clap`'s path is `root` and the record's relative path) and the digest of the first file of its pin (files sorted by path, as the pin lists them). `undefined` when the record holds no whole pin.
+ * PRE: none (any record; a record without files or layout is answered `undefined`).
+ * POST: `undefined` when the record holds no file or no layout; else `uri` is `pinKeyOf(record.plugin, join(root, record.binary.path))` and `digest` the sha256 of the first file by path order. */
 export function historyKeyOf(record: QualificationRecord, root: string): { readonly uri: string; readonly digest: string } | undefined {
   const files = [...record.binary.files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   if (files.length === 0 || record.binary.layout === undefined) return undefined;
-  const uri = record.plugin.format === "clap" ? clapPinUri(join(root, record.binary.path), record.plugin.id) : record.plugin.id;
+  const uri = pinKeyOf(record.plugin, join(root, record.binary.path));
   return { uri, digest: files[0]!.sha256 };
 }
 

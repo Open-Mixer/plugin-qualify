@@ -34,6 +34,8 @@ import {
   rtSafetyReasons,
   contributedHostingRating,
   type HostingReason,
+  clapUri,
+  pluginUri,
 } from "./hosting-suitability.js";
 import type { HostProfile } from "./host-profiles.js";
 import { admissionRating, runDecides, type HostAdmission } from "./host-admission.js";
@@ -150,6 +152,9 @@ export function integrityOfProbeOutput(output: ProbeOutput): IntegrityMeasuremen
  * A CLAP probe output as the prober's line it stands for, so that {@link rtSafetyDocument} judges it.
  * The facts the line holds and a probe output does not (the port layout, the features) are not read
  * by the rtSafety fold and are left empty here.
+ * PRE: none (the output is a read probe output; `facts` defaults to none).
+ * POST: a line with `uri` `clapUri(output.plugin.id)`, the output's binary path and sha256, its offered CLAP extensions, and the
+ * first measured latency of each rate.
  */
 export function clapLineFromProbeOutput(output: ProbeOutput, facts: JudgeFacts = {}): ClapQualifyLine {
   const rtSafety = rtSafetyOfProbeOutput(output);
@@ -163,7 +168,7 @@ export function clapLineFromProbeOutput(output: ProbeOutput, facts: JudgeFacts =
   }
   const withRt = points.filter((p) => p.rtSafety !== undefined);
   return {
-    uri: `urn:clap:${output.plugin.id}`,
+    uri: clapUri(output.plugin.id),
     id: output.plugin.id,
     binary: { path: output.binary.path, sha256: output.binary.sha256 },
     hostExtensions: output.offer.clapExtensions ?? [],
@@ -289,9 +294,12 @@ export function failedOutcome(output: ProbeOutput): string | undefined {
  * the reason: the measurement did not finish, so there is nothing to rate, and it is not a plugin
  * `unsuitable` on evidence the run never gathered. A step that was not attempted is part of a run that
  * ended well (a plugin with no note input has no note sweep).
+ * PRE: none (a run that did not finish is judged `unknown`, not refused).
+ * POST: one host judgment per profile, in the profiles' order; a failed run has no documents and every verdict is unmeasured
+ * `unknown` deciding by the run's outcome code; a finished CLAP run has one document per profile.
  */
 export function judgeProbeOutput(output: ProbeOutput, profiles: readonly HostProfile[], facts: JudgeFacts = {}): Judgment {
-  const uri = output.plugin.format === "clap" ? `urn:clap:${output.plugin.id}` : output.plugin.id;
+  const uri = pluginUri(output.plugin);
   const failure = failedOutcome(output);
   if (failure !== undefined) {
     const reason: RecordReason = { dimension: "rtSafety", rating: "unknown", code: failure, params: {} };
