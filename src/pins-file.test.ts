@@ -23,6 +23,7 @@ import { OPENMIXER_CONSOLE_PROFILE } from "./host-profiles.js";
 import {
   clapPinEntries,
   clapPinUri,
+  judgmentPinEntries,
   pinKeyOf,
   measuredPinEntries,
   parsePinLine,
@@ -286,6 +287,27 @@ describe("the entries of a run", () => {
     expect(measuredPinEntries([plugin], [row(true, "conditional")], "console")[0]).toMatchObject({ uri: "urn:p", verdict: "isolated" });
     expect(measuredPinEntries([plugin], [row(false, "unknown")], "console")[0]!.verdict).toBeUndefined();
     expect(measuredPinEntries([plugin], [], "console")[0]!.verdict).toBeUndefined();
+  });
+});
+
+describe("judgmentPinEntries — the entry of one judged probe output", () => {
+  const judgment = (measured: boolean, format: string): Parameters<typeof judgmentPinEntries>[0] =>
+    ({
+      output: { plugin: { format, id: format === "clap" ? SAFE_ID : "urn:p" }, binary: { path: "rel/x.clap", sha256: A, files: [], layout: undefined, unpinnable: "no layout" }, run: {}, grid: [] },
+      documents: [],
+      hosts: [{ verdict: { uri: "u", host: "console", measured, rating: "conditional", qualified: false }, hosting: "isolated", arm: "run", reasons: [] }],
+    }) as unknown as Parameters<typeof judgmentPinEntries>[0];
+
+  it("is keyed as the pin key of the plugin, with the verdict word only of a measured host", () => {
+    const [clap] = judgmentPinEntries(judgment(true, "clap"), "console");
+    expect(clap!.uri).toBe(pinKeyOf({ format: "clap", id: SAFE_ID }, "rel/x.clap"));
+    expect(clap!.verdict).toBe("isolated");
+    expect(judgmentPinEntries(judgment(true, "lv2"), "console")[0]!.uri).toBe("urn:p");
+    expect(judgmentPinEntries(judgment(false, "clap"), "console")[0]!.verdict).toBeUndefined();
+  });
+
+  it("has no entry for a host the judgment does not hold", () => {
+    expect(judgmentPinEntries(judgment(true, "clap"), "jalv")).toEqual([]);
   });
 });
 

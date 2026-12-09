@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { matchStored, pinOfStored } from "./pin-match.js";
+import { matchStored, pinOfStored, storedUri } from "./pin-match.js";
 import type { StoredResult } from "./qualification-store.js";
 import type { SyncItem } from "./qualify-sync.js";
 
@@ -192,5 +192,17 @@ describe("each stored entry is compared in its own scheme (the store spec's sect
   it("the pin of a carried-over record states the schemes of its files", () => {
     const r = record([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }]);
     expect(pinOfStored(item, r, "omx-clap-host")?.integrity.files).toEqual([{ path: "amp.so", sha256: sha("e"), scheme: "elf-load/1" }, { path: "manifest.ttl", sha256: sha("c"), scheme: "file/1" }]);
+  });
+});
+
+describe("storedUri — the uri a record\'s plugin has on this machine", () => {
+  it("a CLAP is the installed file and the id, an LV2 its own uri", () => {
+    expect(storedUri(clapItem("/usr/lib/clap"), { format: "clap", uri: "org.x.id" })).toBe("clap:/usr/lib/clap/x.clap#org.x.id");
+    expect(storedUri(lv2Item(["amp.so"]), { format: "lv2", uri: "urn:amp" })).toBe("urn:amp");
+  });
+
+  it("a CLAP item that holds no file has no .clap to name and is refused; an LV2 item needs no file", () => {
+    expect(() => storedUri({ ...clapItem("/usr/lib/clap"), files: [] }, { format: "clap", uri: "org.x.id" })).toThrow(/holds no file/);
+    expect(storedUri(lv2Item([]), { format: "lv2", uri: "urn:amp" })).toBe("urn:amp");
   });
 });

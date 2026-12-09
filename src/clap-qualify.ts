@@ -391,7 +391,11 @@ export function qualifiedPluginOfClapLine(line: ClapQualifyLine, stability?: Plu
   };
 }
 
-/** One line of the prober's stdout, or a {@link ClapQualifyError} saying how it differs. */
+/**
+ * One line of the prober's stdout, or a {@link ClapQualifyError} saying how it differs.
+ * PRE: none (any text; text that is not a prober line is refused by throw, never half-read).
+ * POST: a line whose `uri` is `clapUri(id)` and whose binary sha256 is 64 lowercase hex digits; every other text throws.
+ */
 export function parseClapQualifyLine(text: string): ClapQualifyLine {
   let v: unknown;
   try {

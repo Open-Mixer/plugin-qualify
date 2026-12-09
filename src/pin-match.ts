@@ -58,8 +58,15 @@ function entryIs(f: { readonly path: string; readonly sha256: string; readonly s
 const keyOf = (r: StoredResult): ShadowKey => ({ sha256: r.sha256, format: r.format, uri: r.uri, offer: r.offer, hostClass: r.host_class });
 const idOf = (r: StoredResult): string => [r.layer, r.sha256, r.uri, r.offer, r.host_class].join("\0");
 
-/** The uri a record's plugin has on this machine: the installed `.clap`'s path and the id, or the LV2 uri. */
-export const storedUri = (item: SyncItem, r: Pick<StoredResult, "uri" | "format">): string => pinKeyOf({ format: item.format, id: r.uri }, join(item.root, item.files[0]!));
+/**
+ * The uri a record's plugin has on this machine: the installed `.clap`'s path and the id, or the LV2 uri.
+ * PRE: a CLAP item holds at least one file (its first is the `.clap`); an LV2 item needs none. A CLAP item with none throws.
+ * POST: `pinKeyOf({ format: item.format, id: r.uri }, join(item.root, item.files[0]))`.
+ */
+export function storedUri(item: SyncItem, r: Pick<StoredResult, "uri" | "format">): string {
+  if (item.format === "clap" && item.files[0] === undefined) throw new Error(`${r.uri}: the CLAP item at ${item.root} holds no file, so its pin uri has no .clap to name`);
+  return pinKeyOf({ format: item.format, id: r.uri }, join(item.root, item.files[0] ?? ""));
+}
 
 /**
  * Whether the item is taken from the records the reader gave for it. A record counts only when the files plugin-hostd

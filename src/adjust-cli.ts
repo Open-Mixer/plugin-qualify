@@ -141,7 +141,9 @@ export function installedRootOf(items: readonly SyncItem[], key: ShadowKey, reco
   return item?.root;
 }
 
-/** plugin-hostd's key of a record's plugin: its uri (the installed `.clap`'s path is `root` and the record's relative path) and the digest of the first file of its pin (files sorted by path, as the pin lists them). `undefined` when the record holds no whole pin. */
+/** plugin-hostd's key of a record's plugin: its uri (the installed `.clap`'s path is `root` and the record's relative path) and the digest of the first file of its pin (files sorted by path, as the pin lists them). `undefined` when the record holds no whole pin.
+ * PRE: none (any record; a record without files or layout is answered `undefined`).
+ * POST: `undefined` when the record holds no file or no layout; else `uri` is `pinKeyOf(record.plugin, join(root, record.binary.path))` and `digest` the sha256 of the first file by path order. */
 export function historyKeyOf(record: QualificationRecord, root: string): { readonly uri: string; readonly digest: string } | undefined {
   const files = [...record.binary.files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   if (files.length === 0 || record.binary.layout === undefined) return undefined;

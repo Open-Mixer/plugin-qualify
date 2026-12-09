@@ -321,6 +321,9 @@ const channels = (ports: readonly ClapScanPort[]): number => ports.reduce((n, p)
  * The rows for every plugin the scanner created. A hidden or read-only parameter is not a
  * control anyone may set, so it is not offered as one. Nothing here claims a qualification:
  * the `clap` measurement stays absent, which the verdict reads as `unknown`.
+ * PRE: none (a file of the document that holds no plugins is skipped).
+ * POST: one row per plugin of the document, in order, keyed `clapUri(id)`, format `clap`, `binaryPath` the resolved file; a
+ * hidden or read-only parameter is not in its `params`.
  */
 export function clapScanDescriptors(doc: ClapScanDocument): ClapDescriptorRow[] {
   const rows: ClapDescriptorRow[] = [];
@@ -420,6 +423,13 @@ function scan(target: string, options: ClapLoaderOptions): ClapScanDocument {
   return parseClapScan(r.stdout);
 }
 
+/**
+ * The loader of the CLAP format. `resolve` answers a `urn:clap:<id>` target as itself (no whitespace in the id), `undefined` for a
+ * path that does not exist, is a file that is no `.clap` or a directory holding none, else one target per plugin the scanner finds.
+ * PRE: none (every option has a default).
+ * POST: `format` is `clap`; `resolve` returns a target whose `uri` is the row's `clapUri` for each scanned plugin, with its bundle,
+ * binary and resource hints; a scanner that fails throws {@link ClapScanError}.
+ */
 export function clapLoader(options: ClapLoaderOptions = {}): PluginLoader {
   return {
     format: "clap",

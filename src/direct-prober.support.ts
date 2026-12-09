@@ -126,6 +126,9 @@ export interface ClapQualifyPass {
  * only that plugin), and judge each line under every host profile, from the run that offered that
  * profile's extensions. A target without a binary path (a bare `urn:clap:` id) has nothing to load
  * and is a failure, never a pass.
+ * PRE: none (a target that cannot be measured is a failure row, not a throw; only a non-prober error is rethrown).
+ * POST: each target is either measured, giving a document and a verdict per profile, or listed in `failures` with its problem and
+ * given an `unknown`, unmeasured verdict per profile.
  */
 export function qualifyClapTargets(
   targets: readonly PluginTarget[],

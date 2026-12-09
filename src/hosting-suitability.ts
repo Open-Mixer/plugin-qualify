@@ -109,8 +109,8 @@ export function isClapUri(uri: string): boolean {
 
 /**
  * The catalog key of the CLAP whose descriptor id is `id`. The ONE writer of the grammar.
- * @pre `id` is a `clap_plugin_descriptor.id` (no `urn:clap:` prefix).
- * @post `clapIdOf(clapUri(id)) === id`.
+ * PRE: none (`id` is a `clap_plugin_descriptor.id`, without the `urn:clap:` prefix; any string is prefixed as it is).
+ * POST: `clapIdOf(clapUri(id)) === id`.
  */
 export function clapUri(id: string): string {
   return `${CLAP_URI_PREFIX}${id}`;
@@ -119,7 +119,8 @@ export function clapUri(id: string): string {
 /**
  * The descriptor id a CLAP catalog key names; `undefined` for a key of another format.
  * The ONE reader of the grammar.
- * @post defined exactly when `isClapUri(uri)`.
+ * PRE: none (any string).
+ * POST: defined exactly when `isClapUri(uri)`.
  */
 export function clapIdOf(uri: string): string | undefined {
   return isClapUri(uri) ? uri.slice(CLAP_URI_PREFIX.length) : undefined;
@@ -127,7 +128,8 @@ export function clapIdOf(uri: string): string | undefined {
 
 /**
  * The catalog uri of a plugin by its declared format: a CLAP's `urn:clap:<id>`, an LV2's own uri.
- * @post `isClapUri(result)` when `plugin.format === "clap"`.
+ * PRE: none (any format; a format other than `clap` keeps its id).
+ * POST: `clapUri(plugin.id)` when `plugin.format === "clap"`, else `plugin.id`.
  */
 export function pluginUri(plugin: { readonly format: string; readonly id: string }): string {
   return plugin.format === "clap" ? clapUri(plugin.id) : plugin.id;

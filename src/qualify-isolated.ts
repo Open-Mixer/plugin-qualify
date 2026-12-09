@@ -134,6 +134,9 @@ export function owesIsolated(record: QualificationRecord): boolean {
 /**
  * The pin a record can give back to a plugin whose state lost it: the bytes the probe pinned, and the word of a decided
  * isolated step (`isolated` or `refused`). `undefined` when the record holds no whole pin or the step decided nothing.
+ * PRE: none (a record with no isolated step, a step not run, or no whole pin is answered `undefined`).
+ * POST: `undefined` as said; else an entry keyed `pinKeyOf(record.plugin, join(root, record.binary.path))` over the files sorted by
+ * path and the layout, whose verdict word follows the step as `pinAfterStep` gives it.
  */
 export function pinFromRecord(record: QualificationRecord, root: string): PinEntry | undefined {
   const step = record.run?.steps.find((s) => s.step === RUN_STEP.isolated);

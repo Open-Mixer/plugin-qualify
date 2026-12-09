@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * ONE OWNER OF THE `urn:clap:` GRAMMAR AND OF THE PIN KEY (#291; openmixer-ops audits 2026-12-07 and 2026-12-09).
+ * ONE OWNER OF THE `urn:clap:` GRAMMAR AND OF THE PIN KEY (#291).
  *
- * The 2026-12-07 audit counted 13 hand copies of `urn:clap:<id>` in this package's sources and four copies of the
+ * An audit on 2026-12-07 counted 13 hand copies of `urn:clap:<id>` in this package's sources and four copies of the
  * pin-key ternary `format === "clap" ? <clap key> : <id>`. The grammar now has one writer and one reader
  * (`clapUri`/`clapIdOf`/`pluginUri` in hosting-suitability.ts) and the pin key one function (`pinKeyOf` in
  * pins-file.ts). This file holds the count at zero: a new string literal of the prefix, or a new ternary choosing
