@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * The directories the sync scans, as plugin-hostd searches them (plugin-qualify#9). One definition of the search path:
+ * The directories the sync scans, as plugin-hostd searches them (plugin-qualification#9). One definition of the search path:
  * the daemon's, which `plugin-hostd --search-path [-c <file>]` prints from the code it searches with (plugin-hostd 0.20.3
  * and later). This module never works the lists out itself: it runs the daemon on its settings file and reads the
  * `lv2` and `clap` lines, and where each list came from (`file`, `env` or `default`).

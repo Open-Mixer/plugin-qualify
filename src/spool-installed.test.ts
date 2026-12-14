@@ -46,7 +46,7 @@ describe("every package.json command is a command of both packages", () => {
   });
 
   it.each(BIN)("%s: the spec's file list names the command and its page", (cmd) => {
-    const spec = read("packaging/plugin-qualify.spec");
+    const spec = read("packaging/plugin-qualification.spec");
     expect(spec).toContain(`\n%{_bindir}/${cmd}\n`);
     expect(spec).toContain(`\n%{_mandir}/man1/${cmd}.1*\n`);
   });
@@ -61,7 +61,7 @@ describe("the spool runs as a user service", () => {
   });
 
   it("the RPM installs it at 0644 into the user unit directory, restates the mode, and presets it", () => {
-    const spec = read("packaging/plugin-qualify.spec");
+    const spec = read("packaging/plugin-qualification.spec");
     expect(spec).toMatch(new RegExp(`install -D -m 0644 packaging/systemd/${UNIT} %\\{buildroot\\}%\\{_userunitdir\\}/${UNIT}`));
     expect(spec).toContain(`\n%attr(0644,root,root) %{_userunitdir}/${UNIT}\n`);
     expect(spec).toContain(`%systemd_user_post ${UNIT}`);
@@ -73,8 +73,8 @@ describe("the spool runs as a user service", () => {
     const rules = read("debian/rules");
     expect(rules).toContain(`install -D -m 0644 packaging/systemd/${UNIT} $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user/${UNIT}`);
     expect(rules).toContain("$(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user-preset/80-plugin-qualify.preset");
-    expect(read("debian/plugin-qualify.postinst")).toContain(`deb-systemd-helper --user enable ${UNIT}`);
-    expect(read("debian/plugin-qualify.postrm")).toContain(`deb-systemd-helper --user purge ${UNIT}`);
+    expect(read("debian/plugin-qualification.postinst")).toContain(`deb-systemd-helper --user enable ${UNIT}`);
+    expect(read("debian/plugin-qualification.postrm")).toContain(`deb-systemd-helper --user purge ${UNIT}`);
   });
 
   it("the user preset enables it", () => {
@@ -98,7 +98,7 @@ describe("the spool also has a system unit, installed and not enabled (#241)", (
   });
 
   it("the RPM installs and lists it in the system unit directory, at 0644", () => {
-    const spec = read("packaging/plugin-qualify.spec");
+    const spec = read("packaging/plugin-qualification.spec");
     expect(spec).toMatch(new RegExp(`install -m 0644 packaging/systemd/${SYS} %\\{buildroot\\}%\\{_unitdir\\}/`));
     expect(spec).toContain(`\n%attr(0644,root,root) %{_unitdir}/${SYS}\n`);
   });
@@ -110,7 +110,7 @@ describe("the spool also has a system unit, installed and not enabled (#241)", (
   it("neither package enables it: no preset enables it, the system preset disables it, no scriptlet enables it", () => {
     expect(read("packaging/systemd/80-plugin-qualify.preset")).toMatch(new RegExp(`^disable ${SYS.replace(/\./g, "\\.")}$`, "m"));
     expect(read("packaging/systemd/80-plugin-qualify-user.preset")).not.toContain("system");
-    for (const f of ["debian/plugin-qualify.postinst", "packaging/plugin-qualify.spec"]) expect(enablingLines(read(f), SYS)).toEqual([]);
+    for (const f of ["debian/plugin-qualification.postinst", "packaging/plugin-qualification.spec"]) expect(enablingLines(read(f), SYS)).toEqual([]);
   });
 
   it("what enables a unit is a scriptlet's command, not the changelog's or a comment's words about it", () => {

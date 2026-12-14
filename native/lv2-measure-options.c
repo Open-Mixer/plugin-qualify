@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <omxcontract/omx_json_write.h>
+#include <omx_json_write.h>
 
 const char *const LV2_MEASURE_FEATURE_NAMES[OMX_LV2_FEATURE_KINDS] = {
   [OMX_LV2_F_MAP] = "map",
@@ -141,7 +141,7 @@ int lv2_measure_option_parse(struct lv2_measure_options *o, int argc, char **arg
   return 1;
 }
 
-/* a JSON string literal (NULL as ""), spelled by omx-contract's one writer (<omxcontract/omx_json_write.h>) */
+/* a JSON string literal (NULL as ""), spelled by omx-contract's one writer (<omx_json_write.h>) */
 static void json_text(FILE *out, const char *s) {
   omx_json_write_string(out, s ? s : "");
 }

@@ -38,7 +38,7 @@ export function searchPathClause(lv2: readonly string[], clap: readonly string[]
 const PATH_FLAGS = { "--lv2-path": "lv2", "--lv2-extra": "lv2", "--clap-path": "clap", "--clap-extra": "clap" } as const;
 
 /**
- * A fixture's sync flags with the search path flags of before plugin-qualify#9 taken out, and the search path they
+ * A fixture's sync flags with the search path flags of before plugin-qualification#9 taken out, and the search path they
  * named as a plugin-hostd --search-path stand-in: the LV2 list is --lv2-path then --lv2-extra, the CLAP one --clap-path
  * then --clap-extra.
  */

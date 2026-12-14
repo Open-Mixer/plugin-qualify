@@ -295,7 +295,7 @@ describe("readIntegrity — a pin is whole or absent, never partly read", () => 
   });
 });
 
-describe("a pinned file states the scheme of its digest (plugin-qualify#224)", () => {
+describe("a pinned file states the scheme of its digest (plugin-qualification#224)", () => {
   const A = "a".repeat(64);
   const layout = { scheme: "omx-layout/1", sha256: "b".repeat(64) };
   const read = (files: object[]) => readIntegrity({ version: "1", files, layout });

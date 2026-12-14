@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> */
-/* The isolated step's signal (plugin-qualify#249): a sine into every audio input of a JACK client, notes held on its MIDI
+/* The isolated step's signal (plugin-qualification#249): a sine into every audio input of a JACK client, notes held on its MIDI
  * inputs for an instrument, and what comes out of its audio outputs over a window, read from before the first note. The
  * notes start once the links are made, which an instrument needs to hear them, and walk a wide range of keys across the
  * window, each held: a drum kit answers only its mapped keys, and a patch slow to start is never restarted:

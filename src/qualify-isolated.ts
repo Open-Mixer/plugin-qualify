@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The steps of one plugin's pass, and the last of them: `verdict=isolated` means the plugin was seen running alone in a
- * worker of its own (plugin-qualify#249). A plugin the RT-safety step finds unsafe takes the isolated step in the same
+ * worker of its own (plugin-qualification#249). A plugin the RT-safety step finds unsafe takes the isolated step in the same
  * pass, and so does one that crashed or hung in the probe. The step runs on a private JACK server at the host's rate and
  * quantum, under a plugin-hostd of its own: the plugin is added alone, `worker_list` must show it alone, and a sine plays
  * through it for a window. Only a plugin that was added, stayed alive and gave finite, non-silent output is isolated. A

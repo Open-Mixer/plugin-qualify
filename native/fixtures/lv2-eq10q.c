@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * Two fixtures shaped like the EQ10Q family (plugin-qualify#27): a mono pass-through with ports
+ * Two fixtures shaped like the EQ10Q family (plugin-qualification#27): a mono pass-through with ports
  * its own TTL misdeclares, so the scanner's descriptor mapping is exercised on the real shapes
  * found in the field, not an invented one.
  *

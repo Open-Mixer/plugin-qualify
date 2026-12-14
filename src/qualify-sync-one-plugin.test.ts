@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * `plugin-qualify-sync --plugin <target>`: one plugin, never a scan (omx-panel docs/descriptions-store.md, sections 7, 11
- * and 13 lane 6; plugin-qualify#151). Two `.clap` files lie on the search path; `--plugin A` gives A a record, a pin and a
+ * and 13 lane 6; plugin-qualification#151). Two `.clap` files lie on the search path; `--plugin A` gives A a record, a pin and a
  * descriptor and B none, under the same lock a scan takes. `--under-load` (plugin-hostd's ask, while the engine plays)
  * marks the run with the qualify domain's run condition `measured-under-load`: its figures never reach the store as a
  * quiet machine's, so the planner reads the plugin's cost as unknown, and the next idle scan measures it again whole.

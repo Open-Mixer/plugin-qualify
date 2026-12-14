@@ -3,7 +3,7 @@
 /**
  * A pin written before plugin-qualify 0.17.3 holds an LV2's binary, plugin TTL and manifest, not the preset files its
  * manifest names; plugin-hostd 0.15.0 checks those too, and answers -509 until the plugin is qualified again
- * (plugin-qualify#239). refreshPins brings every pin's files up to the ones plugin-hostd names, measuring nothing and
+ * (plugin-qualification#239). refreshPins brings every pin's files up to the ones plugin-hostd names, measuring nothing and
  * keeping the verdict when no file both lists hold changed. Arms: the refresh itself with a stand-in --pin-files; the
  * --refresh-pins run writing the pin file; and the real plugin-hostd refusing the old pin (-509) and adding the
  * refreshed one, which needs PLUGIN_HOSTD and PLUGIN_HOSTD_FAKE_HOST and skips visibly without them off CI.
@@ -135,7 +135,7 @@ describe("refreshPins: a pin from before 0.17.3, brought up to plugin-hostd's fi
     expect(logs).toEqual([`${URI}: pin files refreshed, presets.ttl added`]);
   });
 
-  it("says why a pin was not refreshed when plugin-hostd cannot name its files (plugin-qualify#316)", () => {
+  it("says why a pin was not refreshed when plugin-hostd cannot name its files (plugin-qualification#316)", () => {
     const dir = bundle("refresh-silent");
     const logs: string[] = [];
     const before = stateOf(dir, oldPin(dir));
@@ -200,7 +200,7 @@ let live: string | undefined;
 const liveBundle = (): string => (live ??= bundle("refresh-e", LIVE_LV2));
 
 describe("plugin-hostd on a pin from before 0.17.3, and on the same pin refreshed", () => {
-  it("is given an LV2 path that names the plugin in its bundle alone (plugin-qualify#50)", () => {
+  it("is given an LV2 path that names the plugin in its bundle alone (plugin-qualification#50)", () => {
     // the arms above leave bundles naming the same plugin, refresh-b's with its binary rewritten: a daemon that met
     // that one first collected other files than the pin's, refreshPins kept the old pin, and the add answered -509
     const dir = liveBundle();

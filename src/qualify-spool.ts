@@ -8,7 +8,7 @@
  * - ISOLATED: the check is started under `taskset` on the cpus the console's audio threads do NOT hold, at SCHED_IDLE
  *   (`chrt -i`) and idle io (`ionice -c 3`), never in a worker. The audio cpus are the console's own declaration
  *   (`/console/rt-split` facts: the driver's cpu and every worker's); on a host with no console (a Zynthian) they are
- *   the `audio_cpus` setting of qualify.conf, a cpu list the integrator writes (plugin-qualify#239); when neither is
+ *   the `audio_cpus` setting of qualify.conf, a cpu list the integrator writes (plugin-qualification#239); when neither is
  *   known the check is not run, said, and left for the next pass.
  * - THE VERDICT GOES INTO THE STORE (the owner's ruling of 2026-11-28, plugin-hostd's spec of that day): the check is
  *   `plugin-qualify-sync --plugin <uri>`, the one-plugin qualification, which puts the plugin's record into the

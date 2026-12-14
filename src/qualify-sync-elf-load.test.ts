@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The sync compares each stored entry in its own scheme and carries a record of whole files' digests over to plugin-db's
- * `elf-load/1` when the installed files are the very ones it was measured on (plugin-qualify#224; the qualification store spec's
+ * `elf-load/1` when the installed files are the very ones it was measured on (plugin-qualification#224; the qualification store spec's
  * sections 3.8 and 3.9; owner rulings 2026-11-28/30: pins are the loaded segments, migrate, keep old, measure nothing).
  *
  * The files are ELF files (a minimal one written here: one PT_LOAD segment, then bytes the loader never maps), digested by the

@@ -6,7 +6,7 @@
  * each cell a Pi runs, and puts the block in the record; every other figure stays as it was, and `--rejudge` reads it.
  *
  * Each cell has a private JACK server of its own (`jackd -d dummy`, the rate and quantum on its command line), so that the
- * run can never reach the device's live server (plugin-qualify#187), and each run a fresh host, its time limited by
+ * run can never reach the device's live server (plugin-qualification#187), and each run a fresh host, its time limited by
  * `budget_s` a command and its address space by the limit of a direct spawn. A crash or a timeout is the plugin's recorded
  * outcome. A pass does not start without the versions of the hosts it runs, or without a private server: nothing it could
  * write would say what it measured. A plugin is finished when its block was taken at these host versions at every cell,

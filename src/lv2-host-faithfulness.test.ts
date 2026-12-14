@@ -11,7 +11,7 @@
  *   patch-gain      its parameter is patch:writable only (JUCE 8)
  *   wide-gain       a control port 1/64 .. 64 (Calf's gains)
  *   banner          prints on stdout while it instantiates (Guitarix)
- *   stepped         an lv2:integer port and an lv2:toggled port, and aborts on a value between (ZamVerb, plugin-qualify#29)
+ *   stepped         an lv2:integer port and an lv2:toggled port, and aborts on a value between (ZamVerb, plugin-qualification#29)
  *
  * On CI a missing build is a failure; elsewhere the tests skip, saying how to build.
  */
@@ -27,7 +27,7 @@ const BUILD = join(NATIVE, "build");
 const MEASURE = join(BUILD, "lv2_measure");
 const BUNDLES = join(BUILD, "fixtures", "lv2");
 const BUILT = [MEASURE, join(BUNDLES, "host-faithfulness.lv2", "host-faithfulness.so")].every((p) => existsSync(p));
-/** The directory holding omxcontract/: the installed omx-contract-devel's, else the one `make -C native deps` fetched. */
+/** The directory holding : the installed omx-contract-devel's, else the one `make -C native deps` fetched. */
 function contractInclude(): string {
   const pc = spawnSync("pkg-config", ["--variable=includedir", "omx-contract"], { encoding: "utf8" });
   const installed = pc.status === 0 ? pc.stdout.trim() : "";
@@ -73,7 +73,7 @@ function live(name: string, body: () => void, timeout?: number): void {
 describe("the measuring host against the faithfulness fixtures", () => {
   // ZamVerb reloads and resamples its impulse response for every value its integer room port takes: swept as a float
   // through 2.37, 2.41, ... it reloaded on almost every block and the 96 and 192 kHz runs hit the wall clock
-  // (plugin-qualify#29). A real host sends an integer port integers and a toggled port 0 or 1, and so does the measurer.
+  // (plugin-qualification#29). A real host sends an integer port integers and a toggled port 0 or 1, and so does the measurer.
   live("sweeps an lv2:integer port through integers and an lv2:toggled port through 0 and 1, never between", () => {
     const r = spawnSync(MEASURE, [URN("stepped"), "48000", "256", "2", "2"], {
       encoding: "utf8",

@@ -370,7 +370,7 @@ class Scanner:
         # a DECLARED fact like the comment above, read off the bundle and judged against the params
         # just read. Always present on a scanned plugin — `[]` is "ships none", never "not read".
         out["presets"] = read_presets(self.w, plugin, params)
-        # a plugin the scan refuses to describe stays listed, with its code, args and sentence (plugin-qualify#27)
+        # a plugin the scan refuses to describe stays listed, with its code, args and sentence (plugin-qualification#27)
         refusal = self.port_refusal(plugin)
         if refusal is not None:
             out["refused"] = {"code": refusal.code, "args": refusal.code_args, "text": refusal.problem}
@@ -392,7 +392,7 @@ class Scanner:
     def designation_meaning(self, port):
         """The meaning an lv2:designation names, else `unknown`: with no designation, and with one the contract has no
         word for (lv2:freeWheeling, port-groups#center). Never absent: the schema requires a meaning, and an absent one
-        refused the whole plugin (Pianoteq 9, plugin-qualify#284)."""
+        refused the whole plugin (Pianoteq 9, plugin-qualification#284)."""
         for d in (str(d) for d in each(port.get_value(self.u[LV2 + "designation"]))):
             if d in designated_meanings():
                 return designated_meanings()[d]
@@ -454,7 +454,7 @@ class Scanner:
             c["group"] = group
         meaning = self.designation_meaning(port)
         # a toggle named bypass with no designation of its own is the plugin's bypass (EQ10Q's eq1qm..eq10qm): a
-        # panel leaves it to the header, which draws one bypass per panel (plugin-qualify#27)
+        # panel leaves it to the header, which draws one bypass per panel (plugin-qualification#27)
         if c["kind"] == "toggle" and sym.lower() == "bypass" and meaning == "unknown":
             meaning = "bypass"
         c["meaning"] = meaning
@@ -676,7 +676,7 @@ def annotate(catalog, scanner):
 def exit_status(written, refused):
     """The run's exit status: 0 while anything was described, refusals beside it named on stderr and in the catalog
     (`refused`); 2 only when something was refused and nothing written. One refused plugin never hides the others: the
-    console's installed-instrument scan read exit 2 as "no instrument at all" (plugin-qualify#284)."""
+    console's installed-instrument scan read exit 2 as "no instrument at all" (plugin-qualification#284)."""
     return 2 if refused and not written else 0
 
 

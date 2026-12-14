@@ -27,7 +27,7 @@
  *   the audio thread arms: the LV2 twin of worker-allocates.clap (D20, #53).
  * keeps-memory.lv2: built with -DFIXTURE_KEEPS_MB, instantiate() takes that many MiB, touched, and NEVER gives them
  * back, not at cleanup either: what Surge XT's loaded content does to a process that makes instance after instance
- * (plugin-qualify#28), so a measurer that runs every pass in one process grows by that much per instance. */
+ * (plugin-qualification#28), so a measurer that runs every pass in one process grows by that much per instance. */
 #if defined FIXTURE_KEEPS_MB
 #define FIXTURE_URI "urn:plugin-qualify:fixture:lv2-keeps-memory"
 #elif defined FIXTURE_LEAKS_KB

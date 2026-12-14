@@ -67,7 +67,7 @@ describe("the package publishes the descriptor directory world-readable (#221)",
   });
 
   it("the rpm and the deb install the tmpfiles file", () => {
-    expect(read("packaging", "plugin-qualify.spec")).toContain("%{_tmpfilesdir}/plugin-qualify.conf");
+    expect(read("packaging", "plugin-qualification.spec")).toContain("%{_tmpfilesdir}/plugin-qualify.conf");
     expect(read("debian", "rules")).toContain("usr/lib/tmpfiles.d/plugin-qualify.conf");
   });
 });

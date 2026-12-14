@@ -11,7 +11,7 @@ A Zynthian plays three kinds of sound source that are not plugins: ZynAddSubFX, 
 Zynthian service starts and wires with JACK, not a `.so` a host loads. plugin-qualify's sweep finds every
 `.clap` and every LV2 plugin on the search paths and measures each in the probe runner's child; a program
 has no `instantiate`, no `process()` the interposer can watch, no pin plugin-hostd could hold, and no place
-in plugin-hostd's chain. The Pi sweep of 2026-12-02 (`plugin-qualify#242`) counted 1 425 plugins and
+in plugin-hostd's chain. The Pi sweep of 2026-12-02 (`plugin-qualification#242`) counted 1 425 plugins and
 these engines nowhere, correctly: they are not what the store describes.
 
 Two of them exist as plugins too. FluidSynth plays through the FluidPlug LV2 bundles (25 soundfont
@@ -48,7 +48,7 @@ exactly these numbers for the strip set, Pianoteq and Surge XT, measured by the 
    can spawn any child under the wall clock, RLIMIT_DATA and the cgroup; the child here is the engine
    with a JACK client and a MIDI feed, as `tools/isolated-step.mjs` does for a plugin alone in a worker),
    and `verdicts: []`, since no host decides anything from it. The store's writer refuses an unknown
-   `format` word by name (`word-unknown`), so this needs one word added to the plugin-db-qualification
+   `format` word by name (`word-unknown`), so this needs one word added to the plugin-qualification-db
    contract (`format` values) and the console's reader ignoring a format it does not host. Cost: a word,
    a 200-line measuring tool, one record kind the planner never reads.
 
@@ -77,4 +77,4 @@ them one cell under 240 s, and a load that ends is then measured whole.
 ## Not decided here
 
 - Whether Zynthian's engine manager should read the store at all (owner's, with the maintainer).
-- The `program` format word, which belongs to plugin-db-qualification's contract, not to this repo.
+- The `program` format word, which belongs to plugin-qualification-db's contract, not to this repo.

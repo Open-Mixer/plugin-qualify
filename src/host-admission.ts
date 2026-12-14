@@ -29,7 +29,7 @@ export function admittedHostOf(profile: HostProfile): AdmittedHost | undefined {
 
 /**
  * plugin-hostd's LV2 adapter, omx-clap-host: an LV2 plugin is run under it once, as under mod-host, and the record
- * carries the outcome as its own step (plugin-qualify#223). The run decides the omx-clap-host verdict of an LV2
+ * carries the outcome as its own step (plugin-qualification#223). The run decides the omx-clap-host verdict of an LV2
  * plugin, the isolated tier, as a mod-host run decides mod-host's; a CLAP plugin's stays the measurement.
  */
 export const ADAPTER_HOST = "omx-clap-host";
@@ -185,7 +185,7 @@ const PRIVATE_SERVER_PREFIX = "omx-qualify-";
 
 /**
  * What a JACK client started from this environment could reach now, as one line, read from the file system and starting
- * nothing (plugin-qualify#264): the server JACK_DEFAULT_SERVER names, every JACK2 server's socket directory under /dev/shm
+ * nothing (plugin-qualification#264): the server JACK_DEFAULT_SERVER names, every JACK2 server's socket directory under /dev/shm
  * (`jack_<name>_<uid>_<n>`, the private ones of this tool left out), and every PipeWire socket in the runtime directories a
  * PipeWire JACK client looks in (PIPEWIRE_RUNTIME_DIR, XDG_RUNTIME_DIR, /run/pipewire). A plugin left unmeasured for
  * {@link NO_JACK_SERVER} is measured again only when this line changes: a server appeared, or the client's settings moved.
@@ -285,7 +285,7 @@ export const MOD_HOST_ADMISSION_MS = 30000;
 
 /**
  * The runs of one plugin under the installed hosts. `env` is the environment each host starts with: its `LV2_PATH`
- * must be the device's LV2 directories, the ones the host sees in use (plugin-qualify#224: a mod-host started with no
+ * must be the device's LV2 directories, the ones the host sees in use (plugin-qualification#224: a mod-host started with no
  * `LV2_PATH` sees only lilv's defaults and answers -101 for a plugin it runs every day).
  */
 export interface AdmissionRuns {
@@ -344,7 +344,7 @@ export function admitPlugin(
   }
 }
 
-/** The run of an LV2 plugin under plugin-hostd's LV2 adapter, `undefined` when the runs have none (plugin-qualify#223). */
+/** The run of an LV2 plugin under plugin-hostd's LV2 adapter, `undefined` when the runs have none (plugin-qualification#223). */
 export function admitUnderAdapter(
   uri: string,
   runs: AdmissionRuns = SPAWNED_ADMISSIONS,

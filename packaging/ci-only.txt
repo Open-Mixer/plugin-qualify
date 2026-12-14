@@ -10,4 +10,4 @@ omx-clap-host-tests             the sync's test chains plugins in a real worker 
 omx-contract-devel              the container tests compile against omx-contract's C headers and its installer
 omx-contract-data               the container tests and the catalogs job read the language list and the standard words
 omx-clap-contract               the store's writer checks a record's words against every installed domain (container tests)
-plugin-qualification-records    the release's Debian install check syncs from the records package's store base
+plugin-qualification-db-base    the release's Debian install check syncs from the records package's store base

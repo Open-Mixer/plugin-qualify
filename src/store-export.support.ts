@@ -3,7 +3,7 @@
 /**
  * What the qualification store holds of a record, as its reader exports it (`query --json --records`), built from a record
  * and its probe output by a test helper that follows the column map of the store's writer
- * (`plugin-db-qualification:tools/qualification_db.py`, `_record()` and `_cell()` at aee1ffda4): a leaf with no column is not in the export, a sentence is not in the export, and
+ * (`plugin-qualification-db:tools/qualification_db.py`, `_record()` and `_cell()` at aee1ffda4): a leaf with no column is not in the export, a sentence is not in the export, and
  * a CLAP record's `hostExtensions` is the probe output's `offer.clapExtensions`. The store is the reader repository's; this
  * is the stand-in the row judge's proofs run on until its reader answers (`StoredRecord` is the wrapper section 6 documents).
  *

@@ -81,12 +81,12 @@ describe("the package wiring", () => {
   });
 
   it("postinst scans on triggered and debian/rules installs the script where postinst calls it", () => {
-    expect(read("debian/plugin-qualify.postinst")).toMatch(/"\$1" = "triggered" \]; then\n\t\/usr\/lib\/plugin-qualify\/trigger-scan\n/);
+    expect(read("debian/plugin-qualification.postinst")).toMatch(/"\$1" = "triggered" \]; then\n\t\/usr\/lib\/plugin-qualify\/trigger-scan\n/);
     expect(read("debian/rules")).toContain("packaging/trigger-scan.sh $(CURDIR)/debian/plugin-qualify/usr/lib/plugin-qualify/trigger-scan");
   });
 
   it("the rpm file triggers cover the same folders, on install and on removal, and the script ships", () => {
-    const spec = read("packaging/plugin-qualify.spec");
+    const spec = read("packaging/plugin-qualification.spec");
     for (const kind of ["transfiletriggerin", "transfiletriggerpostun"]) {
       expect(spec).toContain(`%${kind} -- ${FOLDERS.join(" ")}\n%{_libexecdir}/%{name}/trigger-scan\n`);
     }

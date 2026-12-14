@@ -88,7 +88,7 @@ export const SYNC_SETTINGS: readonly SyncSetting[] = [
   { key: "host_class", meaning: "the machine class the stored records are read and written for (a word of the store: rpi5, x86-64)", default: "the board's own from the device tree (rpi5 on a Raspberry Pi 5), else none" },
 ];
 
-/** The search path settings that moved to plugin-hostd's settings file (plugin-qualify#9): refused here, with where they went. */
+/** The search path settings that moved to plugin-hostd's settings file (plugin-qualification#9): refused here, with where they went. */
 export const MOVED_TO_HOSTD = ["lv2_path", "lv2_extra", "clap_path", "clap_extra"] as const;
 
 const movedText = (key: string): string =>
@@ -610,14 +610,14 @@ export function machineReason(p: Pick<SyncPlugin, "outcome" | "code" | "detail">
 /**
  * What a measurement left unmeasured for want of a JACK server needs, as one line: the sync's version (an upgrade is an
  * install event) and the JACK servers a client could reach ({@link jackServersSeen}). Read from the file system, starting
- * nothing (plugin-qualify#264).
+ * nothing (plugin-qualification#264).
  */
 export function machinePrecondition(env: Readonly<Record<string, string | undefined>>): string {
   return `plugin-qualify ${VERSION} ${jackServersSeen(env)}`;
 }
 
 /**
- * The reason of the machine a recorded entry is measured again for, or `undefined` when it is not (#192, plugin-qualify#264).
+ * The reason of the machine a recorded entry is measured again for, or `undefined` when it is not (#192, plugin-qualification#264).
  * An errno or a measurement that wrote no document is retried by the next run; a plugin left unmeasured for want of a JACK
  * server is retried only when what it needs changed since (`now()`, {@link machinePrecondition}, read at most once): an entry
  * that recorded no precondition (a state of 0.23.6 and before) is retried once, and records it.
@@ -729,7 +729,7 @@ export interface SyncEntry {
   /**
    * For an item the machine left unmeasured for want of a JACK server ({@link NO_JACK_SERVER}): what a JACK client could
    * reach then, and the sync's version ({@link machinePrecondition}). It is measured again only when that line changes
-   * (plugin-qualify#264), never on every pass.
+   * (plugin-qualification#264), never on every pass.
    */
   readonly unmeasuredWhile?: string;
 }
@@ -818,13 +818,13 @@ export interface SyncContext {
 }
 
 /**
- * The pin of a judged run with the files plugin-hostd collects for its plugin (plugin-qualify#228): the probe's list is
+ * The pin of a judged run with the files plugin-hostd collects for its plugin (plugin-qualification#228): the probe's list is
  * the probe's view, and an add checks the daemon's, so a pin holds the daemon's. No pin when plugin-hostd cannot name
  * them; the plugin is then pinned on its first add (pin_mode first-use), and the log says why.
  *
  * Pre: `binary` is the record's `binary.path` in the store's form (relative to the item's root, as the pin writes it), or
  * undefined where no record names it. Post: a pin returned holds `binary` among its files whenever `binary` is given: a
- * list without it pins no code and its record is refused by the store (`binary-not-in-files`, plugin-qualify#274), so it
+ * list without it pins no code and its record is refused by the store (`binary-not-in-files`, plugin-qualification#274), so it
  * is no pin of the plugin (`qualify.pin.hostd-no-binary`), the same as a list plugin-hostd cannot name.
  */
 export function withHostdFiles(
@@ -851,7 +851,7 @@ const noBinary = (binary: string): ReasonText => ({ code: TEXT_CODE.pinHostdNoBi
 
 /**
  * Every pin of the state with the files plugin-hostd collects for its plugin now, measured again by nothing
- * (plugin-qualify#239). A pin written before plugin-qualify 0.17.3 holds the probe's view of an LV2 (binary, plugin
+ * (plugin-qualification#239). A pin written before plugin-qualify 0.17.3 holds the probe's view of an LV2 (binary, plugin
  * TTL, manifest) and not the preset files plugin-hostd 0.15.0 also checks, so its add answers -509 until the plugin
  * is qualified again: hours on a device with hundreds. The new list replaces the old one when no file both lists
  * hold changed its hash, so the verdict stands for the same bytes; a changed file is the sync's to measure again,
@@ -1042,7 +1042,7 @@ const INSTANTIATE_STEP = "instantiate";
  * Whether a pass saw the plugin only loading: every cell of every run timed out, no run reached its `instantiate` step and no
  * run's child made an instance (`instantiated`, its mark: the runner writes `instantiate` from the child's last line, which a
  * child killed at the deadline never prints, so a plugin that hangs in process() after it was made has no `instantiate` step
- * either; plugin-qualify#245). A pass with no run (a failure before the runner) is not that; nor is a timeout of a plugin that
+ * either; plugin-qualification#245). A pass with no run (a failure before the runner) is not that; nor is a timeout of a plugin that
  * did instantiate, which is the plugin's.
  */
 export function timedOutLoading(runs: readonly { readonly judgment: Pick<Judgment, "output">; readonly instantiated?: boolean }[]): boolean {
@@ -1216,7 +1216,7 @@ export function isolatedPass(ctx: SyncContext, state: SyncState): { readonly sta
         }
         ctx.log(`${p.uri}: isolated step ${done.step.result}${done.step.code === undefined ? "" : ` (${done.step.code})`}`);
         // a plugin the state holds no pin for is pinned from the record the step now completes: the bytes it names and the word
-        // the step earned (plugin-qualify#316: 38 plugins read hosting.memory.unmeasured and had none)
+        // the step earned (plugin-qualification#316: 38 plugins read hosting.memory.unmeasured and had none)
         const pin = p.pin !== undefined ? pinAfterStep(p.pin, done.step) : withHostdFiles(ctx, pinFromRecordWithPool(done.record, entry.root), done.record.binary.path);
         const { pin: _pin, code: _code, ...rest } = p;
         if (done.step.result === ISOLATED_RESULT.isolated) {
@@ -1610,7 +1610,7 @@ export interface SyncSummary {
   /** The plugins taken from the distributed records, not measured. */
   readonly distributed: number;
   readonly seconds: number;
-  /** The pins whose files were refreshed from plugin-hostd without a measurement (plugin-qualify#239). */
+  /** The pins whose files were refreshed from plugin-hostd without a measurement (plugin-qualification#239). */
   readonly refreshed?: number;
   /** `--rejudge`: the records whose verdicts changed, the ones that stood, and the ones that owe a measurement. */
   readonly rejudge?: { readonly changed: number; readonly unchanged: number; readonly owing: number };
@@ -1982,7 +1982,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
     // an absent base is an empty base layer (the store spec, section 6.1): said once a run, when the reader first says it
     ctx.store.whenBaseAbsent((path) => log(`qualification store: base-absent: ${path}: the base layer is empty; the ${ctx.store.scope} layer's records alone are read`));
     // the pins first, before the quiet wait and any measurement: an upgrade of plugin-hostd that collects more files
-    // than the pins on disk hold refuses those plugins until their pins name them (plugin-qualify#239)
+    // than the pins on disk hold refuses those plugins until their pins name them (plugin-qualification#239)
     const fresh = refreshPins(ctx, readSyncState(settings.stateFile, log));
     const waiting = new Set(fresh.waiting);
     if (fresh.refreshed.length > 0) {
@@ -2027,7 +2027,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
     // the plugins measured this run, and how many of them the machine left unmeasured, by reason (#192)
     let measuredHere = 0;
     const byMachine = new Map<string, number>();
-    // what a plugin left unmeasured for want of a JACK server needs, read once a run (plugin-qualify#264)
+    // what a plugin left unmeasured for want of a JACK server needs, read once a run (plugin-qualification#264)
     const preconditionNow = once(options.precondition ?? (() => machinePrecondition(env)));
     // the items measured by this run: a later pass over a changed directory never measures one again unless its files changed
     const measuredThisRun = new Set<string>();
@@ -2064,7 +2064,7 @@ async function runLocked(settings: SyncSettings, options: SyncRunOptions): Promi
         const recorded = waiting.has(item.key) && !measuredThisRun.has(item.key) ? { ...asRecorded, same: false } : asRecorded;
         // measured under load is measured again by a run that is not (descriptions-store section 7)
         // an item this run measured already is as it was measured: a pass over a changed directory measures it again only
-        // when its own files changed (plugin-qualify#264: a bundle written beside it made every pass measure the whole machine)
+        // when its own files changed (plugin-qualification#264: a bundle written beside it made every pass measure the whole machine)
         const again = recorded.same && !measuredThisRun.has(item.key);
         const loaded = again && options.underLoad !== true && entries[item.key]!.runCondition === MEASURED_UNDER_LOAD;
         const retry = again ? (loaded ? MEASURED_UNDER_LOAD : (machineRetry(entries[item.key]!, preconditionNow) ?? recordLost(entries[item.key]!, ctx.store))) : undefined;

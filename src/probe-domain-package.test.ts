@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SPEC = readFileSync(join(ROOT, "packaging/plugin-qualify.spec"), "utf8");
+const SPEC = readFileSync(join(ROOT, "packaging/plugin-qualification.spec"), "utf8");
 const CONTROL = readFileSync(join(ROOT, "debian/control"), "utf8");
 const ACTION = readFileSync(join(ROOT, ".github/actions/install-plugin-hostd/action.yml"), "utf8");
 

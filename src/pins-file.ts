@@ -12,7 +12,7 @@
  *
  * The digests and the layout are the prober's, raw (`IntegrityMeasurement`); nothing here computes a hash. A plugin
  * whose run took no whole pin has no line: a pins file never holds a partial pin. The grammar is plugin-hostd's
- * (`include/plugin-hostd/protocol.h`, PHD_PIN_*); `parsePinLine` reads a line back with the daemon's rules, so a
+ * (`include/plugin-hostd-protocol/surface.h`, PHD_PIN_*); `parsePinLine` reads a line back with the daemon's rules, so a
  * writer that drifts from them is a red test and not a refused add.
  */
 import { resolve } from "node:path";

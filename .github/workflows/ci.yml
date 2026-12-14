@@ -144,7 +144,7 @@ jobs:
       # contract tests use
       - name: The store commands' contract directory
         run: |
-          dir="$(pkg-config --variable=contractdir libomx-domain 2>/dev/null || true)"
+          dir="$(pkg-config --variable=contractdir omx-contract-domain 2>/dev/null || true)"
           [ -n "$dir" ] || dir=/usr/share/omx-contract/contract.d
           mkdir -p /tmp/store-contract
           cp -a "$dir"/. /tmp/store-contract/
@@ -209,7 +209,7 @@ jobs:
         with:
           name: plugin-qualify
           owner: plugin-qualify
-          spec: packaging/plugin-qualify.spec
+          spec: packaging/plugin-qualification.spec
           gate: tools/catalogs-gate.sh
           fill: 'false'
 
@@ -226,7 +226,7 @@ jobs:
     with:
       name: plugin-qualify
       owner: plugin-qualify
-      spec: packaging/plugin-qualify.spec
+      spec: packaging/plugin-qualification.spec
       gate: tools/catalogs-gate.sh
       # the codes are a bare item file: the gate script hands translate a vocabulary holding it, for a language too
       fill-command: tools/catalogs-gate.sh

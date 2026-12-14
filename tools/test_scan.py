@@ -188,7 +188,7 @@ class MeaningsFromTheContract(unittest.TestCase):
 
 class DesignationWithNoWord(unittest.TestCase):
     """A designation the contract has no meaning word for (lv2:freeWheeling, port-groups#center) is `unknown`, never
-    absent: the schema requires a meaning, and one absent refused the whole plugin (Pianoteq 9, plugin-qualify#284)."""
+    absent: the schema requires a meaning, and one absent refused the whole plugin (Pianoteq 9, plugin-qualification#284)."""
 
     class FakePort:
         def __init__(self, designations):
@@ -239,7 +239,7 @@ class AudioRole(unittest.TestCase):
 
 
 class ExitStatus(unittest.TestCase):
-    """One refused plugin never hides the others: the run exits 0 while anything was described (plugin-qualify#284)."""
+    """One refused plugin never hides the others: the run exits 0 while anything was described (plugin-qualification#284)."""
 
     def test_refusals_beside_written_descriptors_exit_0(self):
         self.assertEqual(s.exit_status(written=744, refused=1), 0)

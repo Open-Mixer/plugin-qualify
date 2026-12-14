@@ -7,7 +7,7 @@
  * A record set is per machine class, rate and quantum (#317). In: directories of record documents, each record with the
  * probe output it judged, as a measuring run writes them (`plugin-qualify --out`), one per cell it was measured at, or
  * the run's root holding `b<rate>-<quantum>/qualification`. The sync reads none of them: it reads the qualification store.
- * Out: one `plugin-db-qualification-<class>-<set>-<rate>-<quantum>_<version>_all.deb` per cell, a package of plugin-db's
+ * Out: one `plugin-qualification-db-<class>-<set>-<rate>-<quantum>_<version>_all.deb` per cell, a package of plugin-db's
  * qualification layer, installing every record of that cell and the probe output it judged under
  * `/usr/share/omx/qualification/<class>/<set>-<rate>-<quantum>/`, beside the set's `provenance.json`, whose `grid` names
  * the cell. A directory's cell is the one its base is named for (`b48000-512`), else `--cell`, else the one cell every
@@ -184,7 +184,7 @@ export function recordsSources(args: readonly string[]): RecordsSource[] {
 }
 
 /** The package of a class and a set. */
-export const recordsPackageName = (hostClass: string, set: string): string => `plugin-db-qualification-${hostClass}-${set}`;
+export const recordsPackageName = (hostClass: string, set: string): string => `plugin-qualification-db-${hostClass}-${set}`;
 
 /** The plugin-qualify a package of records depends on: the minor that wrote them, as a floor and no ceiling. */
 export function recordsDependsFloor(version: string): string | undefined {

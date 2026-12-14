@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-"""Which bundle lilv takes for each LV2 plugin on the search path, and its binary (plugin-qualify#199).
+"""Which bundle lilv takes for each LV2 plugin on the search path, and its binary (plugin-qualification#199).
 
 lilv loads one world over the whole LV2_PATH; where two bundles describe one plugin URI, its version rule decides
 (the higher lv2:minorVersion, then lv2:microVersion, replaces the other). An LV2 complement writes a replacing bundle

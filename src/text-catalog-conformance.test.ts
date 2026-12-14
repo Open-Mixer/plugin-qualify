@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * omx-contract#2 ("codes then catalogs"), plugin-qualify#22: every code this package writes in a record, a pin or the
+ * omx-contract#2 ("codes then catalogs"), plugin-qualification#22: every code this package writes in a record, a pin or the
  * text report is declared in `schema/codes.json` with one English source sentence naming exactly its `args`, and has
  * an entry in the catalog of every listed language (omx-contract's languages.json; the catalogs the tree carries
  * where that file is not at hand) whose placeholders are exactly the code's `args`. Red for a code a module names

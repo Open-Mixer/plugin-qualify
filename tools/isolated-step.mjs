@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-// One isolated step (plugin-qualify#249): a plugin-hostd of its own on the JACK server the environment names, the plugin
+// One isolated step (plugin-qualification#249): a plugin-hostd of its own on the JACK server the environment names, the plugin
 // added alone and accepted (pin_accept: it has no verdict yet), worker_list read, a sine through it for a window, and worker_list read again. Prints one JSON line for
 // src/qualify-isolated.ts to judge. A host that never listened says started: false: nothing was learned about the plugin.
 import "../dist/qualification-cli-start.js";

@@ -221,7 +221,7 @@ describe("readProbeOutput: a document that is not a probe output", () => {
   });
 });
 
-describe("readProbeOutput: the scheme of a file's digest (plugin-qualify#224)", () => {
+describe("readProbeOutput: the scheme of a file's digest (plugin-qualification#224)", () => {
   const withFiles = (files: object[]) => {
     const doc = fixtureJson("success-msi");
     doc["binary"] = { ...doc["binary"], files };

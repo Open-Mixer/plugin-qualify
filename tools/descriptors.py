@@ -95,7 +95,7 @@ def refused_as(code, text_code, **args):
 
 def duplicate_symbol(symbols):
     """The first (sorted) symbol `symbols` holds twice, else None: two ports with one symbol cannot be addressed
-    by it (EQ10Q's eq1qs..eq10qs name both output meters out_2_vu_ctl, plugin-qualify#27)."""
+    by it (EQ10Q's eq1qs..eq10qs name both output meters out_2_vu_ctl, plugin-qualification#27)."""
     seen, twice = set(), set()
     for s in symbols:
         (twice if s in seen else seen).add(s)
