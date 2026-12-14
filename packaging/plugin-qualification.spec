@@ -67,8 +67,8 @@ Suggests: mod-host
 Requires: omx-clap-host
 # the hosting codes' TypeScript modules, which the shipped tools/gen-hosting-codes.mjs reads through
 # tools/clap-tsdir.mjs (the CLI's codes are generated at build time, src/hosting-codes.generated.ts):
-# /usr/share/omx-clap/ts, in the runtime package omx-clap-libs (omx-clap-core before 0.34.0); the host above brings the same version
-Requires: omx-clap-libs
+# /usr/share/omx-clap/ts, in omx-clap's main package omx-clap; the host above brings the same version
+Requires: omx-clap
 # the qualification store: the sync reads it through plugin-qualification-db and writes its records through
 # plugin-qualification-db-write (which brings plugin-qualification-db-schema); the store spec's section 7.
 Requires: plugin-qualification-db
