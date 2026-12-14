@@ -71,8 +71,8 @@ describe("the spool runs as a user service", () => {
 
   it("the DEB installs it at 0644 into /usr/lib/systemd/user and enables it for every user", () => {
     const rules = read("debian/rules");
-    expect(rules).toContain(`install -D -m 0644 packaging/systemd/${UNIT} $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user/${UNIT}`);
-    expect(rules).toContain("$(CURDIR)/debian/plugin-qualify/usr/lib/systemd/user-preset/80-plugin-qualify.preset");
+    expect(rules).toContain(`install -D -m 0644 packaging/systemd/${UNIT} $(CURDIR)/debian/plugin-qualification/usr/lib/systemd/user/${UNIT}`);
+    expect(rules).toContain("$(CURDIR)/debian/plugin-qualification/usr/lib/systemd/user-preset/80-plugin-qualify.preset");
     expect(read("debian/plugin-qualification.postinst")).toContain(`deb-systemd-helper --user enable ${UNIT}`);
     expect(read("debian/plugin-qualification.postrm")).toContain(`deb-systemd-helper --user purge ${UNIT}`);
   });
@@ -104,7 +104,7 @@ describe("the spool also has a system unit, installed and not enabled (#241)", (
   });
 
   it("the DEB installs it at 0644 into /usr/lib/systemd/system", () => {
-    expect(read("debian/rules")).toContain(`install -D -m 0644 packaging/systemd/${SYS} $(CURDIR)/debian/plugin-qualify/usr/lib/systemd/system/${SYS}`);
+    expect(read("debian/rules")).toContain(`install -D -m 0644 packaging/systemd/${SYS} $(CURDIR)/debian/plugin-qualification/usr/lib/systemd/system/${SYS}`);
   });
 
   it("neither package enables it: no preset enables it, the system preset disables it, no scriptlet enables it", () => {
