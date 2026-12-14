@@ -55,10 +55,10 @@ Depends: plugin-qualification (= ${source:Version}), ${misc:Depends}
 # the upgrade path from plugin-qualify-l10n-ca (omx-contract docs/naming.md, rule 6): it goes in the next release
 Replaces: plugin-qualify-l10n-ca (<< ${binary:Version})
 Breaks: plugin-qualify-l10n-ca (<< ${binary:Version})
-Description: ca catalog of plugin-qualify's codes
- The sentences of plugin-qualify's codes in the language ca, read by every
- surface that shows them on a host in that locale; without it a surface shows
- the English source sentence.
+Description: ca catalog of plugin-qualification's codes
+ The sentences of plugin-qualification's codes in the language ca, read by
+ every surface that shows them on a host in that locale; without it a surface
+ shows the English source sentence.
 
 Package: plugin-qualification-l10n-es
 Section: localization
@@ -67,10 +67,10 @@ Depends: plugin-qualification (= ${source:Version}), ${misc:Depends}
 # the upgrade path from plugin-qualify-l10n-es (omx-contract docs/naming.md, rule 6): it goes in the next release
 Replaces: plugin-qualify-l10n-es (<< ${binary:Version})
 Breaks: plugin-qualify-l10n-es (<< ${binary:Version})
-Description: es catalog of plugin-qualify's codes
- The sentences of plugin-qualify's codes in the language es, read by every
- surface that shows them on a host in that locale; without it a surface shows
- the English source sentence.
+Description: es catalog of plugin-qualification's codes
+ The sentences of plugin-qualification's codes in the language es, read by
+ every surface that shows them on a host in that locale; without it a surface
+ shows the English source sentence.
 
 Package: plugin-qualification-l10n-fr
 Section: localization
@@ -79,10 +79,10 @@ Depends: plugin-qualification (= ${source:Version}), ${misc:Depends}
 # the upgrade path from plugin-qualify-l10n-fr (omx-contract docs/naming.md, rule 6): it goes in the next release
 Replaces: plugin-qualify-l10n-fr (<< ${binary:Version})
 Breaks: plugin-qualify-l10n-fr (<< ${binary:Version})
-Description: fr catalog of plugin-qualify's codes
- The sentences of plugin-qualify's codes in the language fr, read by every
- surface that shows them on a host in that locale; without it a surface shows
- the English source sentence.
+Description: fr catalog of plugin-qualification's codes
+ The sentences of plugin-qualification's codes in the language fr, read by
+ every surface that shows them on a host in that locale; without it a surface
+ shows the English source sentence.
 
 Package: plugin-qualification-l10n-de
 Section: localization
@@ -91,10 +91,10 @@ Depends: plugin-qualification (= ${source:Version}), ${misc:Depends}
 # the upgrade path from plugin-qualify-l10n-de (omx-contract docs/naming.md, rule 6): it goes in the next release
 Replaces: plugin-qualify-l10n-de (<< ${binary:Version})
 Breaks: plugin-qualify-l10n-de (<< ${binary:Version})
-Description: de catalog of plugin-qualify's codes
- The sentences of plugin-qualify's codes in the language de, read by every
- surface that shows them on a host in that locale; without it a surface shows
- the English source sentence.
+Description: de catalog of plugin-qualification's codes
+ The sentences of plugin-qualification's codes in the language de, read by
+ every surface that shows them on a host in that locale; without it a surface
+ shows the English source sentence.
 
 Package: plugin-qualification-l10n-it
 Section: localization
@@ -103,10 +103,10 @@ Depends: plugin-qualification (= ${source:Version}), ${misc:Depends}
 # the upgrade path from plugin-qualify-l10n-it (omx-contract docs/naming.md, rule 6): it goes in the next release
 Replaces: plugin-qualify-l10n-it (<< ${binary:Version})
 Breaks: plugin-qualify-l10n-it (<< ${binary:Version})
-Description: it catalog of plugin-qualify's codes
- The sentences of plugin-qualify's codes in the language it, read by every
- surface that shows them on a host in that locale; without it a surface shows
- the English source sentence.
+Description: it catalog of plugin-qualification's codes
+ The sentences of plugin-qualification's codes in the language it, read by
+ every surface that shows them on a host in that locale; without it a surface
+ shows the English source sentence.
 
 Package: plugin-qualification-l10n-pt
 Section: localization
@@ -115,8 +115,8 @@ Depends: plugin-qualification (= ${source:Version}), ${misc:Depends}
 # the upgrade path from plugin-qualify-l10n-pt (omx-contract docs/naming.md, rule 6): it goes in the next release
 Replaces: plugin-qualify-l10n-pt (<< ${binary:Version})
 Breaks: plugin-qualify-l10n-pt (<< ${binary:Version})
-Description: pt catalog of plugin-qualify's codes
- The sentences of plugin-qualify's codes in the language pt, read by every
- surface that shows them on a host in that locale; without it a surface shows
- the English source sentence.
+Description: pt catalog of plugin-qualification's codes
+ The sentences of plugin-qualification's codes in the language pt, read by
+ every surface that shows them on a host in that locale; without it a surface
+ shows the English source sentence.
 # END langpacks

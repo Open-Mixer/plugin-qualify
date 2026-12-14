@@ -78,8 +78,8 @@ jobs:
           set -euo pipefail
           rm -rf pack && mkdir pack
           pnpm pack --pack-destination pack
-          node packaging/check-tarball.mjs pack/openmixer-plugin-qualify-*.tgz
-          node packaging/import-tarball.mjs pack/openmixer-plugin-qualify-*.tgz
+          node packaging/check-tarball.mjs pack/openmixer-plugin-qualification-*.tgz
+          node packaging/import-tarball.mjs pack/openmixer-plugin-qualification-*.tgz
 
       # the tarball checked above is what npm gets; ./ makes it a path (npm reads pack/<file> as a GitHub owner/repo)
       - name: Publish
@@ -88,7 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$DRY_RUN" = true ]; then
-            npm publish ./pack/openmixer-plugin-qualify-*.tgz --dry-run --provenance --access public
+            npm publish ./pack/openmixer-plugin-qualification-*.tgz --dry-run --provenance --access public
           else
-            npm publish ./pack/openmixer-plugin-qualify-*.tgz --provenance --access public
+            npm publish ./pack/openmixer-plugin-qualification-*.tgz --provenance --access public
           fi

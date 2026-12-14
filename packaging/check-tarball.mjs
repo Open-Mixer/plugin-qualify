@@ -4,7 +4,7 @@
 //
 // Check a packed tarball against the package.json beside this script's tree.
 //
-//   node packaging/check-tarball.mjs <openmixer-plugin-qualify-<version>.tgz>
+//   node packaging/check-tarball.mjs <openmixer-plugin-qualification-<version>.tgz>
 //
 // The tarball is named for the package's version and carries dist/index.js, the CLAP scan fixture,
 // `main`, `types`, every `bin` and every `exports` target (a `*` target needs at least one file under

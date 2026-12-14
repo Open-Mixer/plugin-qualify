@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm pack --pack-destination "$RUNNER_TEMP/pack"
-          node packaging/check-tarball.mjs "$RUNNER_TEMP"/pack/openmixer-plugin-qualify-*.tgz
+          node packaging/check-tarball.mjs "$RUNNER_TEMP"/pack/openmixer-plugin-qualification-*.tgz
 
   # the test files of .github/container-tests.txt: they need plugin-hostd 0.21.0 and its contract package as system packages (the
   # qualification domain, describe) and omx-contract 3.20.2 and the qualification store's commands, which the channel serves for Fedora 45;
@@ -207,7 +207,7 @@ jobs:
           esac
       - uses: Open-Mixer/.github/.github/actions/langpacks@openmixer-v1
         with:
-          name: plugin-qualify
+          name: plugin-qualification
           owner: plugin-qualify
           spec: packaging/plugin-qualification.spec
           gate: tools/catalogs-gate.sh
@@ -224,7 +224,7 @@ jobs:
       contents: write
     uses: Open-Mixer/.github/.github/workflows/langpacks-fill.yml@openmixer-v1
     with:
-      name: plugin-qualify
+      name: plugin-qualification
       owner: plugin-qualify
       spec: packaging/plugin-qualification.spec
       gate: tools/catalogs-gate.sh

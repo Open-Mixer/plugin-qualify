@@ -5,7 +5,7 @@
 // Install a packed tarball into an empty directory, as a consumer installs it from npm, and import every module
 // subpath it exports.
 //
-//   node packaging/import-tarball.mjs <openmixer-plugin-qualify-<version>.tgz>
+//   node packaging/import-tarball.mjs <openmixer-plugin-qualification-<version>.tgz>
 //
 // A subpath is imported when its export names an `import` target (the wildcard and package.json exports name files,
 // not modules). Each failing subpath is named with its error; any failure exits 1. Run with nothing of the

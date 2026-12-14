@@ -35,7 +35,7 @@ make -s link-packaged PREFIX="${PREFIX:?build.sh: set PREFIX, where omx-contract
 
 target=$dest$libdir/node_modules/@openmixer/plugin-qualification
 mkdir -p "$target" "$dest/usr/bin" "$dest/usr/share/man/man1"
-tar -xzf "$work"/openmixer-plugin-qualify-*.tgz -C "$target" --strip-components=1
+tar -xzf "$work"/openmixer-plugin-qualification-*.tgz -C "$target" --strip-components=1
 # the one runtime dependency, @openmixer/omx-contract (the declared rates and quanta), beside it: Node resolves it
 # from <libdir>/node_modules, the directory above the package
 dep=$dest$libdir/node_modules/@openmixer/omx-contract
