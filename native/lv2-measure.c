@@ -80,7 +80,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include <plugin-hostd/protocol.h>
+#include <plugin-hostd-protocol/surface.h>
 #include <malloc.h>
 #include <signal.h>
 #include <sys/wait.h>
@@ -91,9 +91,9 @@
 #include "lv2-measure-path.h"
 #include "lv2-measure-pin.h"
 #include "instantiated-mark.h"
-#include <omxcontract/omx_contract.h>
-#include <omxcontract/omx_json_write.h>
-#include <omxdsp/omx_units.h> /* omx_lin_to_db_d */
+#include <omx_contract.h>
+#include <omx_json_write.h>
+#include <omx-dsp/units.h> /* omx_lin_to_db_d */
 #include <lv2/atom/atom.h>
 
 /*
@@ -103,7 +103,7 @@
  * verdict our RT thread cannot honour; measured under one that offers less, a
  * perfectly good plugin fails to instantiate and reads as broken. So the providers
  * are the ones the engine hosts LV2 through: omx-clap's feature provider
- * (<omx-clap-lv2/omx_lv2_features.h>, host-backend-one-contract §3) — one URI table, the
+ * (<omx-clap/lv2_features.h>, host-backend-one-contract §3) — one URI table, the
  * options at the measured rate and block, a silent log — under the feature options of
  * lv2-measure-options.h, which a run's flags change and its record names. The worker's
  * schedule is each instance's own (below). Instantiating with NULL
@@ -422,7 +422,7 @@ static void atom_reset(const struct host *h, uint8_t *buf, uint32_t port) {
 
 /* the provider's archive carries the guarded plugin call (omx-clap 0.26.2): its own copy's names */
 #define OMX_ABI_LV2
-#include <omx-clap-lv2/abi_guard.h>
+#include <omx-clap/abi_guard.h>
 
 /* Every call into the plugin goes through the guard: a plugin that returns with a callee-saved register changed (the
  * LSP limiters' run() on a Raspberry Pi 5 left d15 changed, which held this program's sample rate) changes nothing of
@@ -549,7 +549,7 @@ static int sweep_range(const struct host *h, double mn, double mx, double def, i
  * range, sending each only a value it declares: an lv2:toggled port its two ends, an lv2:integer port the nearest
  * integer inside its range. A real host sends nothing between, and a plugin may do anything with it: ZamVerb
  * reloads and resamples its impulse response for each value its integer room port takes, and a float sweep made that
- * almost every block (plugin-qualify#29). Returns how many it moved. */
+ * almost every block (plugin-qualification#29). Returns how many it moved. */
 static int rig_sweep(struct rig *r, float t, int bounded) {
   struct host *h = r->h;
   int moved = 0;
@@ -812,7 +812,7 @@ static void rt_owner(const struct omx_rt_event *e, const char **module, const ch
   }
 }
 
-/* a JSON string literal (NULL as ""), spelled by omx-contract's one writer (<omxcontract/omx_json_write.h>) */
+/* a JSON string literal (NULL as ""), spelled by omx-contract's one writer (<omx_json_write.h>) */
 static void json_str(FILE *out, const char *s) {
   omx_json_write_string(out, s ? s : "");
 }
@@ -1377,7 +1377,7 @@ static void emit_cost(double rate, const struct cost_at *C, uint32_t block, int 
   fprintf(jout, "}}}}");
 }
 
-/* ---- a pass in a child of its own (plugin-qualify#28) ----
+/* ---- a pass in a child of its own (plugin-qualification#28) ----
  * A plugin may keep what an instance took after the instance is gone: Surge XT's LV2 with its content loaded keeps
  * hundreds of MB, so one process making the instances of every pass grew past a 4 GB Pi in 9 s. Every pass that makes
  * an instance runs in a forked child, which hands its figures back over a pipe and takes the plugin's memory with it
@@ -2018,7 +2018,7 @@ int main(int argc, char **argv) {
     return refused ? 2 : 0;
   }
 
-  /* every pass in a child of its own from here (plugin-qualify#28) */
+  /* every pass in a child of its own from here (plugin-qualification#28) */
   g_run.H = H, g_run.rate = rate, g_run.block = block, g_run.use_noise = use_noise;
   g_run.warmup_blocks = warmup_blocks, g_run.measured_blocks = measured_blocks, g_run.n_audio_out = n_audio_out;
 
@@ -2174,7 +2174,7 @@ int main(int argc, char **argv) {
    * outputs digital silence, which is why this runs blocks and checks the output is
    * finite and non-silent for a plugin that was given signal. A plugin that dies or
    * goes quiet at a rate must not be offered at that rate. The rates are the declared ones
-   * (OMX_DECLARED_RATES, <omxcontract/omx_contract.h>: omx-contract's STANDARD_SAMPLE_RATES). The probe
+   * (OMX_DECLARED_RATES, <omx_contract.h>: omx-contract's STANDARD_SAMPLE_RATES). The probe
    * runs through the same host as everything else — options, worker — so a plugin whose sound
    * depends on its worker is measured built. */
   fprintf(jout, ",\"rates\":{");

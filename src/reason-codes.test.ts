@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * plugin-qualify#42: the reasons and errors still written as English inline become codes of `schema/codes.json`, with
+ * plugin-qualification#42: the reasons and errors still written as English inline become codes of `schema/codes.json`, with
  * their arguments, so every language's catalog says them (text-catalog-conformance holds each code to its catalogs).
  * The places the issue names: the judged layer's reasons, the records package's `why` lines, the plugin-hostd search
  * path's errors and warnings, two lines of the sync, the scanner's refusals, and the CLI usage errors. A sentence
@@ -26,7 +26,7 @@ function hits(file: string, pattern: RegExp): string[] {
 
 const LITERAL = String.raw`[\`"]`;
 
-describe("plugin-qualify#42: no reason or error of its own is English inline", () => {
+describe("plugin-qualification#42: no reason or error of its own is English inline", () => {
   test("the judged layer's reasons are codes", () => {
     expect(hits("src/judged-layer.ts", new RegExp(`reason: ${LITERAL}`))).toEqual([]);
   });

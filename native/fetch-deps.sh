@@ -40,7 +40,7 @@ mkdir -p "$dir/omx-contract"
 curl -fsSL --retry 5 "https://registry.npmjs.org/@openmixer/omx-contract/-/omx-contract-$contract_version.tgz" |
   tar -xz -C "$dir/omx-contract" --strip-components=1 package/include
 
-fetch https://github.com/Open-Mixer/omx-clap-core "v$clap_core_version" "$dir/omx-clap-core"
+fetch https://github.com/Open-Mixer/omx-clap "v$clap_core_version" "$dir/omx-clap-core"
 fetch https://github.com/Open-Mixer/omx-dsp "v$dsp_version" "$dir/omx-dsp"
 abs=$(cd "$dir" && pwd)
 # the provider's hosted stage reads omx-dsp and omx-contract headers

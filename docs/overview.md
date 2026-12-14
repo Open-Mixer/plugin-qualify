@@ -28,9 +28,9 @@ sudo apt install plugin-qualify
 From the npm registry:
 
 ```
-pnpm add @openmixer/plugin-qualify
+pnpm add @openmixer/plugin-qualification
 # or, to install the command globally:
-npm install -g @openmixer/plugin-qualify
+npm install -g @openmixer/plugin-qualification
 ```
 
 The npm package ships the TypeScript command only, not the native tools. The CLAP prober, the LV2 measurer and
@@ -42,7 +42,7 @@ The GitHub release also carries the packed tarball, `openmixer-plugin-qualify-<v
 checkout instead (Node.js 20 or newer and pnpm 10, see `BUILDING.md`):
 
 ```
-git clone https://github.com/Open-Mixer/plugin-qualify.git
+git clone https://github.com/Open-Mixer/plugin-qualification.git
 cd plugin-qualify
 pnpm install
 pnpm exec plugin-qualify --help
@@ -220,7 +220,7 @@ no entry of the plugin's binary (the record's `binary.path`) is no pin of that p
 (`qualify.pin.hostd-no-binary`): a pin of it checks no code, and the store refuses a record whose binary is no entry of
 its files (`binary-not-in-files`, the store spec's section 3.7). The record then keeps the probe's own list, which holds
 the binary. plugin-hostd 0.23.9 names such a list for an LV2 whose `lv2:binary` is in a `rdfs:seeAlso` file, and roots
-it in another bundle whose manifest names the plugin (plugin-hostd#445; 20 Zynthian records, plugin-qualify#274). A pin
+it in another bundle whose manifest names the plugin (plugin-hostd#445; 20 Zynthian records, plugin-qualification#274). A pin
 whose list plugin-hostd now names without its binary is kept as it is by the refresh below.
 
 `--all` walks the standard CLAP search path through the same scanner: each directory `CLAP_PATH`
@@ -521,7 +521,7 @@ real-time safe of those observed, crashes, its median CPU, and the plugins where
 others, on running clean or on a clean audio thread). A run into a directory that holds a record made under the same
 conditions keeps it (`--force` compares again), so a long run that stopped is started again where it stopped.
 
-**`--publish`** makes a summary for the records (Open-Mixer/plugin-db-qualification, and from them the site's plugin
+**`--publish`** makes a summary for the records (Open-Mixer/plugin-qualification-db, and from them the site's plugin
 pages). It needs `--host-class` and `--set`, and it is refused, before anything runs and with each missing host named,
 unless mod-host and jalv are both installed: a comparison is measured against them. Without `--publish` a run is a
 local look, and its summary says it is not publishable.
@@ -773,7 +773,7 @@ Every run starts by bringing each pin's files up to the ones `plugin-hostd --pin
 written before 0.17.3 lacks the preset files an LV2's manifest names, which plugin-hostd 0.15.0 also checks, and its add
 answers -509 until then. The new list replaces the old one when no file both lists hold changed its hash and it still
 holds the plugin's binary, so the verdict stands; a changed file is measured again by the run. `--refresh-pins` does only that, in the state, measuring
-nothing (plugin-qualify#239).
+nothing (plugin-qualification#239).
 
 The path unit names the standard folders (`/usr/lib/lv2`, `/usr/lib64/lv2`, `/usr/local/lib/lv2`,
 `/usr/lib/clap`, `/usr/lib64/clap`). The other folders plugin-hostd searches (`plugin-hostd --search-path -c
@@ -926,9 +926,9 @@ Two sets of the base may hold one plugin's record (the same bytes, offer and hos
 measured again at one cell (`zynthian-vangelis-48000-256`, 2026-11-08) beside the set measured over its whole grid
 (`zynthian-vangelis`, 2026-11-06). The record taken is the one that answers the machine's cell, the first cell the sync
 runs at (the grid's first, else the host profile's cost cell). The rule is the store's: the reference tier answers, and within
-one tier the set measured later. Its one holder is the claim plugin-db-qualification's base build writes, which its
+one tier the set measured later. Its one holder is the claim plugin-qualification-db's base build writes, which its
 reader follows. The sync asks the reader for the record that claims that cell, whole (`plugin-qualification-db query
---json --records --rate R --quantum Q`, plugin-db-qualification 2026112001), and takes that record. Neither the set's
+--json --records --rate R --quantum Q`, plugin-qualification-db 2026112001), and takes that record. Neither the set's
 name nor the order of the reader's lines picks it, and plugin-qualify holds no copy of the rule (#152). A record that
 answers the machine's cell but was not measured at every cell the sync runs at is not taken. The plugin is measured,
 and the run says `stored: <key>: set <set> claims <cell>, measured at <cells> only; measured here`.
@@ -985,7 +985,7 @@ grid holds; a directory whose records hold several cells and that names none is 
 of one cell. Each cell's set is `<set>-<rate>-<quantum>`, and its `provenance.json` names that cell in its `grid`. A record whose grid
 does not hold its set's cell is left out and named. A sync applies a set only at the cell its records were measured at.
 
-It writes `plugin-db-qualification-<host class>-<set>-<rate>-<quantum>_<version>_all.deb` per cell, a package of plugin-db's qualification
+It writes `plugin-qualification-db-<host class>-<set>-<rate>-<quantum>_<version>_all.deb` per cell, a package of plugin-db's qualification
 layer, the version the build date (`2026.10.29`) unless `--version` names one. The package installs the records under
 `/usr/share/omx/qualification/<host class>/<set>-<rate>-<quantum>/` with `provenance.json`, depends on the minor of the plugin-qualify
 that wrote it up to the next minor (`plugin-qualify (>= 0.19.0~), plugin-qualify (<< 0.20~)`), and is `Architecture: all`. `--provenance` names a JSON file (or holds the JSON itself) with what the tool
@@ -1011,7 +1011,7 @@ measuring tools (`tools/lv2-measure.mjs`, the mod-host sweep). A run that would 
 
 ## The qualification store (plugin-qualify-sync)
 
-**Status:** implemented; the contract is the store spec, `qualification-sqlite.md` of Open-Mixer/plugin-db-qualification
+**Status:** implemented; the contract is the store spec, `qualification-sqlite.md` of Open-Mixer/plugin-qualification-db
 (at 13619143e: sections 3.7, 6.1, 6.2 and the cases C1 to C9 and C6b of section 8).
 
 The store replaces two things: the distributed JSON layer (`<dir>/<host class>/<set>/*.qualification.json`, read by

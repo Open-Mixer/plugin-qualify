@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-// The files of a pin are plugin-hostd's (plugin-qualify#228): what `plugin-hostd --pin-files` prints, hashed, nothing
+// The files of a pin are plugin-hostd's (plugin-qualification#228): what `plugin-hostd --pin-files` prints, hashed, nothing
 // worked out here. On the Pi the pins left out the presets.ttl the manifest names and the daemon refused the add -509.
 import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

@@ -3,7 +3,7 @@
 /*
  * rt_interpose.test.c — the interposer's counters for other threads. While the audio thread's window is armed, a
  * plugin's worker and a host's pool helpers call into the interposer at once, and what they did is added to the
- * verdict under a pool (D20, plugin-qualify#53), so a lost update is a wrong verdict. N threads each take a private
+ * verdict under a pool (D20, plugin-qualification#53), so a lost update is a wrong verdict. N threads each take a private
  * mutex M times; the other-threads lock count must be exactly N * M. Compiled with the interposer's source itself, so
  * the counters under test are the ones the shipped build has. Run from anywhere; exit 0 is a pass.
  */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * A PIN LIST WITHOUT THE PLUGIN'S BINARY IS NO PIN OF IT (plugin-qualify#274).
+ * A PIN LIST WITHOUT THE PLUGIN'S BINARY IS NO PIN OF IT (plugin-qualification#274).
  *
  * The Zynthian Pi 5 batch of 2026-12-05 had 20 records refused by the store's writer as `binary-not-in-files`: the
  * sync wrote each record with the list `plugin-hostd --pin-files` named and the binary the probe measured, and

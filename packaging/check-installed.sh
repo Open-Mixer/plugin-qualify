@@ -110,7 +110,7 @@ if command -v jackd >/dev/null 2>&1; then
   for _ in $(seq 1 50); do ls /dev/shm 2>/dev/null | grep -q "jack_${jack}_" && break; sleep 0.2; done
 fi
 bare_jack() { if [ -n "$jack" ]; then env -i PATH=/usr/bin:/bin HOME="$HOME" JACK_DEFAULT_SERVER="$jack" JACK_NO_START_SERVER=1 "$@"; else bare "$@"; fi; }
-# the directories scanned are the ones the installed plugin-hostd prints for its settings file (plugin-qualify#9)
+# the directories scanned are the ones the installed plugin-hostd prints for its settings file (plugin-qualification#9)
 printf 'lv2_path %s\nclap_path %s\n' "$out/sync/lv2" "$out/sync/clap" > "$out/sync/plugin-hostd.conf"
 # the sync reads and writes the qualification store through the installed plugin-qualification-db and
 # plugin-qualification-db-write: whatever base the installed records package gives (none yet: an absent base is an empty
@@ -129,7 +129,7 @@ case "$(uname -m)" in
   aarch64) class=rpi5 ;;
   *) fail "no host class of the store for $(uname -m)" ;;
 esac
-# the sabotage of the digest (plugin-qualify#218, run 46370972504): a record's files are digested as a pin holds them,
+# the sabotage of the digest (plugin-qualification#218, run 46370972504): a record's files are digested as a pin holds them,
 # plugin-db's own through the installed pin_digest (elf-load/1 of an ELF binary); the probe keys the record the same
 # way. A sync whose file digests are whole-file SHA-256s instead (OMX_PIN_DIGEST naming such a hasher) writes records
 # whose key is not their binary's entry, and the store's writer refuses every one of them as key-not-the-binary.

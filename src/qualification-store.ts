@@ -44,7 +44,7 @@ const COMMAND = { write: "plugin-qualification-db-write", read: "plugin-qualific
 
 /**
  * The commands check a record's words against a contract directory, OMX_CONTRACT_PATH else the contractdir of
- * libomx-domain.pc, which only the -devel package ships: unnamed, an installed writer has none and refuses every put. So
+ * omx-contract-domain.pc, which only the -devel package ships: unnamed, an installed writer has none and refuses every put. So
  * they are handed the installed contract directory, the one place a production program reads, unless OMX_CONTRACT_PATH
  * names one (a test, a developer).
  */
@@ -67,9 +67,9 @@ export class StoreError extends Error {
 }
 
 /**
- * The writer's refusals of one record (plugin-db-qualification's tools/qualification_db.py, the names its record walk
+ * The writer's refusals of one record (plugin-qualification-db's tools/qualification_db.py, the names its record walk
  * gives): what the record holds, never the store or the command. A pass that writes many records counts one of these as
- * that plugin's failure and goes on (plugin-qualify#273); any other refusal is the store's and stops it.
+ * that plugin's failure and goes on (plugin-qualification#273); any other refusal is the store's and stops it.
  */
 export const RECORD_REFUSAL_CODES: readonly string[] = [
   "path-absolute", "binary-not-in-files", "key-not-the-binary", "file-scheme-unknown", "files-unordered", "files-duplicate", "files-empty",
@@ -263,7 +263,7 @@ export class QualificationStore {
   }
 
   /**
-   * The record that answers a key at one cell, whole: `query --json --records --rate --quantum` (plugin-db-qualification
+   * The record that answers a key at one cell, whole: `query --json --records --rate --quantum` (plugin-qualification-db
    * 2026112001). The store's claim decides it (its spec, section 4: the reference tier over another, then the set
    * measured later), the user layer over the base; the line names the claimant's `set`. `undefined` when no record of
    * the key claims the cell. Two lines, or a line with no `set`, are not what the reader prints, and are refused.

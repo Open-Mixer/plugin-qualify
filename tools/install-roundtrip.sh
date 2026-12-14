@@ -66,16 +66,16 @@ say "build plugin-qualify"
 tree=$work/tree
 mkdir -p "$tree" && (cd "$src" && tar --exclude=./node_modules --exclude=./.git --exclude=./native/build --exclude=./native/deps --exclude=./dist -cf - .) | tar -xf - -C "$tree"
 if [ $fmt = rpm ]; then
-  ver=$(rpmspec -q --qf '%{version}\n' "$tree/packaging/plugin-qualify.spec" | head -1)
-  dnf builddep -y "$tree/packaging/plugin-qualify.spec" >/dev/null || exit 2
-  mkdir -p "$work/rpmbuild/SOURCES" && cp -r "$tree" "$work/plugin-qualify-$ver" &&
-    tar -czf "$work/rpmbuild/SOURCES/plugin-qualify-$ver.tar.gz" -C "$work" "plugin-qualify-$ver"
-  rpmbuild -bb --define "_topdir $work/rpmbuild" "$tree/packaging/plugin-qualify.spec" >"$work/build.log" 2>&1 || { tail -30 "$work/build.log"; exit 2; }
-  pkg=$(ls "$work"/rpmbuild/RPMS/*/plugin-qualify-[0-9]*.rpm)
+  ver=$(rpmspec -q --qf '%{version}\n' "$tree/packaging/plugin-qualification.spec" | head -1)
+  dnf builddep -y "$tree/packaging/plugin-qualification.spec" >/dev/null || exit 2
+  mkdir -p "$work/rpmbuild/SOURCES" && cp -r "$tree" "$work/plugin-qualification-$ver" &&
+    tar -czf "$work/rpmbuild/SOURCES/plugin-qualification-$ver.tar.gz" -C "$work" "plugin-qualification-$ver"
+  rpmbuild -bb --define "_topdir $work/rpmbuild" "$tree/packaging/plugin-qualification.spec" >"$work/build.log" 2>&1 || { tail -30 "$work/build.log"; exit 2; }
+  pkg=$(ls "$work"/rpmbuild/RPMS/*/plugin-qualification-[0-9]*.rpm)
 else
   (cd "$tree" && mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' debian/control >/dev/null 2>&1 &&
     dpkg-buildpackage -us -uc -b >"$work/build.log" 2>&1) || { tail -30 "$work/build.log"; exit 2; }
-  pkg=$(ls "$work"/plugin-qualify_*.deb)
+  pkg=$(ls "$work"/plugin-qualification_*.deb)
 fi
 echo "built $pkg"
 
@@ -83,7 +83,7 @@ say "install plugin-qualify"
 # the package manager's defaults, recommends included: the descriptor writer needs python3-lilv, which the deb recommends
 if [ $fmt = rpm ]; then dnf install -y "$pkg" >/dev/null || exit 2; else apt-get install -y "$pkg" >/dev/null || exit 2; fi
 echo "-- after the install, with no plugin: state file $( [ -e $state/qualify-sync.json ] && echo present || echo absent )"
-check "the trigger script ships" test -x "$( (dpkg -L plugin-qualify 2>/dev/null || rpm -ql plugin-qualify) | grep '/trigger-scan$')"
+check "the trigger script ships" test -x "$( (dpkg -L plugin-qualification 2>/dev/null || rpm -ql plugin-qualification) | grep '/trigger-scan$')"
 check "installing with no plugin leaves no record" absent test -e "$state/qualification/$uri_a"
 
 # --- a plugin package: the repo's own LV2 fixture, packed as a distribution package would ------------------------------

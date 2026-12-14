@@ -17,7 +17,7 @@ make contract-ratchet   # every touched function states its PRE and POST and che
 `make contract-ratchet` runs omx-contract's `omx-contract-ratchet` (installed with omx-contract, see its
 docs/contract-ratchet.md): every exported TypeScript function, header-declared C function of `native/` and public
 Python function of `tools/` that your change touches needs a docstring with `PRE:` and `POST:` lines, its PRE checked
-(TS: a throw, assert or refusal; C: an assertion such as `OMXC_PRE` from `<omxcontract/omx_check.h>`, `OMXC_RT_PRE` on
+(TS: a throw, assert or refusal; C: an assertion such as `OMXC_PRE` from `<omx_check.h>`, `OMXC_RT_PRE` on
 the real-time path; Python: `assert` or `raise`), and a TS test naming it. Only touched functions; old code gets its
 contract when it is next changed. The lint workflow runs it on every pull request.
 
@@ -50,7 +50,7 @@ with make. The CLAP headers come from `pkg-config clap` (Fedora
 `pkg-config lilv-0` (`lilv-devel`, `liblilv-dev` and `lv2-dev`). Where the CLAP and plugin-hostd
 headers are not installed, `make deps` fetches both at their pinned release tags into `native/deps/`.
 The measurer's sample rates are omx-contract's `OMX_DECLARED_RATES`, and every tool spells its JSON
-string literals through omx-contract's one writer, `<omxcontract/omx_json_write.h>`: the headers come
+string literals through omx-contract's one writer, `<omx_json_write.h>`: the headers come
 from `pkg-config omx-contract` (`omx-contract-devel`, `libomx-contract-dev`, 3.9.1 or later), else
 `make deps` fetches them.
 Its host features are omx-clap's LV2 feature provider, the static `libomx-clap-lv2` and its
@@ -93,7 +93,7 @@ The npm package, the RPM and the DEB are made from this tree; a release is a `v<
 ```
 npm pack --dry-run                                # the files npm would publish
 packaging/build.sh "$PWD/root" /usr/lib           # the same files, installed into ./root
-rpmbuild -ba packaging/plugin-qualify.spec        # needs the source tarball in ~/rpmbuild/SOURCES
+rpmbuild -ba packaging/plugin-qualification.spec        # needs the source tarball in ~/rpmbuild/SOURCES
 dpkg-buildpackage -b -uc -us                      # the DEB
 ```
 

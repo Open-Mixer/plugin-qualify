@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * A MEASUREMENT THE MACHINE CANNOT MAKE IS RECORDED ONCE, AND MADE AGAIN ONLY WHEN WHAT IT NEEDS CHANGES (plugin-qualify#264).
+ * A MEASUREMENT THE MACHINE CANNOT MAKE IS RECORDED ONCE, AND MADE AGAIN ONLY WHEN WHAT IT NEEDS CHANGES (plugin-qualification#264).
  *
  * A test console, 2026-12-03: `plugin-qualify-sync --system` on a machine where no JACK server answers the system unit logged, for
  * every LV2 plugin, "unmeasured last run by the machine (no JACK server); measured again", then "stored: <uri>: binary

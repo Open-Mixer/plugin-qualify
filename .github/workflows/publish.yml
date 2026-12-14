@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 name: Publish to npm
 
-# Publishes @openmixer/plugin-qualify to npmjs.org by npm trusted publishing (OIDC, no token anywhere), with
+# Publishes @openmixer/plugin-qualification to npmjs.org by npm trusted publishing (OIDC, no token anywhere), with
 # provenance. npmjs.com trusts the CALLER of the publish by repository + workflow filename (+ environment when
 # one is set there; none is), so:
-#   Repository: Open-Mixer/plugin-qualify    Workflow filename: publish.yml    Environment: (none)
+#   Repository: Open-Mixer/plugin-qualification    Workflow filename: publish.yml    Environment: (none)
 # Never rename this file: the trust is bound to its name.
 #
 # A tag alone never publishes (owner ruling 2026-12-02): the organisation's npm-publish playbook is the one path to npm.
@@ -35,7 +35,7 @@ permissions:
 jobs:
   publish:
     name: npm publish
-    if: github.repository == 'Open-Mixer/plugin-qualify'
+    if: github.repository == 'Open-Mixer/plugin-qualification'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -78,8 +78,8 @@ jobs:
           set -euo pipefail
           rm -rf pack && mkdir pack
           pnpm pack --pack-destination pack
-          node packaging/check-tarball.mjs pack/openmixer-plugin-qualify-*.tgz
-          node packaging/import-tarball.mjs pack/openmixer-plugin-qualify-*.tgz
+          node packaging/check-tarball.mjs pack/openmixer-plugin-qualification-*.tgz
+          node packaging/import-tarball.mjs pack/openmixer-plugin-qualification-*.tgz
 
       # the tarball checked above is what npm gets; ./ makes it a path (npm reads pack/<file> as a GitHub owner/repo)
       - name: Publish
@@ -88,7 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$DRY_RUN" = true ]; then
-            npm publish ./pack/openmixer-plugin-qualify-*.tgz --dry-run --provenance --access public
+            npm publish ./pack/openmixer-plugin-qualification-*.tgz --dry-run --provenance --access public
           else
-            npm publish ./pack/openmixer-plugin-qualify-*.tgz --provenance --access public
+            npm publish ./pack/openmixer-plugin-qualification-*.tgz --provenance --access public
           fi

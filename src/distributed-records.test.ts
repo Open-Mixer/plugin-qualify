@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The host class of this machine, the key the store's records are read and written under: a board names itself, else the
- * machine's architecture does, and a machine of no class must name one (plugin-qualify#316).
+ * machine's architecture does, and a machine of no class must name one (plugin-qualification#316).
  */
 import { describe, expect, it } from "vitest";
 
@@ -20,7 +20,7 @@ describe("the host class", () => {
     expect(hostClassOfBoard(undefined)).toBeUndefined();
   });
 
-  it("is x86-64 for a machine uname -m calls x86_64, and none for an architecture the layer has no class for (plugin-qualify#316)", () => {
+  it("is x86-64 for a machine uname -m calls x86_64, and none for an architecture the layer has no class for (plugin-qualification#316)", () => {
     expect(hostClassOfMachine("x86_64")).toBe("x86-64");
     expect(hostClassOfMachine("x86_64\n")).toBe("x86-64");
     expect(hostClassOfMachine("aarch64")).toBeUndefined();

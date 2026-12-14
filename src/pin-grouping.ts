@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * Whether a plugin shares a worker (D20, plugin-qualify#53): a suitable plugin does, and so does a conditional one whose
+ * Whether a plugin shares a worker (D20, plugin-qualification#53): a suitable plugin does, and so does a conditional one whose
  * only conditional reasons are groupable. Only an RT-unsafe reason isolates; a plugin that started threads of its own
  * (hosting.rt-safety.own-threads) is not RT-unsafe. The one rule the pin, the judgment's hosting and the tiers read.
  */

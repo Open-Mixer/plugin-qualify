@@ -5,7 +5,7 @@
  * sentence live in schema/codes.json, each other language in catalogs/<lang>.json keyed by the code. The scanner
  * (tools/descriptors.py) renders the sentence from that file; no module repeats it. This test holds each code the
  * scanner refuses a plugin by to an entry there, each sentence to naming exactly its args, and each shipped catalog
- * to the same codes and placeholders. Both files ship in the package (plugin-qualify#27).
+ * to the same codes and placeholders. Both files ship in the package (plugin-qualification#27).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -3,7 +3,7 @@ name: release
 # A version tag builds the RPM (Fedora 45, x86_64 and aarch64) and the DEB (Debian trixie,
 # amd64 and arm64): every package in every cell (owner ruling 2026-11-26), signs them, publishes them into the rpm/ and deb/ trees of the OpenMixer Pages
 # repository and attaches them to the GitHub release, beside the `pnpm pack` tarball
-# openmixer-plugin-qualify-<version>.tgz (dist/ built in). Anything else builds unsigned trees and packs
+# openmixer-plugin-qualification-<version>.tgz (dist/ built in). Anything else builds unsigned trees and packs
 # and checks the tarball, and publishes nothing. The RPM and DEB builds are in Open-Mixer/.github; the
 # secrets are the organisation's. The npm registry has its own workflow, publish.yml.
 
@@ -134,7 +134,7 @@ jobs:
       # build dependencies (Open-Mixer/.github#329). A staging dry run publishes nothing; never a release, a tag or staged
       staging: ${{ (inputs.staging == true && inputs.publish != true) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.publish != true && inputs.staged != true && !inputs.source-ref && vars.OMX_DEVEL_CHANNEL != '') }}
       channel-level: ${{ (inputs.publish != true && inputs.channel-level) || ((github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.publish != true && inputs.staged != true && !inputs.source-ref) && vars.OMX_DEVEL_CHANNEL || '') }}
-      package-name: plugin-qualify
+      package-name: plugin-qualification
       publish: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || inputs.publish == true }}
       source-ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source-ref || '' }}
       republish: ${{ github.event_name == 'workflow_dispatch' && inputs.republish == true }}
@@ -161,7 +161,7 @@ jobs:
       # build dependencies (Open-Mixer/.github#329). A staging dry run publishes nothing; never a release, a tag or staged
       staging: ${{ (inputs.staging == true && inputs.publish != true) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.publish != true && inputs.staged != true && !inputs.source-ref && vars.OMX_DEVEL_CHANNEL != '') }}
       channel-level: ${{ (inputs.publish != true && inputs.channel-level) || ((github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.publish != true && inputs.staged != true && !inputs.source-ref) && vars.OMX_DEVEL_CHANNEL || '') }}
-      package-name: plugin-qualify
+      package-name: plugin-qualification
       publish: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || inputs.publish == true }}
       source-ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source-ref || '' }}
       republish: ${{ github.event_name == 'workflow_dispatch' && inputs.republish == true }}
@@ -213,17 +213,17 @@ jobs:
         uses: actions/download-artifact@v4
         continue-on-error: ${{ github.event_name == 'workflow_dispatch' && inputs.catch-up == true }}
         with:
-          name: ${{ matrix.cell.fedora && format('plugin-qualify-rpms-fc{0}-{1}', matrix.cell.fedora, matrix.cell.arch) || format('plugin-qualify-debs-{0}-{1}', matrix.cell.suite, matrix.cell.arch) }}
+          name: ${{ matrix.cell.fedora && format('plugin-qualification-rpms-fc{0}-{1}', matrix.cell.fedora, matrix.cell.arch) || format('plugin-qualification-debs-{0}-{1}', matrix.cell.suite, matrix.cell.arch) }}
           path: pkgs
 
       - name: Say a cell the catch-up did not build is skipped
         if: steps.pkgs.outcome != 'success'
         env:
-          ARTIFACT: ${{ matrix.cell.fedora && format('plugin-qualify-rpms-fc{0}-{1}', matrix.cell.fedora, matrix.cell.arch) || format('plugin-qualify-debs-{0}-{1}', matrix.cell.suite, matrix.cell.arch) }}
+          ARTIFACT: ${{ matrix.cell.fedora && format('plugin-qualification-rpms-fc{0}-{1}', matrix.cell.fedora, matrix.cell.arch) || format('plugin-qualification-debs-{0}-{1}', matrix.cell.suite, matrix.cell.arch) }}
         run: |
           echo "::notice::catch-up: $ARTIFACT was not built by this run (the channel serves that cell), so it is not installed here"
 
-      # the OpenMixer channel serves omx-clap-host (omx-clap-scan) and omx-clap-libs (libomx-clap1 on Debian: the hosting codes'
+      # the OpenMixer channel serves omx-clap-host (omx-clap-scan) and omx-clap (libomx-clap1 on Debian: the hosting codes'
       # TypeScript modules), which the package depends on, and the CLAP headers the fixtures build
       # against on Debian. The package alone pulls no development package; the fixtures' build tools
       # come after that check.
@@ -257,18 +257,18 @@ jobs:
             return 1
           }
           # the main package requires plugin-hostd-contract, which ships the qualification domain: dnf takes it from the channel
-          dnf_retry ./pkgs/plugin-qualify-[0-9]*."$ARCH".rpm
+          dnf_retry ./pkgs/plugin-qualification-[0-9]*."$ARCH".rpm
           # the store's commands come with the package; the store's base comes with the records package, which the sync
           # below reads: an absent base is an empty base layer (the sync says so once), and no record file stands in for it
           rpm -q plugin-qualification-db plugin-qualification-db-write
-          dnf_retry plugin-qualification-records
+          dnf_retry plugin-qualification-db-base
           rpm -q omx-clap-host
-          rpm -qf /usr/share/omx-clap/ts | grep -q '^omx-clap-libs-[0-9]'
+          rpm -qf /usr/share/omx-clap/ts | grep -q '^omx-clap-[0-9]'
           if rpm -qa --qf '%{NAME}\n' | grep -E -- '-devel$'; then echo "plugin-qualify pulled a -devel package"; exit 1; fi
           # mod-host is only suggested: the install with weak dependencies on does not pull it, so the qualification below
           # runs on a machine without it
-          rpm -q --suggests plugin-qualify | grep -qx mod-host
-          if rpm -q --recommends --requires plugin-qualify | grep -q mod-host; then echo "plugin-qualify needs or recommends mod-host"; exit 1; fi
+          rpm -q --suggests plugin-qualification | grep -qx mod-host
+          if rpm -q --recommends --requires plugin-qualification | grep -q mod-host; then echo "plugin-qualify needs or recommends mod-host"; exit 1; fi
           if rpm -q mod-host; then echo "plugin-qualify pulled mod-host"; exit 1; fi
           dnf_retry --setopt=install_weak_deps=False gcc make pkgconf-pkg-config clap-devel lv2-devel
 
@@ -297,17 +297,17 @@ jobs:
         run: |
           set -euo pipefail
           # the main package depends on plugin-hostd-contract, which ships the qualification domain: apt takes it from the channel
-          apt-get install -y ./pkgs/"$SUITE"/plugin-qualify_*.deb
+          apt-get install -y ./pkgs/"$SUITE"/plugin-qualification_*.deb
           # the store's commands come with the package; the store's base comes with the records package, which the sync
           # below reads: an absent base is an empty base layer (the sync says so once), and no record file stands in for it
           dpkg -s plugin-qualification-db plugin-qualification-db-write >/dev/null
-          apt-get install -y plugin-qualification-records
+          apt-get install -y plugin-qualification-db-base
           dpkg -s omx-clap-host >/dev/null
           dpkg -S /usr/share/omx-clap/ts | grep -q '^libomx-clap1'
           if dpkg-query -W -f '${Package}\n' | grep -E -- '-dev$'; then echo "plugin-qualify pulled a -dev package"; exit 1; fi
           # mod-host is only suggested, and the qualification below runs without it
-          dpkg-query -W -f '${Suggests}\n' plugin-qualify | grep -qw mod-host
-          if dpkg-query -W -f '${Depends} ${Recommends}\n' plugin-qualify | grep -qw mod-host; then echo "plugin-qualify needs or recommends mod-host"; exit 1; fi
+          dpkg-query -W -f '${Suggests}\n' plugin-qualification | grep -qw mod-host
+          if dpkg-query -W -f '${Depends} ${Recommends}\n' plugin-qualification | grep -qw mod-host; then echo "plugin-qualify needs or recommends mod-host"; exit 1; fi
           if dpkg -s mod-host >/dev/null 2>&1; then echo "plugin-qualify pulled mod-host"; exit 1; fi
           apt-get install -y --no-install-recommends gcc libc6-dev make pkgconf clap-headers lv2-dev
         env:
@@ -320,7 +320,7 @@ jobs:
         if: steps.pkgs.outcome == 'success'
         run: |
           set -euo pipefail
-          dir=/usr/lib/node_modules/@openmixer/plugin-qualify
+          dir=/usr/lib/node_modules/@openmixer/plugin-qualification
           node --input-type=module -e "
             const { openQualificationDomainAt } = await import('$dir/dist/qualification-domain-node.js');
             await import('$dir/dist/index.js');
@@ -364,7 +364,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm pack --pack-destination pack
-          node packaging/check-tarball.mjs pack/openmixer-plugin-qualify-*.tgz
+          node packaging/check-tarball.mjs pack/openmixer-plugin-qualification-*.tgz
       - uses: actions/upload-artifact@v4
         with:
           name: pnpm-pack

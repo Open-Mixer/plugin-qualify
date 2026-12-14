@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-Name: plugin-qualify
+# the commands and their directories keep the tool's name
+%global tool plugin-qualify
+Name: plugin-qualification
 Version:        0.25.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: Find out whether an audio plugin is safe to run in a live mixing console
-URL: https://github.com/Open-Mixer/plugin-qualify
+# the upgrade path from plugin-qualify (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: plugin-qualify < %{version}-%{release}
+Provides: plugin-qualify = %{version}-%{release}
+URL: https://github.com/Open-Mixer/plugin-qualification
 
 Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
@@ -13,7 +18,7 @@ BuildRequires: nodejs >= 18
 BuildRequires: npm
 # the CLAP prober, the LV2 measurer and their interposer: the CLAP headers and lilv from Fedora,
 # pin.h from plugin-db-devel, protocol.h from plugin-hostd-protocol-devel, the declared sample rates and the one JSON string
-# writer (<omxcontract/omx_json_write.h>, 3.9.1) from omx-contract-devel, the LV2 host features from omx-clap-lv2-devel (a static archive: nothing of it is needed at run time)
+# writer (<omx_json_write.h>, 3.9.1) from omx-contract-devel, the LV2 host features from omx-clap-lv2-devel (a static archive: nothing of it is needed at run time)
 BuildRequires: gcc
 BuildRequires: make
 BuildRequires: pkgconfig
@@ -26,7 +31,7 @@ BuildRequires: pkgconfig(omx-contract)
 # the omx-contract module packaging/build.sh links in place of the registry's and bundles beside the package (%{_prefix}/lib/omx-contract)
 BuildRequires: omx-contract
 BuildRequires: pkgconfig(omx-clap-lv2)
-BuildRequires: pkgconfig(omxdsp)
+BuildRequires: pkgconfig(omx-dsp)
 # src/dsp-rates.generated.ts is rendered from omx-dsp's rates file (tools/gen-dsp-rates.mjs), which its contract package ships
 BuildRequires: omx-dsp-contract
 BuildRequires: systemd-rpm-macros
@@ -47,7 +52,7 @@ Requires: python3-lilv
 Requires: python3-jsonschema
 # plugin-hostd-probe, the runner every CLAP plugin is measured through; --pin-files, which the sync takes its pins from
 # the memory footprint in the probe output, without which every host with a budget reads unmeasured (#114)
-# --search-path, the directories the sync scans (plugin-qualify#9)
+# --search-path, the directories the sync scans (plugin-qualification#9)
 # plugin-hostd-probe describe, the one describe (this package keeps no copy)
 Requires: plugin-hostd
 # the probe domain (the words of a probe's outcomes and signals, contract.d/probe/ there) that the judging code reads at run
@@ -62,8 +67,8 @@ Suggests: mod-host
 Requires: omx-clap-host
 # the hosting codes' TypeScript modules, which the shipped tools/gen-hosting-codes.mjs reads through
 # tools/clap-tsdir.mjs (the CLI's codes are generated at build time, src/hosting-codes.generated.ts):
-# /usr/share/omx-clap/ts, in the runtime package omx-clap-libs (omx-clap-core before 0.34.0); the host above brings the same version
-Requires: omx-clap-libs
+# /usr/share/omx-clap/ts, in omx-clap's main package omx-clap; the host above brings the same version
+Requires: omx-clap
 # the qualification store: the sync reads it through plugin-qualification-db and writes its records through
 # plugin-qualification-db-write (which brings plugin-qualification-db-schema); the store spec's section 7.
 Requires: plugin-qualification-db
@@ -73,7 +78,7 @@ Requires: plugin-qualification-db-write
 # The JavaScript and Python are scripts run by their interpreters, never compiled modules.
 %global __requires_exclude_from ^%{_prefix}/lib/node_modules/.*$
 # the interposer is preloaded by path, never linked: it provides no library to other packages
-%global __provides_exclude_from ^%{_libexecdir}/%{name}/.*$
+%global __provides_exclude_from ^%{_libexecdir}/%{tool}/.*$
 
 %description
 A plugin that glitches on stage is worse than one you never installed.
@@ -94,24 +99,24 @@ Its documentation is on openmixer.org.
 
 %install
 PREFIX=%{_prefix} packaging/build.sh %{buildroot} %{_prefix}/lib
-%make_install -C native LIBEXECDIR=%{_libexecdir}/%{name}
+%make_install -C native LIBEXECDIR=%{_libexecdir}/%{tool}
 install -d %{buildroot}%{_unitdir} %{buildroot}%{_presetdir} %{buildroot}%{_systemdgeneratordir}
 install -m 0755 packaging/systemd/plugin-qualify-sync-generator %{buildroot}%{_systemdgeneratordir}/
 install -m 0644 packaging/systemd/plugin-qualify-sync.service packaging/systemd/plugin-qualify-sync.timer \
   packaging/systemd/plugin-qualify-sync.path %{buildroot}%{_unitdir}/
 install -m 0644 packaging/systemd/80-plugin-qualify.preset %{buildroot}%{_presetdir}/
-# the quick-check runner (plugin-qualify#221): a user service, since plugin-hostd runs as the console's user
+# the quick-check runner (plugin-qualification#221): a user service, since plugin-hostd runs as the console's user
 install -D -m 0644 packaging/systemd/plugin-qualify-spool.service %{buildroot}%{_userunitdir}/plugin-qualify-spool.service
 # the same runner as a system service (#241): installed, not enabled; the device integrator enables it
 install -m 0644 packaging/systemd/plugin-qualify-spool-system.service %{buildroot}%{_unitdir}/
 install -D -m 0644 packaging/systemd/80-plugin-qualify-user.preset %{buildroot}%{_userpresetdir}/80-plugin-qualify.preset
 install -D -m 0644 packaging/systemd/plugin-qualify.tmpfiles.conf %{buildroot}%{_tmpfilesdir}/plugin-qualify.conf
-install -m 0755 packaging/trigger-scan.sh %{buildroot}%{_libexecdir}/%{name}/trigger-scan
+install -m 0755 packaging/trigger-scan.sh %{buildroot}%{_libexecdir}/%{tool}/trigger-scan
 # the catalogs are the language packs' (each /usr/share/plugin-qualify/catalogs/<lang>.json, where the readers look);
 # the installed module carries none
-install -d %{buildroot}%{_datadir}/%{name}/catalogs
-install -m 0644 catalogs/*.json %{buildroot}%{_datadir}/%{name}/catalogs/
-rm -r %{buildroot}%{_prefix}/lib/node_modules/@openmixer/plugin-qualify/catalogs
+install -d %{buildroot}%{_datadir}/%{tool}/catalogs
+install -m 0644 catalogs/*.json %{buildroot}%{_datadir}/%{tool}/catalogs/
+rm -r %{buildroot}%{_prefix}/lib/node_modules/@openmixer/plugin-qualification/catalogs
 
 # the preset enables the timer and the path unit; nothing here runs a sweep: the timer fires at the next boot,
 # and the path unit, armed once the transaction is over, waits for a minute of quiet before its first run
@@ -127,10 +132,10 @@ fi
 
 # a plugin package installed, upgraded or removed in a standard folder: one scan per transaction
 %transfiletriggerin -- /usr/lib/lv2 /usr/lib64/lv2 /usr/local/lib/lv2 /usr/lib/clap /usr/lib64/clap
-%{_libexecdir}/%{name}/trigger-scan
+%{_libexecdir}/%{tool}/trigger-scan
 
 %transfiletriggerpostun -- /usr/lib/lv2 /usr/lib64/lv2 /usr/local/lib/lv2 /usr/lib/clap /usr/lib64/clap
-%{_libexecdir}/%{name}/trigger-scan
+%{_libexecdir}/%{tool}/trigger-scan
 
 %preun
 %systemd_preun plugin-qualify-sync.timer plugin-qualify-sync.path plugin-qualify-sync.service
@@ -162,19 +167,22 @@ fi
 %attr(0644,root,root) %{_userpresetdir}/80-plugin-qualify.preset
 %{_tmpfilesdir}/plugin-qualify.conf
 %{_prefix}/lib/node_modules/@openmixer/
-%{_libexecdir}/%{name}/
-%dir %{_datadir}/%{name}
-%dir %{_datadir}/%{name}/catalogs
+%{_libexecdir}/%{tool}/
+%dir %{_datadir}/%{tool}
+%dir %{_datadir}/%{tool}/catalogs
 
 # BEGIN langpacks: generated by langpacks.py, do not edit
 %package langpack-ca
-Summary: The ca catalog of plugin-qualify's codes
+Summary: The ca catalog of plugin-qualification's codes
+# the upgrade path from plugin-qualify-langpack-ca (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: plugin-qualify-langpack-ca < %{version}-%{release}
+Provides: plugin-qualify-langpack-ca = %{version}-%{release}
 BuildArch: noarch
-Requires: plugin-qualify = %{version}-%{release}
-Supplements: (plugin-qualify and langpacks-ca)
+Requires: plugin-qualification = %{version}-%{release}
+Supplements: (plugin-qualification and langpacks-ca)
 
 %description langpack-ca
-The sentences of plugin-qualify's codes in the language ca, read by every
+The sentences of plugin-qualification's codes in the language ca, read by every
 surface that shows them on a host in that locale; without it a surface shows
 the English source sentence.
 
@@ -182,13 +190,16 @@ the English source sentence.
 %{_datadir}/plugin-qualify/catalogs/ca.json
 
 %package langpack-es
-Summary: The es catalog of plugin-qualify's codes
+Summary: The es catalog of plugin-qualification's codes
+# the upgrade path from plugin-qualify-langpack-es (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: plugin-qualify-langpack-es < %{version}-%{release}
+Provides: plugin-qualify-langpack-es = %{version}-%{release}
 BuildArch: noarch
-Requires: plugin-qualify = %{version}-%{release}
-Supplements: (plugin-qualify and langpacks-es)
+Requires: plugin-qualification = %{version}-%{release}
+Supplements: (plugin-qualification and langpacks-es)
 
 %description langpack-es
-The sentences of plugin-qualify's codes in the language es, read by every
+The sentences of plugin-qualification's codes in the language es, read by every
 surface that shows them on a host in that locale; without it a surface shows
 the English source sentence.
 
@@ -196,13 +207,16 @@ the English source sentence.
 %{_datadir}/plugin-qualify/catalogs/es.json
 
 %package langpack-fr
-Summary: The fr catalog of plugin-qualify's codes
+Summary: The fr catalog of plugin-qualification's codes
+# the upgrade path from plugin-qualify-langpack-fr (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: plugin-qualify-langpack-fr < %{version}-%{release}
+Provides: plugin-qualify-langpack-fr = %{version}-%{release}
 BuildArch: noarch
-Requires: plugin-qualify = %{version}-%{release}
-Supplements: (plugin-qualify and langpacks-fr)
+Requires: plugin-qualification = %{version}-%{release}
+Supplements: (plugin-qualification and langpacks-fr)
 
 %description langpack-fr
-The sentences of plugin-qualify's codes in the language fr, read by every
+The sentences of plugin-qualification's codes in the language fr, read by every
 surface that shows them on a host in that locale; without it a surface shows
 the English source sentence.
 
@@ -210,13 +224,16 @@ the English source sentence.
 %{_datadir}/plugin-qualify/catalogs/fr.json
 
 %package langpack-de
-Summary: The de catalog of plugin-qualify's codes
+Summary: The de catalog of plugin-qualification's codes
+# the upgrade path from plugin-qualify-langpack-de (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: plugin-qualify-langpack-de < %{version}-%{release}
+Provides: plugin-qualify-langpack-de = %{version}-%{release}
 BuildArch: noarch
-Requires: plugin-qualify = %{version}-%{release}
-Supplements: (plugin-qualify and langpacks-de)
+Requires: plugin-qualification = %{version}-%{release}
+Supplements: (plugin-qualification and langpacks-de)
 
 %description langpack-de
-The sentences of plugin-qualify's codes in the language de, read by every
+The sentences of plugin-qualification's codes in the language de, read by every
 surface that shows them on a host in that locale; without it a surface shows
 the English source sentence.
 
@@ -224,13 +241,16 @@ the English source sentence.
 %{_datadir}/plugin-qualify/catalogs/de.json
 
 %package langpack-it
-Summary: The it catalog of plugin-qualify's codes
+Summary: The it catalog of plugin-qualification's codes
+# the upgrade path from plugin-qualify-langpack-it (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: plugin-qualify-langpack-it < %{version}-%{release}
+Provides: plugin-qualify-langpack-it = %{version}-%{release}
 BuildArch: noarch
-Requires: plugin-qualify = %{version}-%{release}
-Supplements: (plugin-qualify and langpacks-it)
+Requires: plugin-qualification = %{version}-%{release}
+Supplements: (plugin-qualification and langpacks-it)
 
 %description langpack-it
-The sentences of plugin-qualify's codes in the language it, read by every
+The sentences of plugin-qualification's codes in the language it, read by every
 surface that shows them on a host in that locale; without it a surface shows
 the English source sentence.
 
@@ -238,13 +258,16 @@ the English source sentence.
 %{_datadir}/plugin-qualify/catalogs/it.json
 
 %package langpack-pt
-Summary: The pt catalog of plugin-qualify's codes
+Summary: The pt catalog of plugin-qualification's codes
+# the upgrade path from plugin-qualify-langpack-pt (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: plugin-qualify-langpack-pt < %{version}-%{release}
+Provides: plugin-qualify-langpack-pt = %{version}-%{release}
 BuildArch: noarch
-Requires: plugin-qualify = %{version}-%{release}
-Supplements: (plugin-qualify and langpacks-pt)
+Requires: plugin-qualification = %{version}-%{release}
+Supplements: (plugin-qualification and langpacks-pt)
 
 %description langpack-pt
-The sentences of plugin-qualify's codes in the language pt, read by every
+The sentences of plugin-qualification's codes in the language pt, read by every
 surface that shows them on a host in that locale; without it a surface shows
 the English source sentence.
 

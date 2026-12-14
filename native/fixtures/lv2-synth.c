@@ -23,7 +23,7 @@
  *                    activate, as an instrument that builds its sound on a thread of its own (Yoshimi) does.
  *   synth-crash.lv2  built with -DFIXTURE_CRASH_ABOVE=32, the same, which raises SIGSEGV when one block strikes more
  *                    than 32 notes (the note sweep's burst is 32): it dies only at a voice-curve count past 32, as Surge XT's
- *                    LV2 did on a Pi in the voice curve (plugin-qualify#28), after every earlier pass was measured.
+ *                    LV2 did on a Pi in the voice curve (plugin-qualification#28), after every earlier pass was measured.
  *
  * Nothing else differs but the URI, so a verdict that tells them apart is what the note sweep counted.
  */

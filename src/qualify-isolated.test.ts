@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * THE ISOLATED STEP (plugin-qualify#249). `verdict=isolated` means the plugin was seen running alone, each record shows the
+ * THE ISOLATED STEP (plugin-qualification#249). `verdict=isolated` means the plugin was seen running alone, each record shows the
  * steps that judged it, a record missing a step its outcome calls for is refused, and a completion adds only that step.
  */
 import { spawnSync } from "node:child_process";
@@ -318,7 +318,7 @@ describe("a memory gap and nothing else (the Pi, 2026-11-02: 38 plugins qualifie
     expect(isolatedPass(ctx, r.state).repinned).toBe(0);
   });
 
-  it("a plugin the state holds no pin for, whose step is still owed, is pinned once the step has run (plugin-qualify#316)", () => {
+  it("a plugin the state holds no pin for, whose step is still owed, is pinned once the step has run (plugin-qualification#316)", () => {
     const dir = mkdtempSync(join(scratch, "owed-"));
     writeFileSync(join(dir, "a.so"), "so");
     const bytes = { files: [{ path: "a.so", sha256: "a".repeat(64) }], layout: { scheme: "omx-layout/1", sha256: "c".repeat(64) } };

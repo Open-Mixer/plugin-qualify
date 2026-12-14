@@ -112,7 +112,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm pack --pack-destination "$RUNNER_TEMP/pack"
-          node packaging/check-tarball.mjs "$RUNNER_TEMP"/pack/openmixer-plugin-qualify-*.tgz
+          node packaging/check-tarball.mjs "$RUNNER_TEMP"/pack/openmixer-plugin-qualification-*.tgz
 
   # the test files of .github/container-tests.txt: they need plugin-hostd 0.21.0 and its contract package as system packages (the
   # qualification domain, describe) and omx-contract 3.20.2 and the qualification store's commands, which the channel serves for Fedora 45;
@@ -144,7 +144,7 @@ jobs:
       # contract tests use
       - name: The store commands' contract directory
         run: |
-          dir="$(pkg-config --variable=contractdir libomx-domain 2>/dev/null || true)"
+          dir="$(pkg-config --variable=contractdir omx-contract-domain 2>/dev/null || true)"
           [ -n "$dir" ] || dir=/usr/share/omx-contract/contract.d
           mkdir -p /tmp/store-contract
           cp -a "$dir"/. /tmp/store-contract/
@@ -207,9 +207,9 @@ jobs:
           esac
       - uses: Open-Mixer/.github/.github/actions/langpacks@openmixer-v1
         with:
-          name: plugin-qualify
+          name: plugin-qualification
           owner: plugin-qualify
-          spec: packaging/plugin-qualify.spec
+          spec: packaging/plugin-qualification.spec
           gate: tools/catalogs-gate.sh
           fill: 'false'
 
@@ -224,9 +224,9 @@ jobs:
       contents: write
     uses: Open-Mixer/.github/.github/workflows/langpacks-fill.yml@openmixer-v1
     with:
-      name: plugin-qualify
+      name: plugin-qualification
       owner: plugin-qualify
-      spec: packaging/plugin-qualify.spec
+      spec: packaging/plugin-qualification.spec
       gate: tools/catalogs-gate.sh
       # the codes are a bare item file: the gate script hands translate a vocabulary holding it, for a language too
       fill-command: tools/catalogs-gate.sh

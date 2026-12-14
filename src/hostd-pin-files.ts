@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * The files a pin holds, as plugin-hostd collects them (plugin-qualify#228). One definition of a plugin's files: the
+ * The files a pin holds, as plugin-hostd collects them (plugin-qualification#228). One definition of a plugin's files: the
  * daemon's, the list an add checks before it hashes them (`pins_check`), which `plugin-hostd --pin-files <uri>` prints
  * (plugin-hostd 0.15.0 and later). This module never works the list out itself: it runs the daemon on the device's LV2
  * directories, reads `root <dir>` and the `file <name>` lines, and hashes exactly those files.

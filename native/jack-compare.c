@@ -20,7 +20,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include <omxcontract/omx_json_write.h>
+#include <omx_json_write.h>
 
 #define MAX_PORTS 64
 #define DEADLINE_S 3600u
@@ -99,7 +99,7 @@ static int process(uint32_t n, void *arg)
   return 0;
 }
 
-/* a JSON string literal, spelled by omx-contract's one writer (<omxcontract/omx_json_write.h>) */
+/* a JSON string literal, spelled by omx-contract's one writer (<omx_json_write.h>) */
 static void json_string(const char *s)
 {
   omx_json_write_string(stdout, s);

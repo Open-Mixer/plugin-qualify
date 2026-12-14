@@ -238,7 +238,7 @@ export function buildPipeline(options: MeasureOptions, native?: HostingTools): P
   }
 
   // a run of the prober's dimensions alone takes the pin too: a plugin measured with no integrity block cannot be pinned
-  // from its figures (plugin-qualify#316), and the measurer names the files without instantiating anything
+  // from its figures (plugin-qualification#316), and the measurer names the files without instantiating anything
   const pinned = !hosting && probed && native !== undefined && (options.plugins !== undefined || current !== undefined);
   if (pinned && native !== undefined) {
     steps.push({ id: "pin", command: native.tool, args: ["--pin"], perPlugin: true, produces: join(options.workDir, "pins.jsonl") });

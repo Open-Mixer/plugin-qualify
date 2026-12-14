@@ -389,7 +389,7 @@ describe("the disqualifiers", () => {
     expect(classify(measured({}, { lv2Features: need })).rating).toBe("suitable");
   });
 
-  // plugin-qualify#118/#129 (omx-clap-core #94): the adapter now provides the path features and
+  // plugin-qualification#118/#129 (omx-clap-core #94): the adapter now provides the path features and
   // the rtmempool URIs, and always keeps the inPlaceBroken promise.
   it("a plugin requiring state:mapPath is suitable; removing it from the list turns it unsuitable again", () => {
     const mapPath = "http://lv2plug.in/ns/ext/state#mapPath";
@@ -622,7 +622,7 @@ describe("a soak is judged at EVERY rate it ran, by the classifier alone (§3)",
   });
 
   it("CV ports are hosted (each a mono audio port, any number against the auxiliary limit), so they mark nothing", () => {
-    // omx-clap-core#268: the host carries CV ports; the one refusal left is its own too-many-ports at hosting time
+    // omx-clap#268: the host carries CV ports; the one refusal left is its own too-many-ports at hosting time
     const plain = classify(measured());
     const cv = classify(measured({}, { lv2Features: { cvPorts: 16 } }));
     expect(cv.rating).toBe(plain.rating);

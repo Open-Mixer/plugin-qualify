@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { checkClapFloor } from "../packaging/check-clap-floor.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SPEC = readFileSync(join(ROOT, "packaging/plugin-qualify.spec"), "utf8");
+const SPEC = readFileSync(join(ROOT, "packaging/plugin-qualification.spec"), "utf8");
 const CONTROL = readFileSync(join(ROOT, "debian/control"), "utf8");
 
 describe("the spec and debian/control agree on the CLAP floor (#30)", () => {
@@ -31,12 +31,12 @@ describe("the spec and debian/control agree on the CLAP floor (#30)", () => {
     const sabotaged = SPEC.replace("pkgconfig(clap) >= 1.2.10", "pkgconfig(clap) >= 1.2.7");
     expect(sabotaged).not.toBe(SPEC);
     expect(checkClapFloor(sabotaged, CONTROL)).toBe(
-      "the CLAP floor differs: packaging/plugin-qualify.spec has >= 1.2.7; debian/control has >= 1.2.10",
+      "the CLAP floor differs: packaging/plugin-qualification.spec has >= 1.2.7; debian/control has >= 1.2.10",
     );
   });
 
   it("a missing pkgconfig(clap) constraint in the spec fails rather than throwing", () => {
-    expect(checkClapFloor("", CONTROL)).toBe("packaging/plugin-qualify.spec: no pkgconfig(clap) constraint found");
+    expect(checkClapFloor("", CONTROL)).toBe("packaging/plugin-qualification.spec: no pkgconfig(clap) constraint found");
   });
 
   it("a missing clap-headers constraint in debian/control fails rather than throwing", () => {
@@ -55,14 +55,14 @@ describe("the script runs, and fails, however it is invoked", () => {
     mkdirSync(join(root, "packaging"), { recursive: true });
     mkdirSync(join(root, "debian"), { recursive: true });
     copyFileSync(join(ROOT, "packaging/check-clap-floor.mjs"), join(root, "packaging/check-clap-floor.mjs"));
-    writeFileSync(join(root, "packaging/plugin-qualify.spec"), `BuildRequires: pkgconfig(clap) >= ${specFloor}\n`);
+    writeFileSync(join(root, "packaging/plugin-qualification.spec"), `BuildRequires: pkgconfig(clap) >= ${specFloor}\n`);
     writeFileSync(join(root, "debian/control"), "Build-Depends: clap-headers (>= 1.2.10~),\n");
     // the script imports isMain from @openmixer/omx-contract: the copy resolves it through this tree's node_modules
     symlinkSync(join(ROOT, "node_modules"), join(root, "node_modules"));
     return root;
   };
   const run = (arg: string, cwd: string) => spawnSync(process.execPath, [arg], { cwd, encoding: "utf8" });
-  const differs = "the CLAP floor differs: packaging/plugin-qualify.spec has >= 1.2.7; debian/control has >= 1.2.10";
+  const differs = "the CLAP floor differs: packaging/plugin-qualification.spec has >= 1.2.7; debian/control has >= 1.2.10";
 
   const bad = tree("bad", "1.2.7");
   const good = tree("good", "1.2.10");

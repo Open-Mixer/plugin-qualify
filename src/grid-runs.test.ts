@@ -198,7 +198,7 @@ describe("the verdict reads the host's own cell", () => {
     expect(partial.atRestKb).toBe(1000);
   });
 
-  it("a record states the voices a footprint held its notes at: Surge XT's 64, declared, with the figure they gave (plugin-qualify#316)", () => {
+  it("a record states the voices a footprint held its notes at: Surge XT's 64, declared, with the figure they gave (plugin-qualification#316)", () => {
     const d = fixtureJson("success-msi");
     d.plugin.id = "org.surge-synth-team.surge-xt";
     d.grid[0].memory = { afterActivateKb: 900, atRestKb: 1000, notesHeldKb: 1500, notesHeld: 64, basis: "declared", secondInstanceKb: 100 };

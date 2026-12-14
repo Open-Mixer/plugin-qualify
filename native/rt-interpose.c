@@ -58,7 +58,7 @@
 #endif
 static uint64_t n_alloc, n_lock, n_syscall;
 OMX_RT_LOCAL int armed;
-/* D20 (plugin-qualify#53): a call while the window is armed is the audio thread's when the thread that armed it makes
+/* D20 (plugin-qualification#53): a call while the window is armed is the audio thread's when the thread that armed it makes
  * it, and another thread's otherwise (a plugin's own worker, timing-bound): counted apart, the other threads' a figure
  * and never the verdict, and only the audio thread's calls are recorded as events. In the host comparison's watch the
  * window is per thread already, so every counted call is the watched thread's. */

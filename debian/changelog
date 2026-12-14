@@ -1,18 +1,18 @@
-plugin-qualify (0.25.0) unstable; urgency=medium
+plugin-qualification (0.25.0) unstable; urgency=medium
 
   * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/plugin-qualify
     #290 #294
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 08 Dec 2026 18:49:06 +0100
 
-plugin-qualify (0.24.0) unstable; urgency=medium
+plugin-qualification (0.24.0) unstable; urgency=medium
 
   * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/plugin-qualify
     #294
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 08 Dec 2026 17:04:14 +0100
 
-plugin-qualify (0.23.9) unstable; urgency=medium
+plugin-qualification (0.23.9) unstable; urgency=medium
 
   * a patch: a designation with no meaning word reads `unknown`, so
     Pianoteq 9 and four more plugins are described instead of refused,
@@ -21,7 +21,7 @@ plugin-qualify (0.23.9) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 07 Dec 2026 00:45:00 +0100
 
-plugin-qualify (0.23.8) unstable; urgency=medium
+plugin-qualification (0.23.8) unstable; urgency=medium
 
   * a patch: the npm publish reads no package channel and runs only on the
     playbook's dispatch (#270, 0.21.5 on main, merged into devel, #280);
@@ -30,7 +30,7 @@ plugin-qualify (0.23.8) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sun, 06 Dec 2026 22:35:00 +0100
 
-plugin-qualify (0.23.7) unstable; urgency=medium
+plugin-qualification (0.23.7) unstable; urgency=medium
 
   * a patch: plugin-qualify-spool learns the audio cpus from qualify.conf on
     a host with no console (#239); plugin-qualify-spool-system.service
@@ -39,14 +39,14 @@ plugin-qualify (0.23.7) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Wed, 02 Dec 2026 21:11:47 +0100
 
-plugin-qualify (0.23.6) unstable; urgency=medium
+plugin-qualification (0.23.6) unstable; urgency=medium
 
   * docs: Open-Mixer and OpenMixer throughout, and tonight's changes
     documented (#215)
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 22:53:35 +0100
 
-plugin-qualify (0.23.5) unstable; urgency=medium
+plugin-qualification (0.23.5) unstable; urgency=medium
 
   * a patch: the sync and the measuring tools take plugin-db's elf-load/1
     digest and the store's scheme (#224): every file entry states its scheme;
@@ -60,14 +60,14 @@ plugin-qualify (0.23.5) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 19:30:00 +0100
 
-plugin-qualify (0.23.4) unstable; urgency=medium
+plugin-qualification (0.23.4) unstable; urgency=medium
 
   * release-matrix.json declares every arch of the set, and the install
     cells cover each one: fc45 aarch64 and trixie amd64 join (#210)
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 08:03:45 +0100
 
-plugin-qualify (0.23.3) unstable; urgency=medium
+plugin-qualification (0.23.3) unstable; urgency=medium
 
   * a patch: the end-of-wave verify of devel-wave-2026-11-30-n20 reads green
     (#236): the worker-allocates fixture meets its thread inside process(),
@@ -76,14 +76,14 @@ plugin-qualify (0.23.3) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 07:25:13 +0100
 
-plugin-qualify (0.23.2) unstable; urgency=medium
+plugin-qualification (0.23.2) unstable; urgency=medium
 
   * rebuilt against omx-clap 0.37.0 (ABI 23: the CLAP instance and stage
     layouts change, omx-clap-core#278), in the devel wave that builds it
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 30 Nov 2026 11:40:11 +0100
 
-plugin-qualify (0.23.1) unstable; urgency=medium
+plugin-qualification (0.23.1) unstable; urgency=medium
 
   * sync: a record's files are digested as a pin holds them, plugin-db's own
     (pin_digest over pin.h: elf-load/1 of an ELF binary), so the store's
@@ -1420,7 +1420,7 @@ plugin-qualify (0.23.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sun, 29 Nov 2026 01:05:34 +0100
 
-plugin-qualify (0.23.0) unstable; urgency=medium
+plugin-qualification (0.23.0) unstable; urgency=medium
 
   * sync: no pin file and no pin_set: plugin-hostd reads every pin and
     verdict from the store
@@ -1432,14 +1432,14 @@ plugin-qualify (0.23.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 28 Nov 2026 16:14:51 +0100
 
-plugin-qualify (0.22.1) unstable; urgency=medium
+plugin-qualification (0.22.1) unstable; urgency=medium
 
   * plugin-qualify-sync --queue lists what a run would measure and why; a
     record the writer refuses is skipped and named (#207)
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 27 Nov 2026 18:08:43 +0100
 
-plugin-qualify (0.22.0) unstable; urgency=medium
+plugin-qualification (0.22.0) unstable; urgency=medium
 
   * Resource hints: a plugin's declared hints compared with what the run
     measured, per hint, in the record (#198).
@@ -1449,7 +1449,7 @@ plugin-qualify (0.22.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 27 Nov 2026 03:27:39 +0100
 
-plugin-qualify (0.21.3) unstable; urgency=medium
+plugin-qualification (0.21.3) unstable; urgency=medium
 
   * Published by the devel release of the full matrix (every Fedora release
     and architecture, every Debian cell), with every change merged to devel
@@ -1457,7 +1457,7 @@ plugin-qualify (0.21.3) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 26 Nov 2026 23:12:02 +0100
 
-plugin-qualify (0.21.2) unstable; urgency=medium
+plugin-qualification (0.21.2) unstable; urgency=medium
 
   * The npm publish job marks its container checkout safe for git, so the
     suite it runs before publishing reads the tree (0.21.1 reached no npm
@@ -1465,7 +1465,7 @@ plugin-qualify (0.21.2) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 24 Nov 2026 15:07:11 +0000
 
-plugin-qualify (0.21.1) unstable; urgency=medium
+plugin-qualification (0.21.1) unstable; urgency=medium
 
   * Every shipped script is executable, so lintian passes the DEB (0.21.0's
     arm64 DEB was refused on tools/gen-dsp-rates.mjs).
@@ -1480,13 +1480,13 @@ plugin-qualify (0.21.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 24 Nov 2026 14:30:00 +0100
 
-plugin-qualify (0.21.0) unstable; urgency=medium
+plugin-qualification (0.21.0) unstable; urgency=medium
 
   * Sorting pass: V5, V6, V8, V9, V18, V19, V24 and V25.
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sun, 22 Nov 2026 12:30:00 +0100
 
-plugin-qualify (0.20.7) unstable; urgency=medium
+plugin-qualification (0.20.7) unstable; urgency=medium
 
   * The qualification domain 1.4.0 holds the words of the record store, the
     14 kinds of an adapter code, the memory-bound outcome and the adapter
@@ -1509,7 +1509,7 @@ plugin-qualify (0.20.7) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 20 Nov 2026 20:15:00 +0100
 
-plugin-qualify (0.20.6) unstable; urgency=medium
+plugin-qualification (0.20.6) unstable; urgency=medium
 
   * The qualification domain ships in the new plugin-qualify-contract package
     and is read at run time (#105, #109).
@@ -1522,7 +1522,7 @@ plugin-qualify (0.20.6) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Wed, 18 Nov 2026 12:00:00 +0000
 
-plugin-qualify (0.20.5) unstable; urgency=medium
+plugin-qualification (0.20.5) unstable; urgency=medium
 
   * Built and run against the 3.18.0 pass's releases: omx-contract >= 3.18.0
     and below 4; omx-clap-host, omx-clap-core and omx-clap-lv2 >= 0.32.5 and
@@ -1546,7 +1546,7 @@ plugin-qualify (0.20.5) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 14 Nov 2026 20:00:00 +0000
 
-plugin-qualify (0.20.4) unstable; urgency=medium
+plugin-qualification (0.20.4) unstable; urgency=medium
 
   * Built and run against the inner layers' latest releases: omx-clap-host,
     omx-clap-core and omx-clap-lv2 >= 0.32.3 and below 0.33 (0.20.3 stopped
@@ -1568,7 +1568,7 @@ plugin-qualify (0.20.4) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 13 Nov 2026 02:00:00 +0000
 
-plugin-qualify (0.20.3) unstable; urgency=medium
+plugin-qualification (0.20.3) unstable; urgency=medium
 
   * The directories the sync scans are the ones plugin-hostd --search-path
     prints for hostd_conf, a new setting (plugin-hostd's own settings file by
@@ -1586,7 +1586,7 @@ plugin-qualify (0.20.3) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Wed, 11 Nov 2026 00:30:00 +0000
 
-plugin-qualify (0.20.2) unstable; urgency=medium
+plugin-qualification (0.20.2) unstable; urgency=medium
 
   * Built and run against the inner layers' latest releases: plugin-hostd
     >= 0.20.2, omx-clap-host, omx-clap-core and omx-clap-lv2 >= 0.31.1,
@@ -1597,7 +1597,7 @@ plugin-qualify (0.20.2) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 10 Nov 2026 01:59:06 +0000
 
-plugin-qualify (0.20.1) unstable; urgency=medium
+plugin-qualification (0.20.1) unstable; urgency=medium
 
   * Record sets per cell: the sync takes only a set measured at the cell it
     runs at, and plugin-qualify-records-package writes one package per cell
@@ -1612,7 +1612,7 @@ plugin-qualify (0.20.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 09 Nov 2026 14:30:00 +0100
 
-plugin-qualify (0.20.0) unstable; urgency=medium
+plugin-qualification (0.20.0) unstable; urgency=medium
 
   * Built and run against the one-panel wave's releases: plugin-hostd
     >= 0.20.0 and < 0.21, omx-clap-host, libomx-clap-core1 and
@@ -1623,7 +1623,7 @@ plugin-qualify (0.20.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 09 Nov 2026 03:15:09 +0100
 
-plugin-qualify (0.19.4) unstable; urgency=medium
+plugin-qualification (0.19.4) unstable; urgency=medium
 
   * A probe run's child stderr is kept beside its record, as
     <stem>.<offer>.stderr.<sha256 first 12>.log, the hash the probe copy's
@@ -1635,7 +1635,7 @@ plugin-qualify (0.19.4) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 07 Nov 2026 12:00:00 +0100
 
-plugin-qualify (0.19.1) unstable; urgency=medium
+plugin-qualification (0.19.1) unstable; urgency=medium
 
   * Floors and ceilings follow the wave: plugin-db >= 0.2.0 and < 0.3,
     plugin-hostd-protocol >= 0.4.0 and < 0.5, plugin-hostd < 0.20,
@@ -1643,7 +1643,7 @@ plugin-qualify (0.19.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 06 Nov 2026 08:00:00 +0100
 
-plugin-qualify (0.19.0) unstable; urgency=medium
+plugin-qualification (0.19.0) unstable; urgency=medium
 
   * plugin-qualify compare runs every plugin under omx-clap-host,
     plugin-hostd, mod-host and jalv with the same checks on one private JACK
@@ -1689,7 +1689,7 @@ plugin-qualify (0.19.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Wed, 04 Nov 2026 18:00:00 +0100
 
-plugin-qualify (0.18.5) unstable; urgency=medium
+plugin-qualification (0.18.5) unstable; urgency=medium
 
   * Each rate is measured on an instance of its own. Reactivating one instance at
     another rate crashed LSP's probes; the CLAP crashes rerun on a Raspberry Pi 5
@@ -1708,7 +1708,7 @@ plugin-qualify (0.18.5) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sun, 01 Nov 2026 07:34:34 +0100
 
-plugin-qualify (0.18.4) unstable; urgency=medium
+plugin-qualification (0.18.4) unstable; urgency=medium
 
   * The isolated step no longer refuses instruments as silent: its notes start after
     the MIDI links are made, and each third of the window adds one more, held. A
@@ -1722,7 +1722,7 @@ plugin-qualify (0.18.4) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 31 Oct 2026 10:59:24 +0100
 
-plugin-qualify (0.18.3) unstable; urgency=medium
+plugin-qualification (0.18.3) unstable; urgency=medium
 
   * The isolated step runs for every plugin of a pass: a private jackd is now
     reaped when it ends, so the next plugin's server can start. On a Raspberry
@@ -1735,7 +1735,7 @@ plugin-qualify (0.18.3) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 31 Oct 2026 08:25:59 +0100
 
-plugin-qualify (0.18.2) unstable; urgency=medium
+plugin-qualification (0.18.2) unstable; urgency=medium
 
   * An lv2:InstrumentPlugin is played one held note in its run under the LV2
     adapter, its output read at its JACK ports by jack_peak: a silent one
@@ -1755,7 +1755,7 @@ plugin-qualify (0.18.2) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 31 Oct 2026 04:00:33 +0100
 
-plugin-qualify (0.18.1) unstable; urgency=medium
+plugin-qualification (0.18.1) unstable; urgency=medium
 
   * --rejudge derives every record's verdicts, tiers and pin word again from the figures it holds, under this version's rules, measuring nothing: an RT violation is conditional and isolated, and the record says when the figures were measured and by which runner. An LV2 record with no adapter run reads unknown and owes that run, listed in qualify-owed.json. A second run changes nothing.
   * --memory-only takes only the footprint of each plugin at 48000/128 and 48000/256, through the probe runner under the usual limits, and merges it into its record, leaving every other figure as it was. A leak needs a soak and is reported as not measured.
@@ -1765,7 +1765,7 @@ plugin-qualify (0.18.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 31 Oct 2026 01:00:00 +0100
 
-plugin-qualify (0.18.0) unstable; urgency=medium
+plugin-qualification (0.18.0) unstable; urgency=medium
 
   * Qualification measures and judges memory: the footprint of an instance, its growth over a soak and a hard limit, read against each host's budget as hosting.memory.* verdicts (#114). Needs plugin-hostd 0.15.3 and omx-clap-core 0.25.1.
   * An allocation, lock or syscall while an instrument is played rates conditional, isolated in the pin like the same violation in the run; it is no longer refused. A process error under notes is still unsuitable (#196).
@@ -1773,37 +1773,37 @@ plugin-qualify (0.18.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 30 Oct 2026 23:00:00 +0100
 
-plugin-qualify (0.17.5) unstable; urgency=medium
+plugin-qualification (0.17.5) unstable; urgency=medium
 
   * Every sync starts by bringing each pin's files up to the ones plugin-hostd --pin-files names, measuring nothing; --refresh-pins does only that, and the package upgrade runs it. A pin written before 0.17.3 no longer leaves an LV2 with presets refused with -509 until it is qualified again (#239).
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 30 Oct 2026 01:56:19 +0100
 
-plugin-qualify (0.17.4) unstable; urgency=medium
+plugin-qualification (0.17.4) unstable; urgency=medium
 
   * A package transaction no longer runs a qualification sweep when systemd is not running (an image build took 95 minutes in it): the trigger leaves qualify-pending in /var/lib/omx and the next plugin-qualify-sync run scans and clears it; PLUGIN_QUALIFY_SYNC_INLINE=1 keeps the inline run (#237).
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 30 Oct 2026 01:20:00 +0100
 
-plugin-qualify (0.17.3) unstable; urgency=medium
+plugin-qualification (0.17.3) unstable; urgency=medium
 
   * The sync takes a pin's files from plugin-hostd --pin-files, preset files included (#228); records carry the LV2 adapter's admission (#223) and the latency object on every cell (#201); the mod-host probe uses the device's LV2_PATH (#224); the sync takes a lock (#222); published descriptors are readable by the console (#221). Needs plugin-hostd 0.15.0.
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 29 Oct 2026 23:26:32 +0100
 
-plugin-qualify (0.17.2) unstable; urgency=medium
+plugin-qualification (0.17.2) unstable; urgency=medium
 
   * The sync writes CLAP descriptors one plugin per run with its own timeout, keys CLAP targets by file, and removes the records of a plugin's other bytes (#218, #219).
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 29 Oct 2026 11:49:36 +0100
 
-plugin-qualify (0.17.1) unstable; urgency=medium
+plugin-qualification (0.17.1) unstable; urgency=medium
 
   * The Debian release build installs python3 for the changelog step; no code change.
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 29 Oct 2026 12:30:00 +0100
 
-plugin-qualify (0.17.0) unstable; urgency=medium
+plugin-qualification (0.17.0) unstable; urgency=medium
 
   * The distributed records layer: the sync reads the records a device ships before it measures, and takes a plugin
     only on a binary checksum match; plugin-qualify-records-package builds the Debian package of a device's
@@ -1815,14 +1815,14 @@ plugin-qualify (0.17.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 29 Oct 2026 12:00:00 +0100
 
-plugin-qualify (0.16.1) unstable; urgency=medium
+plugin-qualification (0.16.1) unstable; urgency=medium
 
   * The sync service names the interpreter first in ExecStart: executed as a script it stayed in systemd's own
     SELinux domain on Fedora, with no executable memory for V8 and no /tmp, and died at start (#188).
 
  -- Pau Aliagas <linuxnow@gmail.com>  Wed, 28 Oct 2026 16:30:56 +0100
 
-plugin-qualify (0.16.0) unstable; urgency=medium
+plugin-qualification (0.16.0) unstable; urgency=medium
 
   * A package transaction in a plugin folder scans once: debian triggers and rpm file triggers on the standard
     LV2 and CLAP folders (#169).
@@ -1837,7 +1837,7 @@ plugin-qualify (0.16.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Wed, 28 Oct 2026 12:00:00 +0100
 
-plugin-qualify (0.15.1) unstable; urgency=medium
+plugin-qualification (0.15.1) unstable; urgency=medium
 
   * The scan golden is omx-clap-host 0.23.0's: its rows carry remote_controls (the plugin's remote-control
     pages, [] for a plugin with none), and a test asserts the pages fake.clap's passthrough plugin declares.
@@ -1846,7 +1846,7 @@ plugin-qualify (0.15.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 27 Oct 2026 12:40:00 +0100
 
-plugin-qualify (0.15.0) unstable; urgency=medium
+plugin-qualification (0.15.0) unstable; urgency=medium
 
   * plugin-qualify-sync (new): qualifies every installed CLAP and LV2 plugin once, and again when
     its files change, as a systemd service started after boot and when a plugin is installed;
@@ -1867,7 +1867,7 @@ plugin-qualify (0.15.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 27 Oct 2026 12:00:00 +0100
 
-plugin-qualify (0.14.1) unstable; urgency=medium
+plugin-qualification (0.14.1) unstable; urgency=medium
 
   * descriptors.py reads its scan argument intermixed with the options: on
     Python 3.11 and 3.12.3 (Debian bookworm, Ubuntu noble) `clap --descriptor-dir
@@ -1876,7 +1876,7 @@ plugin-qualify (0.14.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 24 Oct 2026 13:34:40 +0200
 
-plugin-qualify (0.14.0) unstable; urgency=medium
+plugin-qualification (0.14.0) unstable; urgency=medium
 
   * The scanners write a scanned descriptor per plugin into descriptor_dir
     ($XDG_STATE_HOME/omx/descriptors), named <id>@<version>-<sha256 first 12>.json,
@@ -1888,7 +1888,7 @@ plugin-qualify (0.14.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sat, 24 Oct 2026 13:12:05 +0200
 
-plugin-qualify (0.13.1) unstable; urgency=medium
+plugin-qualification (0.13.1) unstable; urgency=medium
 
   * HOSTING_CODE is build-time data (src/hosting-codes.generated.ts, written
     by tools/gen-hosting-codes.mjs from omx-clap-core's tables): no
@@ -1897,7 +1897,7 @@ plugin-qualify (0.13.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 22 Oct 2026 18:30:00 +0200
 
-plugin-qualify (0.13.0) unstable; urgency=medium
+plugin-qualification (0.13.0) unstable; urgency=medium
 
   * The hosting codes are read from omx-clap-core's installed TypeScript
     module instead of omx-contract (the contract split moved
@@ -1914,7 +1914,7 @@ plugin-qualify (0.13.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Wed, 21 Oct 2026 03:30:00 +0000
 
-plugin-qualify (0.12.0) unstable; urgency=medium
+plugin-qualification (0.12.0) unstable; urgency=medium
 
   * The cost of an instrument is measured with notes held, at every rate (the
     voices are part of the figure).
@@ -1925,7 +1925,7 @@ plugin-qualify (0.12.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 20 Oct 2026 08:00:00 +0000
 
-plugin-qualify (0.11.0) unstable; urgency=medium
+plugin-qualification (0.11.0) unstable; urgency=medium
 
   * The default rates and quanta of a qualification now come from omx-contract
     instead of a copy kept here.
@@ -1945,7 +1945,7 @@ plugin-qualify (0.11.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sun, 18 Oct 2026 23:15:08 +0200
 
-plugin-qualify (0.10.1) unstable; urgency=medium
+plugin-qualification (0.10.1) unstable; urgency=medium
 
   * The npm package can be published again. The publish workflow now installs
     plugin-hostd the way the CI workflow does, from one shared action, so the
@@ -1955,7 +1955,7 @@ plugin-qualify (0.10.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 16 Oct 2026 15:00:00 +0200
 
-plugin-qualify (0.10.0) unstable; urgency=medium
+plugin-qualification (0.10.0) unstable; urgency=medium
 
   * The latency check reads a plugin's delay where its impulse response
     really arrives, the first frame at or above 1/1000 of the peak, instead
@@ -1973,7 +1973,7 @@ plugin-qualify (0.10.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Fri, 16 Oct 2026 00:00:00 +0000
 
-plugin-qualify (0.9.0) unstable; urgency=medium
+plugin-qualification (0.9.0) unstable; urgency=medium
 
   * The LV2 measurer takes its host features and options from the shared
     LV2 feature provider in omx-clap-core, so a plugin that asks for
@@ -1989,7 +1989,7 @@ plugin-qualify (0.9.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 15 Oct 2026 10:00:00 +0000
 
-plugin-qualify (0.8.0) unstable; urgency=medium
+plugin-qualification (0.8.0) unstable; urgency=medium
 
   * With no setting, the native tools are looked for in the checkout's
     own native/build first, then where the package installs them, so
@@ -2001,7 +2001,7 @@ plugin-qualify (0.8.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 13 Oct 2026 19:00:00 +0000
 
-plugin-qualify (0.7.0) unstable; urgency=medium
+plugin-qualification (0.7.0) unstable; urgency=medium
 
   * clap-qualify pins a symlinked .clap under the name it was handed,
     the name the console adds and plugin-hostd checks, with the target's
@@ -2014,7 +2014,7 @@ plugin-qualify (0.7.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 13 Oct 2026 19:00:00 +0000
 
-plugin-qualify (0.6.0) unstable; urgency=medium
+plugin-qualification (0.6.0) unstable; urgency=medium
 
   * The package carries the LV2 measurer taken in from openmixer,
     lv2_measure, in /usr/lib/plugin-qualify beside the CLAP prober. It
@@ -2044,7 +2044,7 @@ plugin-qualify (0.6.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 13 Oct 2026 03:00:00 +0000
 
-plugin-qualify (0.5.1) unstable; urgency=medium
+plugin-qualification (0.5.1) unstable; urgency=medium
 
   * The package carries the CLAP prober and its interposer, in
     /usr/lib/plugin-qualify, so an installed plugin-qualify qualifies CLAP
@@ -2058,7 +2058,7 @@ plugin-qualify (0.5.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Tue, 13 Oct 2026 00:15:00 +0000
 
-plugin-qualify (0.5.0) unstable; urgency=medium
+plugin-qualification (0.5.0) unstable; urgency=medium
 
   * The CLAP prober and the measurement interchange (v1.3) carry each
     plugin's integrity pin: the SHA-256 of the files the host loads and the
@@ -2066,7 +2066,7 @@ plugin-qualify (0.5.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 12 Oct 2026 19:00:00 +0000
 
-plugin-qualify (0.4.1) unstable; urgency=medium
+plugin-qualification (0.4.1) unstable; urgency=medium
 
   * The npm release builds the native tools before it tests, so this
     version reaches npm; 0.4.0 carries the same code and was never
@@ -2074,7 +2074,7 @@ plugin-qualify (0.4.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 12 Oct 2026 18:30:00 +0000
 
-plugin-qualify (0.4.0) unstable; urgency=medium
+plugin-qualification (0.4.0) unstable; urgency=medium
 
   * Each refusal the CLAP host core can answer with now carries a one-line
     description (CLAP_CORE_REFUSAL_DESCRIPTIONS), so a console can show
@@ -2082,7 +2082,7 @@ plugin-qualify (0.4.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 12 Oct 2026 18:00:00 +0000
 
-plugin-qualify (0.3.0) unstable; urgency=medium
+plugin-qualification (0.3.0) unstable; urgency=medium
 
   * plugin-qualify now checks CLAP plugins directly. It loads each .clap
     file without a display, runs it at every sample rate and sweeps every
@@ -2098,14 +2098,14 @@ plugin-qualify (0.3.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Mon, 12 Oct 2026 12:00:00 +0000
 
-plugin-qualify (0.2.1) unstable; urgency=medium
+plugin-qualification (0.2.1) unstable; urgency=medium
 
   * The GitHub release carries the npm tarball
     openmixer-plugin-qualify-0.2.1.tgz, dist/ built in.
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sun, 11 Oct 2026 18:00:00 +0000
 
-plugin-qualify (0.2.0) unstable; urgency=medium
+plugin-qualification (0.2.0) unstable; urgency=medium
 
   * New hosting code `hosting.output.non-finite`: the refusal the
     libomx-clap-core CLAP host gives a plugin whose output goes non-finite.
@@ -2119,7 +2119,7 @@ plugin-qualify (0.2.0) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Sun, 11 Oct 2026 12:00:00 +0000
 
-plugin-qualify (0.1.1) unstable; urgency=medium
+plugin-qualification (0.1.1) unstable; urgency=medium
 
   * plugin-qualify installs from the FreeMixer package channel: `dnf install
     plugin-qualify` on Fedora, `apt install plugin-qualify` on Debian bookworm
@@ -2131,7 +2131,7 @@ plugin-qualify (0.1.1) unstable; urgency=medium
 
  -- Pau Aliagas <linuxnow@gmail.com>  Thu, 08 Oct 2026 12:00:00 +0000
 
-plugin-qualify (0.1.0) unstable; urgency=medium
+plugin-qualification (0.1.0) unstable; urgency=medium
 
   * First release as a package of its own.
   * The scan, the offline latency and cost measurement and the mod-host

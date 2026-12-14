@@ -4,7 +4,7 @@
  *
  * The runner (plugin-hostd-probe) writes the `instantiate` step of a CLAP or LV2 run from the child's last line, so a
  * child killed at the deadline leaves a document with no `instantiate` step whether the plugin never finished loading or
- * spun in process() long after it was made (plugin-qualify#245: the hanging fixture, instantiated, read as a slow load).
+ * spun in process() long after it was made (plugin-qualification#245: the hanging fixture, instantiated, read as a slow load).
  * plugin-qualify tells the two apart by this mark: with OMX_PROBE_INSTANTIATED_MARK naming a path (src/qualify-declarations.ts,
  * PROBE_INSTANTIATED_MARK_ENV, the same name), the first plugin instance this process makes creates that empty file. Unset
  * or empty, nothing is written. Once a process: an open() inside a window the interposer counts would be the measurer's,

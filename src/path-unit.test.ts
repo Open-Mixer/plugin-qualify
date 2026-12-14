@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * The path unit (#168): the generic package names the standard folders and no folder of one distribution; the
- * other folders plugin-hostd searches (--search-path, plugin-qualify#9) reach the unit through
+ * other folders plugin-hostd searches (--search-path, plugin-qualification#9) reach the unit through
  * packaging/systemd/plugin-qualify-sync-generator.
  */
 import { spawnSync } from "node:child_process";
@@ -50,7 +50,7 @@ describe("plugin-qualify-sync.path", () => {
 
 describe("the generator ships", () => {
   it("in the rpm and in the deb, in systemd's generator folder", () => {
-    expect(readFileSync(join(PKG, "packaging", "plugin-qualify.spec"), "utf8")).toContain("%{_systemdgeneratordir}/plugin-qualify-sync-generator\n");
+    expect(readFileSync(join(PKG, "packaging", "plugin-qualification.spec"), "utf8")).toContain("%{_systemdgeneratordir}/plugin-qualify-sync-generator\n");
     expect(readFileSync(join(PKG, "debian", "rules"), "utf8")).toContain("/usr/lib/systemd/system-generators/plugin-qualify-sync-generator");
   });
 });

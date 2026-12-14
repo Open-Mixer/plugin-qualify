@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
  * A record's files are digested as a pin holds them, plugin-db's own (pin-digest.ts), never as a whole-file SHA-256 of
- * an ELF binary: that is the digest the store's writer refused as key-not-the-binary (plugin-qualify#218, run
+ * an ELF binary: that is the digest the store's writer refused as key-not-the-binary (plugin-qualification#218, run
  * 46370972504). With pin_digest built the ELF digest is plugin-db's elf-load/1; with the tests' stand-in it is refused.
  */
 import { createHash } from "node:crypto";

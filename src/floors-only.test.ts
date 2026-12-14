@@ -15,7 +15,7 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 
 describe("no version ceiling on a dependency", () => {
   it("the spec's Requires and BuildRequires state floors only", () => {
-    const lines = read("packaging/plugin-qualify.spec").split("\n").filter((l) => /^(Build)?Requires:/.test(l));
+    const lines = read("packaging/plugin-qualification.spec").split("\n").filter((l) => /^(Build)?Requires:/.test(l));
     expect(lines.length).toBeGreaterThan(10);
     for (const l of lines) expect(l, l).not.toMatch(/ with |<=? ?[0-9]|=< /);
   });
@@ -50,7 +50,7 @@ const typed = (text: string): string[] =>
   text.split("\n").filter((l) => !/^\s*#/.test(l) && !/^(Breaks|Replaces):/.test(l) && TYPED.some((r) => r.test(l))).map((l) => l.trim());
 
 describe("no typed version on the organisation's own packages", () => {
-  for (const f of ["packaging/plugin-qualify.spec", "debian/control", "package.json", ".github/actions/install-plugin-hostd/action.yml",
+  for (const f of ["packaging/plugin-qualification.spec", "debian/control", "package.json", ".github/actions/install-plugin-hostd/action.yml",
     ".github/workflows/ci.yml", ".github/workflows/publish.yml", ".github/workflows/release.yml"]) {
     it(f, () => {
       const text = read(f).split("%changelog")[0]!;
@@ -58,7 +58,7 @@ describe("no typed version on the organisation's own packages", () => {
     });
   }
   it("positive control: each form is seen, and a third party's floor is not", () => {
-    const seen = ["BuildRequires: pkgconfig(omxdsp) >= 0.34.0", "Requires: plugin-hostd >= 0.21.0", "Depends: libomx-clap1 (>= 0.34.0~)",
+    const seen = ["BuildRequires: pkgconfig(omx-dsp) >= 0.34.0", "Requires: plugin-hostd >= 0.21.0", "Depends: libomx-clap1 (>= 0.34.0~)",
       "dnf install -y 'omx-contract >= 3.20.2'", '    "@openmixer/omx-contract": ">=3.20.2",'];
     for (const l of seen) expect(typed(l), l).toEqual([l.trim()]);
     for (const l of ["BuildRequires: pkgconfig(clap) >= 1.2.10", "Depends: nodejs (>= 18)", "Requires: omx-clap-host", "Breaks: plugin-qualify-contract (<< 0.21.0~)"]) {

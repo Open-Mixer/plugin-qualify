@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * The dB conversions of the native tools are omx-dsp's (`omx_lin_to_db_d` in `<omxdsp/omx_units.h>`):
+ * The dB conversions of the native tools are omx-dsp's (`omx_lin_to_db_d` in `<omx-dsp/units.h>`):
  * a hand-written `log10(...)` or `pow(10, ...)` in `native/*.c` is a second copy of the library's
  * maths (#87). Each line left is named below with the reason it stays, and an entry whose line is
  * gone fails too, so the list never outlives what it excuses.

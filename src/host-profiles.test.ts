@@ -53,7 +53,7 @@ describe("the shipped profiles", () => {
   });
 
   it("holds the seven plus the eight omx-clap-core #94 added, in the adapter's order", () => {
-    // plugin-qualify#118: the three rtmempool URIs, the state paths, uri-map and event, after the seven.
+    // plugin-qualification#118: the three rtmempool URIs, the state paths, uri-map and event, after the seven.
     expect(OMX_INPROCESS_FEATURES.slice(0, 7)).toEqual([
       "http://lv2plug.in/ns/ext/urid#map",
       "http://lv2plug.in/ns/ext/urid#unmap",

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * The directories scanned are plugin-hostd's (plugin-qualify#9): the sync takes them from `plugin-hostd --search-path`
+ * The directories scanned are plugin-hostd's (plugin-qualification#9): the sync takes them from `plugin-hostd --search-path`
  * with hostd_conf, refuses the search path settings it used to hold, and says when a list is not the settings file's.
  */
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

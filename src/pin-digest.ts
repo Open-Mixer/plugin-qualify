@@ -8,7 +8,7 @@
  * with (the qualification store spec's section 3.8). Nothing here hashes a byte (owner rulings 2026-11-28 and 2026-11-30:
  * pins are the loaded segments, and plugin-qualify never reimplements the hash), so a record's file list is digested as the
  * probe digests its key and as the store and plugin-hostd compare it: a whole-file SHA-256 of an ELF binary is refused by
- * the store's writer (key-not-the-binary), as plugin-qualify#218's dry run was before this (run 46370972504).
+ * the store's writer (key-not-the-binary), as plugin-qualification#218's dry run was before this (run 46370972504).
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";

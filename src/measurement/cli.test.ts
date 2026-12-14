@@ -381,7 +381,7 @@ describe("the hosting pass (the native lv2_measure)", () => {
     expect(hostingLine("urn:a", { status: 0, stdout: "{not json\n" })).toEqual({ uri: "urn:a", exit: 0, parseError: true });
   });
 
-  it("repairs a line a plugin printed its own banner into, with extractJsonRecord (plugin-qualify#35)", () => {
+  it("repairs a line a plugin printed its own banner into, with extractJsonRecord (plugin-qualification#35)", () => {
     const torn = '{"uri":"urn:a","found":true,using block size: 0\nconvolver disabled\n"rate":48000}\n';
     expect(hostingLine("urn:a", { status: 0, stdout: torn })).toEqual({ uri: "urn:a", found: true, rate: 48000, exit: 0 });
   });
@@ -444,7 +444,7 @@ describe("the hosting pass (the native lv2_measure)", () => {
   });
 });
 
-describe("the pin beside a cost and latency run (plugin-qualify#316)", () => {
+describe("the pin beside a cost and latency run (plugin-qualification#316)", () => {
   const NATIVE = { tool: "/x/lv2_measure", interposer: "/x/rt_interpose.so" };
   const pin = { version: "1.0", integrity: { version: "1.0", files: [{ path: "a.so", sha256: "a".repeat(64) }], layout: { scheme: "omx-layout/1", sha256: "b".repeat(64) } } };
   const catalog = [{ uri: "urn:a", audioInputs: 2, audioOutputs: 2, hasMidiIn: false, params: [], latency: { perRate: { "48000": { frames: 0, ms: 0 } } } }];

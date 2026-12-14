@@ -22,11 +22,11 @@
  *                   another rate than its first: each rate is judged in a fresh instance, so it measures at every rate.
  *   worker-allocates.clap built with -DFIXTURE_WORKER=1, the rt-safe gain with a thread of its own, started at init
  *                   and joined at destroy, that allocates and frees every 100 us while it lives, as LSP's do: its
- *                   process() is clean, its thread is not (D20, plugin-qualify#53). Every WORKER_MEET_EVERY-th
+ *                   process() is clean, its thread is not (D20, plugin-qualification#53). Every WORKER_MEET_EVERY-th
  *                   process() call waits, spinning on an atomic (no call the interposer counts), until the thread
  *                   has allocated once inside it, so a run that armed the audio thread always holds the thread's
  *                   allocations as its figure; on the 100 us tick alone, 15 of 40 idle runs held none and a loaded
- *                   CI runner read none in five (plugin-qualify#236).
+ *                   CI runner read none in five (plugin-qualification#236).
  *   worker-idle.clap built with -DFIXTURE_WORKER=2, the same thread that only waits.
  *
  * Nothing else differs, so a verdict that tells them apart is the interposer's count and nothing else.

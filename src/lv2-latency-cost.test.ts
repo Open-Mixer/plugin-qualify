@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * An LV2 plugin's record carries the latency and the cost a CLAP plugin's does (plugin-qualify#163): the measurer
+ * An LV2 plugin's record carries the latency and the cost a CLAP plugin's does (plugin-qualification#163): the measurer
  * (`native/lv2-measure.c`) is run on fixture plugins whose delay is known by construction, and its line is read through
  * the probe output, the judge and the record, down to `measurements.grid[]`, where zynthian-ui reads
  * `latency.measuredFrames`. On CI a missing build is a failure; elsewhere the live tests skip, saying how to build.

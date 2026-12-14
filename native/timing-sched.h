@@ -8,7 +8,7 @@
 #define OMX_NATIVE_TIMING_SCHED_H
 
 #include <sched.h>
-#include <plugin-hostd/protocol.h>
+#include <plugin-hostd-protocol/surface.h>
 
 /* the kernel's values for the policies glibc names only under _GNU_SOURCE, or (DEADLINE) only since 2.41 */
 #ifndef SCHED_BATCH

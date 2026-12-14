@@ -94,7 +94,7 @@ describe("a .clap that declares two plugin ids", () => {
     const file = join(m.clap, "multi.clap");
     const pins = statePins(join(m.out, "state.json"));
     expect(pins.map((p) => p!.uri).sort(), said).toEqual(ids.map((id) => `clap:${file}#${id}`).sort());
-    // the files of each pin are plugin-hostd's (plugin-qualify#228), not the probe's: the one it adds is held
+    // the files of each pin are plugin-hostd's (plugin-qualification#228), not the probe's: the one it adds is held
     for (const p of pins) expect(p!.files.map((f) => f.path).sort(), said).toEqual(["multi.clap", "multi.clap.resources"]);
     expect(fake.user().map((r) => r.uri).sort()).toEqual([...ids].sort());
     // no record is a file: the sync wrote the store and nothing else
